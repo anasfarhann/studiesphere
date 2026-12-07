@@ -1,112 +1,120 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
+import { useState, type ReactElement } from "react";
+import { Button } from "@astryxdesign/core/Button";
+import { HStack, VStack } from "@astryxdesign/core/Stack";
+import { Popover } from "@astryxdesign/core/Popover";
+import { SideNav, SideNavItem, SideNavSection } from "@astryxdesign/core/SideNav";
+import { Text } from "@astryxdesign/core/Text";
 import { NewPageForm } from "@/features/library/NewPageForm";
 import { clearDeviceClipboard } from "@/canvas/clipboard";
 import { t } from "@/i18n/en";
 import { Icon, type IconName } from "./icons";
 import { LogoMark } from "./Logo";
+import styles from "./AppRail.module.css";
 
 export type RailAccount = { email: string; signOut: () => void | Promise<void> };
 
-const btn = "flex size-11 md:size-[52px] shrink-0 items-center justify-center rounded-full";
-const idle = "bg-card text-ink";
-const on = "bg-ink text-white";
+export type RailSection = "home" | "folders" | "timetable" | "flashcards" | "quiz";
 
-function NavLink({ href, label, icon, active }: { href: string; label: string; icon: IconName; active: boolean }) {
+type Dest = { href: string; label: string; icon: IconName; on: (a: RailSection) => boolean };
+
+// Home and Folders point at the same place, so they are one item (keeps the phone bar inside 320 px).
+const DESTINATIONS: Dest[] = [
+  { href: "/app", label: t("navHome"), icon: "home", on: (a) => a === "home" || a === "folders" },
+  { href: "/app/timetable", label: t("navTimetable"), icon: "calendar", on: (a) => a === "timetable" },
+  { href: "/app/flashcards", label: t("navFlashcards"), icon: "cards", on: (a) => a === "flashcards" },
+  { href: "/app/quiz", label: t("navQuiz"), icon: "trophy", on: (a) => a === "quiz" },
+];
+
+/** Account panel in an Astryx Popover: the signed-in email and sign-out (which first clears the device clipboard). */
+function AccountMenu({ account, trigger, placement }: { account?: RailAccount; trigger: ReactElement; placement: "above" | "end" }) {
+  const [open, setOpen] = useState(false);
   return (
-    <Link href={href} aria-label={label} aria-current={active ? "page" : undefined} className={`${btn} ${active ? on : idle}`}>
-      <Icon name={icon} />
-    </Link>
+    <Popover isOpen={open} onOpenChange={setOpen} label={t("navAccount")} placement={placement} alignment="end" width="15rem"
+      content={
+        <VStack gap={3}>
+          {account ? (
+            <>
+              <Text type="supporting" maxLines={1}>{account.email}</Text>
+              <form action={account.signOut} onSubmit={() => clearDeviceClipboard()}>
+                <Button type="submit" variant="primary" size="lg" label={t("signOut")} className={styles.item} />
+              </form>
+            </>
+          ) : (
+            <Text type="supporting">{t("navSettings")}</Text>
+          )}
+        </VStack>
+      }
+    >
+      {trigger}
+    </Popover>
   );
 }
 
-
-/** Left rail on >= md, bottom bar below. Sign-out lives in the Settings popover. */
-export type RailSection = "home" | "folders" | "timetable" | "flashcards" | "quiz";
-
+/**
+ * Navigation: an Astryx SideNav column on >= md, a bottom bar built from Astryx buttons below it.
+ * Sign-out lives in the Settings popover.
+ */
 export function AppRail({ active, account }: { active: RailSection; account?: RailAccount }) {
-  const [open, setOpen] = useState(false);
-  const popId = useId();
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const popRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const first = popRef.current?.querySelector<HTMLElement>("button, a[href], input");
-    (first ?? popRef.current)?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setOpen(false);
-      triggerRef.current?.focus();
-    };
-    const onPointer = (e: PointerEvent) => {
-      const target = e.target as Node;
-      if (popRef.current?.contains(target) || triggerRef.current?.contains(target)) return;
-      setOpen(false);
-    };
-    document.addEventListener("keydown", onKey);
-    document.addEventListener("pointerdown", onPointer);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("pointerdown", onPointer);
-    };
-  }, [open]);
   return (
-    <nav
-      aria-label={t("navMain")}
-      className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around gap-1 rounded-t-[28px] bg-panel px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:sticky md:inset-auto md:top-5 md:h-[calc(100dvh-2.5rem)] md:w-[84px] md:shrink-0 md:flex-col md:justify-start md:gap-3.5 md:self-start md:rounded-[28px] md:px-3.5 md:py-5"
-    >
-      <Link
-        href="/app"
-        aria-label={t("navHomeLogo")}
-        className="hidden size-[52px] items-center justify-center rounded-[18px] bg-card md:mb-4 md:flex"
-      >
-        <LogoMark size={32} />
-      </Link>
-      <NewPageForm variant="rail" className={`${btn} cursor-pointer bg-ink text-white disabled:cursor-not-allowed disabled:opacity-50`} />
-      {/* Home and Folders pointed at the same place, so they are one item (keeps six items inside 320 px). */}
-      <NavLink href="/app" label={t("navHome")} icon="home" active={active === "home" || active === "folders"} />
-      <NavLink href="/app/timetable" label={t("navTimetable")} icon="calendar" active={active === "timetable"} />
-      <NavLink href="/app/flashcards" label={t("navFlashcards")} icon="cards" active={active === "flashcards"} />
-      <NavLink href="/app/quiz" label={t("navQuiz")} icon="trophy" active={active === "quiz"} />
-      <div className="relative md:mt-auto">
-        <button
-          type="button"
-          aria-label={t("navSettings")}
-          aria-expanded={open}
-          aria-controls={open ? popId : undefined}
-          ref={triggerRef}
-          onClick={() => setOpen((o) => !o)}
-          className={`${btn} ${idle}`}
+    <>
+      <div className={styles.wide}>
+        <SideNav
+          aria-label={t("navMain")}
+          header={
+            <Link href="/app" aria-label={t("navHomeLogo")} className={styles.item}>
+              <LogoMark size={32} />
+            </Link>
+          }
+          topContent={<NewPageForm variant="pill" />}
+          footer={
+            <AccountMenu
+              account={account}
+              placement="end"
+              trigger={<Button variant="ghost" size="lg" label={t("navSettings")} icon={<Icon name="settings" />} className={styles.item} />}
+            />
+          }
         >
-          <Icon name="settings" />
-        </button>
-        {open && (
-          <div
-            id={popId}
-            ref={popRef}
-            tabIndex={-1}
-            role="group"
-            aria-label={t("navAccount")}
-            className="absolute right-0 bottom-full z-40 mb-2 flex w-60 flex-col gap-3 rounded-3xl bg-card p-4 shadow-[0_8px_28px_rgba(27,26,31,0.12)] md:right-auto md:bottom-0 md:left-full md:mb-0 md:ml-3"
-          >
-            {account ? (
-              <>
-                <span className="truncate text-sm text-muted">{account.email}</span>
-                <form action={account.signOut} onSubmit={() => clearDeviceClipboard()}>
-                  <button type="submit" className="h-11 w-full cursor-pointer rounded-full bg-ink px-4 text-sm font-medium text-white">
-                    {t("signOut")}
-                  </button>
-                </form>
-              </>
-            ) : (
-              <span className="text-sm text-muted">{t("navSettings")}</span>
-            )}
-          </div>
-        )}
+          <SideNavSection title={t("navMain")} isHeaderHidden>
+            {DESTINATIONS.map((d) => (
+              <SideNavItem
+                key={d.href}
+                href={d.href}
+                label={d.label}
+                size="lg"
+                icon={<Icon name={d.icon} />}
+                isSelected={d.on(active)}
+              />
+            ))}
+          </SideNavSection>
+        </SideNav>
       </div>
-    </nav>
+
+      <nav aria-label={t("navMain")} data-shell-bar className={styles.phone}>
+        <HStack gap={1} hAlign="around" vAlign="center">
+          <NewPageForm variant="rail" className={styles.newPage} />
+          {DESTINATIONS.map((d) => (
+            <Button
+              key={d.href}
+              isIconOnly
+              href={d.href}
+              label={d.label}
+              size="lg"
+              variant={d.on(active) ? "primary" : "secondary"}
+              aria-current={d.on(active) ? "page" : undefined}
+              icon={<Icon name={d.icon} size={20} />}
+              className={styles.item}
+            />
+          ))}
+          <AccountMenu
+            account={account}
+            placement="above"
+            trigger={<Button isIconOnly variant="secondary" size="lg" label={t("navSettings")} icon={<Icon name="settings" size={20} />} className={styles.item} />}
+          />
+        </HStack>
+      </nav>
+    </>
   );
 }

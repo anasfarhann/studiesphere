@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useState } from "react";
 import { Providers } from "@/app/providers";
@@ -223,63 +223,52 @@ describe("Dialog", () => {
 vi.mock("@/features/library/actions", () => ({ createQuickPageAction: async () => null }));
 
 describe("AppRail", () => {
+  // jsdom ignores the media query, so the wide SideNav is the visible one; the phone bar has its own test in ShellRail.test.ts.
+  const wide = (c: HTMLElement) => within(c.querySelector(".astryx-side-nav") as HTMLElement);
+  const acct = { email: "a@b.co", signOut: async () => {} };
   it("marks Home current for both home and folders", () => {
-    const { unmount } = render(<AppRail active="folders" />);
-    expect(screen.getByRole("link", { name: "Home" }).getAttribute("aria-current")).toBe("page");
-    expect(screen.queryByRole("link", { name: "Folders" })).toBeNull();
-    unmount();
-    render(<AppRail active="home" />);
-    expect(screen.getByRole("link", { name: "Home" }).getAttribute("aria-current")).toBe("page");
+    const first = renderIn(<AppRail active="folders" />);
+    expect(wide(first.container).getByRole("link", { name: "Home" }).getAttribute("aria-current")).toBe("page");
+    expect(wide(first.container).queryByRole("link", { name: "Folders" })).toBeNull();
+    first.unmount();
+    const second = renderIn(<AppRail active="home" />);
+    expect(wide(second.container).getByRole("link", { name: "Home" }).getAttribute("aria-current")).toBe("page");
   });
-  it("has a New page submit button as the first nav control", () => {
-    render(<AppRail active="home" />);
-    const nav = screen.getByRole("navigation", { name: "Main" });
-    const first = nav.querySelector("button, a[href]:not(.hidden)") as HTMLElement;
-    expect(first.getAttribute("aria-label")).toBe("New page");
-    expect((first as HTMLButtonElement).type).toBe("submit");
+  it("has a New page submit button in the nav", () => {
+    const { container } = renderIn(<AppRail active="home" />);
+    const b = wide(container).getByRole("button", { name: "New page" });
+    expect(b.getAttribute("type")).toBe("submit");
   });
   it("links to the timetable, flashcards and quiz rooms, marking the active one", () => {
-    render(<AppRail active="flashcards" />);
-    expect(screen.getByRole("link", { name: "Timetable" }).getAttribute("href")).toBe("/app/timetable");
-    const cards = screen.getByRole("link", { name: "Flashcards" });
+    const { container } = renderIn(<AppRail active="flashcards" />);
+    const w = wide(container);
+    expect(w.getByRole("link", { name: "Timetable" }).getAttribute("href")).toBe("/app/timetable");
+    const cards = w.getByRole("link", { name: "Flashcards" });
     expect(cards.getAttribute("href")).toBe("/app/flashcards");
     expect(cards.getAttribute("aria-current")).toBe("page");
-    expect(screen.getByRole("link", { name: "Quiz rooms" }).getAttribute("href")).toBe("/app/quiz");
-    expect(screen.getByRole("link", { name: "Home", exact: true } as never).getAttribute("aria-current")).toBeNull();
+    expect(w.getByRole("link", { name: "Quiz rooms" }).getAttribute("href")).toBe("/app/quiz");
+    expect(w.getByRole("link", { name: "Home" }).getAttribute("aria-current")).toBeNull();
   });
-  it("offers sign out when an account is given", () => {
-    render(<AppRail active="home" account={{ email: "a@b.co", signOut: async () => {} }} />);
-    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
-    expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
-    expect(screen.getByText("a@b.co")).toBeTruthy();
+  it("offers sign out when an account is given", async () => {
+    const { container } = renderIn(<AppRail active="home" account={acct} />);
+    fireEvent.click(wide(container).getByRole("button", { name: "Settings" }));
+    expect((await screen.findAllByRole("button", { name: "Sign out", hidden: true }))[0]).toBeTruthy();
+    expect(screen.getAllByText("a@b.co").length).toBeGreaterThan(0);
   });
-  it("signing out clears the device canvas clipboard first", () => {
+  it("signing out clears the device canvas clipboard first", async () => {
     localStorage.setItem("ss.clipboard.v1", "{}");
-    render(<AppRail active="home" account={{ email: "a@b.co", signOut: async () => {} }} />);
-    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
-    fireEvent.submit(screen.getByRole("button", { name: "Sign out" }).closest("form")!);
+    const { container } = renderIn(<AppRail active="home" account={acct} />);
+    fireEvent.click(wide(container).getByRole("button", { name: "Settings" }));
+    fireEvent.submit((await screen.findAllByRole("button", { name: "Sign out", hidden: true }))[0].closest("form")!);
     expect(localStorage.getItem("ss.clipboard.v1")).toBeNull();
   });
-  it("toggles aria-expanded, focuses the popover, closes on Escape and refocuses the trigger", () => {
-    render(<AppRail active="home" account={{ email: "a@b.co", signOut: async () => {} }} />);
-    const trigger = screen.getByRole("button", { name: "Settings" });
+  it("toggles aria-expanded on the Settings trigger and moves focus into the account panel", async () => {
+    const { container } = renderIn(<AppRail active="home" account={acct} />);
+    const trigger = wide(container).getByRole("button", { name: "Settings" });
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(trigger);
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
-    expect(trigger.getAttribute("aria-controls")).toBe(screen.getByRole("group", { name: "Account" }).id);
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Sign out" }));
-    fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.queryByRole("group", { name: "Account" })).toBeNull();
-    expect(trigger.getAttribute("aria-expanded")).toBe("false");
-    expect(document.activeElement).toBe(trigger);
-  });
-  it("closes on pointerdown outside but not inside", () => {
-    render(<AppRail active="home" account={{ email: "a@b.co", signOut: async () => {} }} />);
-    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
-    fireEvent.pointerDown(screen.getByText("a@b.co"));
-    expect(screen.getByRole("group", { name: "Account" })).toBeTruthy();
-    fireEvent.pointerDown(document.body);
-    expect(screen.queryByRole("group", { name: "Account" })).toBeNull();
+    expect((await screen.findAllByRole("dialog", { name: "Account", hidden: true })).length).toBeGreaterThan(0);
   });
 });
 

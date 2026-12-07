@@ -1,5 +1,18 @@
-import { describe, expect, it } from "vitest";
-import { railSection } from "./ShellRail";
+import { cleanup, render, within } from "@testing-library/react";
+import { createElement } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { Providers } from "@/app/providers";
+
+let pathname = "/app";
+vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
+vi.mock("next/link", () => ({
+  default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => createElement("a", { href, ...rest }, children),
+}));
+vi.mock("@/features/library/actions", () => ({ createQuickPageAction: async () => null, createFolderPageAction: async () => null }));
+
+import { ShellRail, railSection } from "./ShellRail";
+
+afterEach(cleanup);
 
 describe("railSection", () => {
   it("maps each app route to its rail item", () => {
@@ -9,5 +22,65 @@ describe("railSection", () => {
     expect(railSection("/app/timetable")).toBe("timetable");
     expect(railSection("/app/flashcards/d1/study")).toBe("flashcards");
     expect(railSection("/app/quiz/r1")).toBe("quiz");
+  });
+});
+
+function renderRail(path: string) {
+  pathname = path;
+  return render(createElement(ShellRail, { account: { email: "a@b.co", signOut: async () => {} } }), { wrapper: Providers });
+}
+
+describe("ShellRail on wide screens", () => {
+  it("is an Astryx SideNav: a Main navigation landmark holding every destination", () => {
+    const { container } = renderRail("/app/timetable");
+    const side = container.querySelector(".astryx-side-nav") as HTMLElement;
+    expect(side).toBeTruthy();
+    const nav = side.closest("nav") ?? within(side).getByRole("navigation", { name: "Main" });
+    expect(nav.getAttribute("aria-label")).toBe("Main");
+    const w = within(side);
+    expect(w.getByRole("link", { name: "Home" }).getAttribute("href")).toBe("/app");
+    expect(w.getByRole("link", { name: "Timetable" }).getAttribute("href")).toBe("/app/timetable");
+    expect(w.getByRole("link", { name: "Flashcards" }).getAttribute("href")).toBe("/app/flashcards");
+    expect(w.getByRole("link", { name: "Quiz rooms" }).getAttribute("href")).toBe("/app/quiz");
+    expect(w.getByRole("button", { name: "New page" })).toBeTruthy();
+    expect(w.getByRole("button", { name: "Settings" })).toBeTruthy();
+  });
+
+  it("marks only the active route's item aria-current=page", () => {
+    const { container } = renderRail("/app/flashcards/d1/study");
+    const w = within(container.querySelector(".astryx-side-nav") as HTMLElement);
+    expect(w.getByRole("link", { name: "Flashcards" }).getAttribute("aria-current")).toBe("page");
+    expect(w.getByRole("link", { name: "Home" }).getAttribute("aria-current")).toBeNull();
+    expect(w.getByRole("link", { name: "Quiz rooms" }).getAttribute("aria-current")).toBeNull();
+  });
+
+  it("keeps Home current inside a folder", () => {
+    const { container } = renderRail("/app/s/abc");
+    const w = within(container.querySelector(".astryx-side-nav") as HTMLElement);
+    expect(w.getByRole("link", { name: "Home" }).getAttribute("aria-current")).toBe("page");
+  });
+
+  it("keeps the Logo as the home link in the header slot", () => {
+    const { container } = renderRail("/app");
+    const w = within(container.querySelector(".astryx-side-nav") as HTMLElement);
+    const logo = w.getByRole("link", { name: "Studiesphere home" });
+    expect(logo.getAttribute("href")).toBe("/app");
+    expect(logo.querySelector("svg")).toBeTruthy();
+  });
+});
+
+describe("ShellRail on phones", () => {
+  it("has a bottom bar with every primary destination, current one marked", () => {
+    const { container } = renderRail("/app/quiz");
+    const bar = container.querySelector('nav[data-shell-bar]') as HTMLElement;
+    expect(bar.getAttribute("aria-label")).toBe("Main");
+    // jsdom ignores the media query, so it treats the bar as hidden: query with hidden.
+    const w = within(bar);
+    expect(w.getByRole("button", { name: "New page", hidden: true })).toBeTruthy();
+    expect(w.getByRole("link", { name: "Home", hidden: true }).getAttribute("href")).toBe("/app");
+    expect(w.getByRole("link", { name: "Timetable", hidden: true })).toBeTruthy();
+    expect(w.getByRole("link", { name: "Flashcards", hidden: true })).toBeTruthy();
+    expect(w.getByRole("link", { name: "Quiz rooms", hidden: true }).getAttribute("aria-current")).toBe("page");
+    expect(w.getByRole("button", { name: "Settings", hidden: true })).toBeTruthy();
   });
 });

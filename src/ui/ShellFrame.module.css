@@ -1,0 +1,29 @@
+/* The app frame: the nav beside the content on wide screens; on phones the content gets room above the bottom bar. */
+.root {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.frame {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--spacing-5);
+  padding: var(--spacing-5);
+  padding-block-end: calc(var(--spacing-12) * 2);
+}
+
+.content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+@media (min-width: 48em) {
+  .frame {
+    flex-direction: row;
+    padding-block-end: var(--spacing-5);
+  }
+}
