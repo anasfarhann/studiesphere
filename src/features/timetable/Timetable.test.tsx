@@ -54,7 +54,8 @@ it("week grid shows weekdays only, with one now line in today's column", () => {
 it("empty week shows the empty state with one Add class action", () => {
   render(<Timetable entries={[]} folders={[]} actions={actions} today={monday1030} />);
   expect(screen.getByRole("heading", { name: "Your week is empty" })).toBeInTheDocument();
-  expect(screen.getByRole("img", { name: "A row of school lockers" })).toBeInTheDocument();
+  // Astryx EmptyState draws its icon slot as decorative (aria-hidden), so the figure is found with hidden.
+  expect(screen.getByRole("img", { name: "A row of school lockers", hidden: true })).toBeInTheDocument();
   expect(screen.getAllByRole("button", { name: "Add class" })).toHaveLength(1);
   fireEvent.click(screen.getByRole("button", { name: "Add class" }));
   expect(screen.getByRole("dialog", { name: "Add class" })).toBeInTheDocument();

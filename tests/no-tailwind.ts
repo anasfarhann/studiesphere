@@ -1,7 +1,14 @@
 import { readFileSync, readdirSync } from "node:fs";
 
 /** Globs of files already converted to Astryx. Each migration task appends its own. */
-export const MIGRATED: string[] = [];
+export const MIGRATED: string[] = [
+  "src/ui/kit.tsx",
+  "src/ui/Button.tsx",
+  "src/ui/Chip.tsx",
+  "src/ui/Dialog.tsx",
+  "src/ui/FlashNotice.tsx",
+  "src/ui/Figure.tsx",
+];
 
 // The Orbit S logo keeps its purple gradient.
 const ALLOWED = [/(^|\/)src\/ui\/Logo\.tsx$/];

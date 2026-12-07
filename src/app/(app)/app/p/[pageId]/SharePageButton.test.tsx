@@ -32,7 +32,7 @@ describe("SharePageButton", () => {
   it("is a 44 px button that shares the page", () => {
     render(<SharePageButton pageId="p1" title="Cells" />);
     const b = screen.getByRole("button", { name: "Share page as PDF" });
-    expect(b.className).toMatch(/size-11/);
+    expect(b).toHaveAttribute("data-size", "lg");
     fireEvent.click(b);
     expect(m.share).toHaveBeenCalledTimes(1);
   });
@@ -54,7 +54,7 @@ describe("SharePageButton", () => {
   it("is disabled with a busy label while working, and shows errors in an alert inside the viewport", () => {
     m.state = { busy: true, error: "Couldn't make the PDF. Please try again.", ready: false };
     render(<SharePageButton pageId="p1" title="Cells" />);
-    expect((screen.getByRole("button", { name: "Making PDF…" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("button", { name: "Making PDF…" })).toHaveAttribute("aria-disabled", "true");
     const alert = screen.getByRole("alert");
     expect(alert.textContent).toMatch(/Couldn't make the PDF/);
     expect(alert.className).toMatch(/max-w-\[calc\(100vw-/);
@@ -96,7 +96,7 @@ describe("SharePageButton", () => {
     m.state = { busy: false, error: null, ready: true };
     render(<SharePageButton pageId="p1" title="Cells" />);
     const close = screen.getByRole("button", { name: "Dismiss" });
-    expect(close.className).toMatch(/size-11/);
+    expect(close).toHaveAttribute("data-size", "lg");
     fireEvent.click(close);
     expect(m.dismissReady).toHaveBeenCalledTimes(1);
   });

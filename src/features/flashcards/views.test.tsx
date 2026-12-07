@@ -189,7 +189,7 @@ describe("DeckView", () => {
   const NOW = "2026-12-07T09:00:00.000Z";
   it("enables Host a quiz only with two different backs", () => {
     const { unmount } = render(<DeckView deck={deck(["a", "a"])} now={NOW} actions={actions()} />);
-    expect(screen.getByRole("button", { name: copy.hostQuiz })).toBeDisabled();
+    expect(screen.getByRole("button", { name: copy.hostQuiz })).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByText(copy.hostQuizHint)).toBeInTheDocument();
     unmount();
     render(<DeckView deck={deck(["a", "b"])} now={NOW} actions={actions()} />);
@@ -225,7 +225,8 @@ describe("DecksView", () => {
     render(<DecksView decks={[]} folders={[]} actions={actions()} />);
     expect(screen.getByRole("heading", { level: 1, name: copy.title })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: copy.emptyTitle })).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: copy.figureLabel })).toBeInTheDocument();
+    // Astryx EmptyState draws its icon slot as decorative (aria-hidden), so the figure is found with hidden.
+    expect(screen.getByRole("img", { name: copy.figureLabel, hidden: true })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: copy.studyDue })).toBeNull();
   });
 

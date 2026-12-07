@@ -66,7 +66,7 @@ describe("PageActionsMenu", () => {
     expect(items).toEqual(["Open", "Duplicate", "Rename", "Move to folder", "Share as PDF", "Delete"]);
     expect(screen.getByRole("menuitem", { name: "Open" }).getAttribute("href")).toBe("/app/p/p1");
     for (const i of screen.getAllByRole("menuitem")) expect(i.className).toMatch(/\bh-11\b|min-h-11/);
-    expect(trigger().className).toMatch(/size-11/);
+    expect(trigger()).toHaveAttribute("data-size", "lg");
   });
 
   it("focuses the first item, moves with arrow keys (wrapping), and Escape closes and returns focus to the trigger", () => {
@@ -143,7 +143,7 @@ describe("PageActionsMenu", () => {
     open();
     fireEvent.click(screen.getByRole("menuitem", { name: "Move to folder" }));
     expect(screen.getByRole("dialog", { name: "Move to folder" })).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Biology (current)" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("button", { name: "Biology (current)" })).toHaveAttribute("aria-disabled", "true");
     const chem = screen.getByRole("button", { name: "Chemistry" });
     expect(chem.className).toMatch(/h-11|h-12/);
     await act(async () => {

@@ -54,7 +54,7 @@ describe("Dashboard", () => {
     fireEvent.click(move);
     const dlg = within(screen.getByRole("dialog", { name: "Move to folder" }));
     expect(dlg.getByRole("button", { name: "Chemistry" })).toBeTruthy();
-    expect((dlg.getByRole("button", { name: "Biology (current)" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(dlg.getByRole("button", { name: "Biology (current)" })).toHaveAttribute("aria-disabled", "true");
   });
   it("lists Your folders, each card linking to its folder with its page count", () => {
     render(<Dashboard name="Anas" folders={folders} recent={recent} today={today} />);
@@ -165,7 +165,8 @@ describe("Dashboard", () => {
       />,
     );
     for (const el of screen.getAllByText(long)) {
-      expect(el.className).toMatch(/truncate/);
+      // Astryx buttons (the folder chips) truncate their own label; the rest carry the truncate class.
+      expect(el.closest(".truncate, .astryx-button")).not.toBeNull();
     }
   });
 

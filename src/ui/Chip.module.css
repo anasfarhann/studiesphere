@@ -1,0 +1,7 @@
+/* The subject colour dot inside a chip. The colour itself comes from the subject, set inline. */
+.dot {
+  display: block;
+  inline-size: var(--spacing-2);
+  block-size: var(--spacing-2);
+  border-radius: var(--radius-full);
+}

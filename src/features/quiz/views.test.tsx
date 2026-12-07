@@ -24,7 +24,7 @@ describe("JoinPanel", () => {
     render(<JoinPanel action={noop} initialCode="k7q-mx" initialName="Anas" />);
     const code = screen.getByLabelText(c.codeLabel) as HTMLInputElement;
     expect(code.value).toBe("K7QMX");
-    expect(screen.getByRole("button", { name: c.join })).toBeDisabled();
+    expect(screen.getByRole("button", { name: c.join })).toHaveAttribute("aria-disabled", "true");
     fireEvent.change(code, { target: { value: "k7 q-m x p" } });
     expect(code.value).toBe("K7QMXP");
     expect((screen.getByLabelText(c.nameLabel) as HTMLInputElement).value).toBe("Anas");
@@ -68,7 +68,7 @@ describe("room views", () => {
   it("host lobby shows the code and keeps Start disabled until someone joins", () => {
     const { rerender } = render(<HostLobby code="K7QMXP" joinUrl="/app/quiz?code=K7QMXP" players={[]} />);
     expect(screen.getByTestId("room-code")).toHaveTextContent("K7QMXP");
-    expect(screen.getByRole("button", { name: c.start })).toBeDisabled();
+    expect(screen.getByRole("button", { name: c.start })).toHaveAttribute("aria-disabled", "true");
     rerender(<HostLobby code="K7QMXP" joinUrl="/app/quiz?code=K7QMXP" players={[{ userId: "u1", name: "Maya" }]} />);
     expect(screen.getByRole("button", { name: c.start })).toBeEnabled();
     expect(screen.getByText("Maya")).toBeInTheDocument();

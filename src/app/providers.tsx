@@ -1,15 +1,19 @@
 "use client";
 
 import Link from "next/link";
+import { LayerProvider } from "@astryxdesign/core/Layer";
 import { LinkProvider } from "@astryxdesign/core/Link";
 import { Theme } from "@astryxdesign/core/theme";
 import { neutralTheme } from "@astryxdesign/theme-neutral/built";
 
-// Astryx theme + Next.js client-side routing for every Astryx link. The app is light-only for now.
+// Astryx theme + Next.js client-side routing for every Astryx link + the layer host that mounts the toast viewport
+// (FlashNotice and later toasts). The app is light-only for now.
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <Theme theme={neutralTheme} mode="light">
-      <LinkProvider component={Link}>{children}</LinkProvider>
+      <LinkProvider component={Link}>
+        <LayerProvider>{children}</LayerProvider>
+      </LinkProvider>
     </Theme>
   );
 }

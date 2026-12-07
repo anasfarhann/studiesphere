@@ -1,13 +1,14 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import styles from "./Figure.module.css";
 
 /*
- * Hairline figures (isometric line drawings that answer the pointer), themed in ink on white via the
- * --hairline-* custom properties in globals.css. Loaded on the client only: on the server each is an empty 5:4 box,
+ * Hairline figures (isometric line drawings that answer the pointer), themed in Neutral ink via the
+ * --hairline-* custom properties mapped in Figure.module.css. Loaded on the client only: on the server each is an empty 5:4 box,
  * so nothing shifts when it draws.
  */
-const box = () => <div aria-hidden="true" className="aspect-[5/4] w-full" />;
+const box = () => <div aria-hidden="true" className={styles.box} />;
 
 const figures = {
   /** A tray of index cards; the one under the pointer stands up. Flashcards. */
@@ -27,7 +28,7 @@ export type FigureName = keyof typeof figures;
 export function Figure({ name, label, play = false, intensity = 0.5, className }: { name: FigureName; label: string; play?: boolean; intensity?: number; className?: string }) {
   const F = figures[name];
   return (
-    <div className={className}>
+    <div className={[styles.figure, className].filter(Boolean).join(" ")}>
       <F label={label} play={play} intensity={intensity} theme="light" />
     </div>
   );

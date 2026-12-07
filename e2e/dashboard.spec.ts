@@ -118,8 +118,8 @@ test("Rename opened from a card is a viewport-covering dialog at 390", async ({ 
   expect(db!.x + db!.width).toBeLessThanOrEqual(390);
   expect(db!.y).toBeGreaterThanOrEqual(0);
   expect(db!.y + db!.height).toBeLessThanOrEqual(844);
-  const overlay = await dlg.locator("..").boundingBox();
-  expect(overlay).toMatchObject({ x: 0, y: 0, width: 390, height: 844 });
+  // Astryx's Dialog is a modal <dialog> in the top layer: its ::backdrop covers the viewport and the page is inert.
+  expect(await dlg.evaluate((el) => el.matches(":modal"))).toBe(true);
   await page.keyboard.press("Escape");
   await expect(dlg).toHaveCount(0);
 });

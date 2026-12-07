@@ -1,0 +1,14 @@
+/* Pill buttons are 44px tall, as before; Astryx's large button is shorter. */
+.pill {
+  min-block-size: var(--spacing-11);
+}
+
+/* Icon-only buttons: a 44px or 52px circle-sized square. 52 is spacing-12 plus spacing-1. */
+.icon44 {
+  min-block-size: var(--spacing-11);
+  min-inline-size: var(--spacing-11);
+}
+.icon52 {
+  min-block-size: calc(var(--spacing-12) + var(--spacing-1));
+  min-inline-size: calc(var(--spacing-12) + var(--spacing-1));
+}

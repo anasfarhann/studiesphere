@@ -64,16 +64,6 @@
   --shadow-lift: 0 2px 4px rgb(27 26 31 / 0.06), 0 16px 40px rgb(27 26 31 / 0.10);
 }
 
-/* Hairline figures sit on white cards in ink. */
-:root {
-  --hairline-plate: #ffffff;
-  --hairline-hi: #1b1a1f;
-  --hairline-edge: #3d3943;
-  --hairline-mid: #948a80;
-  --hairline-lo: #ddd5cd;
-  --hairline-stroke: 0.9;
-}
-
 html,
 body {
   overflow-x: clip;

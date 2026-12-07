@@ -64,7 +64,8 @@ it("keeps the dialog open and shows the server's message on failure", async () =
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: "Add class" }));
   });
-  expect(screen.getByRole("alert")).toHaveTextContent("Couldn't save the class. Try again.");
+  // Astryx keeps its own empty live region in the page, so find this alert by its text.
+  expect(screen.getByText("Couldn't save the class. Try again.").closest('[role="alert"]')).not.toBeNull();
   expect(onClose).not.toHaveBeenCalled();
 });
 

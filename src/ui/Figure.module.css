@@ -1,0 +1,18 @@
+/*
+ * Hairline figures take their colours from these custom properties. Mapped to the Neutral theme so a figure is
+ * ink on the card surface and follows the theme (light or dark).
+ */
+.figure {
+  --hairline-plate: var(--color-background-card);
+  --hairline-hi: var(--color-text-primary);
+  --hairline-edge: var(--color-text-secondary);
+  --hairline-mid: var(--color-border-control);
+  --hairline-lo: var(--color-border-emphasized);
+  --hairline-stroke: 0.9;
+}
+
+/* Until the figure loads on the client: an empty 5:4 box, so nothing shifts when it draws. */
+.box {
+  aspect-ratio: 5 / 4;
+  inline-size: 100%;
+}
