@@ -1,0 +1,10 @@
+/*
+ * Astryx's anchored menu rows are 32px. On a touch screen that is too small to tap, so rows get the 44px minimum.
+ * (Phones show the menu as a bottom sheet with taller rows; this covers a touch tablet, where it stays anchored.)
+ * The menu is drawn in a top-layer popover outside this component, so its row class is reached globally.
+ */
+@media (pointer: coarse) {
+  :global(.astryx-dropdown-menu-item) {
+    min-block-size: var(--spacing-11);
+  }
+}

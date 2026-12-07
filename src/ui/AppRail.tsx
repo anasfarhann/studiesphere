@@ -94,7 +94,7 @@ export function AppRail({ active, account }: { active: RailSection; account?: Ra
 
       <nav aria-label={t("navMain")} data-shell-bar className={styles.phone}>
         <HStack gap={1} hAlign="around" vAlign="center">
-          <NewPageForm variant="rail" className={styles.newPage} />
+          <NewPageForm variant="rail" className={styles.item} />
           {DESTINATIONS.map((d) => (
             <Button
               key={d.href}

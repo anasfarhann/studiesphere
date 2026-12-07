@@ -183,7 +183,7 @@ describe("Dashboard", () => {
     const img = card("p1").querySelector("img")!;
     expect(img.getAttribute("src")).toBe("https://s/p1.jpg?v=1");
     expect(img.getAttribute("alt")).toBe("");
-    expect(img.className).toMatch(/object-cover/);
+    expect(img.className).toMatch(/\bimg\b/); // PagePreview.module.css: cover, anchored top-left
     expect(card("p1").querySelector("svg")).toBeNull();
     expect(card("p2").querySelector("img")).toBeNull();
     expect(card("p2").querySelector("svg")).toBeNull();

@@ -117,6 +117,7 @@ export const en = {
   cancel: "Cancel",
   newPage: "New page",
   noPages: "No pages in this folder yet.",
+  folderEmptyFigure: "A cabinet of drawers",
   backTo: "Back to {name}",
   backHome: "Home",
   pagesLabel: "Pages",

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import styles from "./PagePreview.module.css";
 
 /**
  * A page card's picture: the page's real preview when it has one, else (and when it fails to load, e.g. an
@@ -18,7 +19,7 @@ export function PagePreview({ src, fallback }: { src?: string | null; fallback: 
       decoding="async"
       draggable={false}
       onError={() => setFailed(src)}
-      className="absolute inset-0 size-full rounded-[inherit] object-cover object-left-top"
+      className={styles.img}
     />
   );
 }

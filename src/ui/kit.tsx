@@ -132,7 +132,7 @@ export function Field({ label, hint, error, children, htmlFor }: { label: string
 }
 
 /** Empty state: a figure from the product's world, what is missing, and the one action that fixes it. */
-export function EmptyState({ figure, title, body, action }: { figure?: ReactNode; title: string; body: string; action?: ReactNode }) {
+export function EmptyState({ figure, title, body, action }: { figure?: ReactNode; title: string; body?: string; action?: ReactNode }) {
   return <AstryxEmptyState icon={figure && <div className={styles.figure}>{figure}</div>} title={title} description={body} actions={action} />;
 }
 

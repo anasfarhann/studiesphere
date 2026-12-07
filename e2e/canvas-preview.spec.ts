@@ -24,7 +24,8 @@ test("drawing makes a JPEG card preview, at most 480 px wide, a moment later and
 for (const path of ["/dev/dashboard", "/dev/folder"]) {
   test(`${path}: a page with a preview shows it, covering its card`, async ({ page }) => {
     await page.goto(path);
-    const img = page.locator('a[href="/app/p/p2"] img, a[href="/app/p/p1"] img').first();
+    // The preview is the only picture in the card (Astryx's ClickableCard keeps its link beside the content, not around it).
+    const img = page.locator("main img").first();
     await expect(img).toBeVisible();
     const fit = await img.evaluate((el) => getComputedStyle(el).objectFit);
     expect(fit).toBe("cover");

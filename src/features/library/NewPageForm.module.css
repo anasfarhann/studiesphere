@@ -1,0 +1,9 @@
+/* The form only carries the hidden time zone and the submit button: it takes no space of its own. */
+.form {
+  display: contents;
+}
+
+/* The phone bar's form is the popover's anchor, so it keeps a box (the button's). */
+.anchor {
+  display: inline-flex;
+}

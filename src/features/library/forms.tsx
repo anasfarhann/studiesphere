@@ -1,58 +1,62 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Heading } from "@astryxdesign/core/Heading";
+import { HStack } from "@astryxdesign/core/HStack";
+import { RadioList, RadioListItem } from "@astryxdesign/core/RadioList";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { VStack } from "@astryxdesign/core/VStack";
 import { createFolderAction, deleteFolderAction, renameFolderAction } from "./actions";
-import { SUBJECT_COLORS } from "./colors";
+import { SUBJECT_COLORS, subjectHueToken } from "./colors";
 import type { FormState } from "./form-error";
 import { t } from "@/i18n/en";
 import { PillButton } from "@/ui/Button";
+import { Card } from "@/ui/kit";
+import styles from "./forms.module.css";
 
-const inputClass =
-  "h-[52px] w-full rounded-2xl border-0 bg-ground px-[18px] text-[15px] text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-ink";
-
+// The forms below wrap their VStack in a plain <form>: Astryx has no form component and VStack as="form" does not type `action`.
 function ErrorText({ state }: { state: FormState }) {
-  return state ? (
-    <p role="alert" className="text-sm text-red-700">
-      {state.error}
-    </p>
-  ) : null;
+  return state ? <Banner status="error" title={state.error} role="alert" /> : null;
 }
 
-/** `bare` drops the heading, border and top margin so the form can sit inside a dialog that supplies its own title. */
+/** `bare` drops the heading and the card so the form can sit inside a dialog that supplies its own title. */
 export function FolderForm({ bare = false }: { bare?: boolean }) {
   const [state, action, pending] = useActionState(createFolderAction, null);
-  return (
-    <form action={action} className={bare ? "flex flex-col gap-4" : "mt-6 flex flex-col gap-4 rounded-lg border p-4"}>
-      {!bare && <h2 className="font-medium">{t("newFolder")}</h2>}
-      <label className="flex flex-col gap-1">
-        <span className="text-sm font-medium">{t("folderName")}</span>
-        <input name="name" required className={inputClass} />
-      </label>
-      <fieldset className="flex flex-wrap items-center gap-2">
-        <legend className="mb-1 text-sm">{t("folderColor")}</legend>
-        {SUBJECT_COLORS.map((c, i) => (
-          <label key={c.hex} className="relative inline-flex size-11 cursor-pointer items-center justify-center">
-            <input
-              type="radio"
-              name="color"
+  const [name, setName] = useState("");
+  const [color, setColor] = useState(SUBJECT_COLORS[0].hex);
+  const form = (
+    <form action={action}>
+      <VStack gap={4}>
+        {!bare && (
+          <Heading level={2} type="display-3">
+            {t("newFolder")}
+          </Heading>
+        )}
+        <TextInput label={t("folderName")} htmlName="name" value={name} onChange={setName} size="lg" />
+        <RadioList label={t("folderColor")} htmlName="color" value={color} onChange={setColor} orientation="horizontal">
+          {SUBJECT_COLORS.map((c) => (
+            <RadioListItem
+              key={c.hex}
               value={c.hex}
-              defaultChecked={i === 0}
-              aria-label={t(c.label)}
-              className="peer sr-only"
+              label={t(c.label)}
+              // A decorative dot in the folder's hue; the label names the colour.
+              startContent={
+                <span aria-hidden="true" className={styles.swatch} style={{ background: subjectHueToken(c.hex) }} />
+              }
             />
-            <span
-              className="size-9 rounded-full border-2 border-transparent peer-checked:border-ink peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2"
-              style={{ backgroundColor: c.hex }}
-            />
-          </label>
-        ))}
-      </fieldset>
-      <ErrorText state={state} />
-      <PillButton type="submit" disabled={pending} className="self-start">
-        {t("createFolder")}
-      </PillButton>
+          ))}
+        </RadioList>
+        <ErrorText state={state} />
+        <HStack>
+          <PillButton type="submit" disabled={pending}>
+            {t("createFolder")}
+          </PillButton>
+        </HStack>
+      </VStack>
     </form>
   );
+  return bare ? form : <Card>{form}</Card>;
 }
 
 /** Rename form for a dialog; calls `onDone` after a successful save. */
@@ -62,16 +66,18 @@ export function RenameFolderForm({ folderId, name, onDone }: { folderId: string;
     if (!result) onDone();
     return result;
   }, null);
+  const [value, setValue] = useState(name);
   return (
-    <form action={action} className="flex flex-col gap-4">
-      <label className="flex flex-col gap-1">
-        <span className="text-sm font-medium">{t("folderName")}</span>
-        <input name="name" required defaultValue={name} className={inputClass} />
-      </label>
-      <ErrorText state={state} />
-      <PillButton type="submit" disabled={pending} className="self-start">
-        {t("saveName")}
-      </PillButton>
+    <form action={action}>
+      <VStack gap={4}>
+        <TextInput label={t("folderName")} htmlName="name" value={value} onChange={setValue} size="lg" />
+        <ErrorText state={state} />
+        <HStack>
+          <PillButton type="submit" disabled={pending}>
+            {t("saveName")}
+          </PillButton>
+        </HStack>
+      </VStack>
     </form>
   );
 }
@@ -80,16 +86,18 @@ export function RenameFolderForm({ folderId, name, onDone }: { folderId: string;
 export function DeleteFolderForm({ folderId, onCancel }: { folderId: string; onCancel: () => void }) {
   const [state, action, pending] = useActionState(deleteFolderAction.bind(null, folderId), null);
   return (
-    <form action={action} className="flex flex-col gap-4">
-      <ErrorText state={state} />
-      <div className="flex flex-wrap gap-3">
-        <PillButton type="submit" disabled={pending}>
-          {t("deleteFolderButton")}
-        </PillButton>
-        <PillButton variant="light" className="bg-ground" onClick={onCancel}>
-          {t("cancel")}
-        </PillButton>
-      </div>
+    <form action={action}>
+      <VStack gap={4}>
+        <ErrorText state={state} />
+        <HStack wrap="wrap" gap={3}>
+          <PillButton type="submit" disabled={pending}>
+            {t("deleteFolderButton")}
+          </PillButton>
+          <PillButton variant="light" onClick={onCancel}>
+            {t("cancel")}
+          </PillButton>
+        </HStack>
+      </VStack>
     </form>
   );
 }

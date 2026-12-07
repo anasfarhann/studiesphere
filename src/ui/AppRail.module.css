@@ -30,25 +30,6 @@
   min-inline-size: var(--spacing-11);
 }
 
-/* The raw "New page" submit button that NewPageForm renders in its rail variant. */
-.newPage {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  min-block-size: var(--spacing-11);
-  min-inline-size: var(--spacing-11);
-  border: 0;
-  border-radius: var(--radius-full);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  cursor: pointer;
-}
-.newPage:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
-}
-
 @media (min-width: 48em) {
   .wide {
     display: block;

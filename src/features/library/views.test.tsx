@@ -12,6 +12,7 @@ vi.mock("next/link", () => ({
     <a href={href} {...rest}>{children}</a>
   ),
 }));
+vi.mock("@/ui/Figure", () => ({ Figure: ({ label }: { label: string }) => <div role="img" aria-label={label} /> }));
 vi.mock("./actions", () => ({
   createFolderAction: async () => null,
   createQuickPageAction: async () => null,
@@ -43,6 +44,11 @@ const pages = [
   { id: "p1", title: "Photosynthesis" },
 ];
 
+const folderMenuItem = (name: string) => {
+  fireEvent.click(screen.getByRole("button", { name: "Folder actions" }));
+  fireEvent.click(screen.getByRole("menuitem", { name }));
+};
+
 describe("FolderView", () => {
   it("links home, names the folder, counts and lists every page in order", () => {
     render(<FolderView folder={folder} pages={pages} audioPageIds={new Set()} folders={folders} />);
@@ -57,6 +63,7 @@ describe("FolderView", () => {
   it("New page creates a page in this folder", async () => {
     render(<FolderView folder={folder} pages={[]} audioPageIds={new Set()} folders={folders} />);
     expect(screen.getByText("No pages in this folder yet.")).toBeTruthy();
+    expect(screen.getByRole("img", { hidden: true, name: "A cabinet of drawers" })).toBeTruthy();
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "New page" }));
     });
@@ -75,12 +82,13 @@ describe("FolderView", () => {
   it("shows the Recording badge only for pages with audio", () => {
     render(<FolderView folder={folder} pages={pages} audioPageIds={new Set(["p2"])} folders={folders} />);
     expect(screen.getAllByText("Recording")).toHaveLength(1);
-    expect(screen.getByRole("link", { name: /Cell structure/ }).textContent).toContain("Recording");
+    // The card's link is an overlay (Astryx ClickableCard); the badge sits in the card it covers.
+    expect(screen.getByRole("link", { name: /Cell structure/ }).parentElement!.textContent).toContain("Recording");
   });
 
   it("renames the folder from a dialog that closes on success", async () => {
     render(<FolderView folder={folder} pages={pages} audioPageIds={new Set()} folders={folders} />);
-    fireEvent.click(screen.getByRole("button", { name: "Rename" }));
+    folderMenuItem("Rename");
     const input = screen.getByLabelText("Folder name") as HTMLInputElement;
     expect(input.value).toBe("Biology");
     fireEvent.change(input, { target: { value: "Chemistry" } });
@@ -95,7 +103,7 @@ describe("FolderView", () => {
 
   it("refuses to delete a folder that has pages, with no delete button", () => {
     render(<FolderView folder={folder} pages={pages} audioPageIds={new Set()} folders={folders} />);
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    folderMenuItem("Delete");
     const dialog = screen.getByRole("dialog", { name: "Delete folder" });
     expect(dialog.textContent).toContain("This folder still has pages. Delete or move them first.");
     expect(screen.queryByRole("button", { name: "Delete folder" })).toBeNull();
@@ -104,24 +112,26 @@ describe("FolderView", () => {
   it("confirms before deleting an empty folder, naming it, and shows a server refusal", async () => {
     m.del.mockResolvedValue({ error: "This folder still has pages. Delete or move them first." });
     render(<FolderView folder={folder} pages={[]} audioPageIds={new Set()} folders={folders} />);
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    folderMenuItem("Delete");
     expect(screen.getByRole("dialog").textContent).toContain("Delete “Biology”? This can't be undone.");
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Delete folder" }));
     });
     expect(m.del.mock.calls[0][0]).toBe("f1");
-    expect(screen.getByRole("alert").textContent).toBe("This folder still has pages. Delete or move them first.");
+    // Astryx keeps its own empty live regions, so the message is found by its text.
+    expect(screen.getByText("This folder still has pages. Delete or move them first.").closest("[role=alert]")).toBeTruthy();
   });
 
-  it("truncates long names", () => {
+  it("shows long names whole in the DOM (clipping is Astryx's maxLines, measured in e2e at 320px)", () => {
     render(<FolderView folder={{ ...folder, name: long }} pages={[{ id: "p", title: long }]} audioPageIds={new Set()} folders={folders} />);
-    expect(screen.getAllByText(long).every((el) => el.className.includes("truncate"))).toBe(true);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(long);
+    expect(screen.getByRole("link", { name: long })).toBeTruthy();
   });
 
   it("renders a legacy colour as its pastel", () => {
     render(<FolderView folder={{ ...folder, color: "#2563eb" }} pages={[]} audioPageIds={new Set()} folders={folders} />);
     const tab = screen.getByRole("heading", { level: 1 }).closest("section")!.querySelector("[aria-hidden=true]") as HTMLElement;
-    expect(tab.style.background.toLowerCase()).toMatch(/#cfe3f7|rgb\(207, 227, 247\)/);
+    expect(tab.style.background).toBe("var(--color-background-blue)");
   });
 });
 
@@ -132,11 +142,11 @@ describe("SUBJECT_COLORS", () => {
 
   it("a page tile shows its real preview when it has one, a blank card otherwise or when it fails (no made-up scribble)", () => {
     render(<FolderView folder={folder} pages={pages} audioPageIds={new Set()} folders={folders} previewUrls={{ p2: "https://s/p2.jpg?v=1" }} />);
-    const tile = (id: string) => document.querySelector(`a[href="/app/p/${id}"]`)!;
+    // The card link is an overlay; the preview lives in the card it covers.
+    const tile = (id: string) => document.querySelector(`a[href="/app/p/${id}"]`)!.parentElement!;
     const img = tile("p2").querySelector("img")!;
     expect(img.getAttribute("src")).toBe("https://s/p2.jpg?v=1");
-    expect(img.className).toMatch(/object-cover/);
-    expect(img.className).toMatch(/object-left-top/);
+    expect(img.className).toMatch(/\bimg\b/); // PagePreview.module.css: cover, anchored top-left
     expect(tile("p2").querySelector("svg")).toBeNull();
     expect(tile("p3").querySelector("img")).toBeNull();
     expect(tile("p3").querySelector("svg")).toBeNull();

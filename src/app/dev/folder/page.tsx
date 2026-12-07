@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
+import { SUBJECT_COLORS } from "@/features/library/colors";
 import { FolderView } from "@/features/library/views";
 import { AppRail } from "@/ui/AppRail";
+import { ShellFrame } from "@/ui/ShellFrame";
 import { DEV_PREVIEW_URL } from "../preview-fixture";
 
 const folders = [
@@ -11,17 +13,21 @@ const pages = [
   { id: "p1", title: "Cell walls and membranes" },
   { id: "p2", title: "Mitosis" },
   { id: "p3", title: "Photosynthesis" },
+  { id: "p4", title: "A very long page title that keeps going and going and going well past the card" },
 ];
 
 /** Dev-only folder view with fixture data and no sign-in, used by e2e layout tests. 404 in production. */
 export default function DevFolderPage() {
   if (process.env.NODE_ENV === "production") notFound();
   return (
-    <div className="flex flex-1 flex-col gap-5 p-5 pb-28 md:flex-row md:pb-5">
-      <AppRail active="home" />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <FolderView folder={{ id: "f1", name: "Biology", color: "#dc2626" }} pages={pages} audioPageIds={new Set()} folders={folders} previewUrls={{ p2: DEV_PREVIEW_URL }} />
-      </div>
-    </div>
+    <ShellFrame rail={<AppRail active="home" />}>
+      <FolderView
+        folder={{ id: "f1", name: "Biology", color: SUBJECT_COLORS[1].hex }}
+        pages={pages}
+        audioPageIds={new Set(["p3"])}
+        folders={folders}
+        previewUrls={{ p2: DEV_PREVIEW_URL }}
+      />
+    </ShellFrame>
   );
 }

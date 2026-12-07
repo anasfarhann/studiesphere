@@ -1,13 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
+import { Text } from "@astryxdesign/core/Text";
+import { VStack } from "@astryxdesign/core/VStack";
 import { t } from "@/i18n/en";
-import { PillButton } from "@/ui/Button";
+import { IconButton, PillButton } from "@/ui/Button";
 import { Dialog } from "@/ui/Dialog";
 import { QUICK_SUBJECT } from "./quick-notes";
 import { DeleteFolderForm, RenameFolderForm } from "./forms";
+import "./menus.module.css";
 
-/** Rename and Delete for the folder banner. Delete is only offered for an empty folder. */
+/** Rename and Delete for the folder banner, in a menu. Delete is only offered for an empty folder. */
 export function FolderActions({ folder, pageCount }: { folder: { id: string; name: string }; pageCount: number }) {
   const [open, setOpen] = useState<"rename" | "delete" | null>(null);
   const close = () => setOpen(null);
@@ -16,14 +20,16 @@ export function FolderActions({ folder, pageCount }: { folder: { id: string; nam
   if (folder.name === QUICK_SUBJECT) return null;
   return (
     <>
-      <div role="group" aria-label={t("folderActions")} className="flex flex-wrap gap-2">
-        <PillButton variant="light" className="h-11" onClick={() => setOpen("rename")}>
-          {t("renameFolder")}
-        </PillButton>
-        <PillButton variant="light" icon="trash" className="h-11" onClick={() => setOpen("delete")}>
-          {t("deleteFolder")}
-        </PillButton>
-      </div>
+      <DropdownMenu
+        presentation="adaptive"
+        placement="below"
+        alignment="end"
+        renderTrigger={(props) => <IconButton {...props} icon="dots" label={t("folderActions")} />}
+        items={[
+          { label: t("renameFolder"), onClick: () => setOpen("rename") },
+          { label: t("deleteFolder"), onClick: () => setOpen("delete") },
+        ]}
+      />
       {open === "rename" && (
         <Dialog title={t("renameFolderTitle")} onClose={close}>
           <RenameFolderForm folderId={folder.id} name={folder.name} onDone={close} />
@@ -32,17 +38,17 @@ export function FolderActions({ folder, pageCount }: { folder: { id: string; nam
       {open === "delete" && (
         <Dialog title={t("deleteFolderTitle")} onClose={close}>
           {pageCount > 0 ? (
-            <>
-              <p className="text-[15px] text-ink">{t("folderNotEmpty")}</p>
-              <PillButton variant="light" className="self-start bg-ground" onClick={close}>
+            <VStack gap={4} hAlign="start">
+              <Text>{t("folderNotEmpty")}</Text>
+              <PillButton variant="light" onClick={close}>
                 {t("cancel")}
               </PillButton>
-            </>
+            </VStack>
           ) : (
-            <>
-              <p className="text-[15px] break-words text-ink">{t("deleteFolderConfirm", { name: folder.name })}</p>
+            <VStack gap={4}>
+              <Text wordBreak="break-word">{t("deleteFolderConfirm", { name: folder.name })}</Text>
               <DeleteFolderForm folderId={folder.id} onCancel={close} />
-            </>
+            </VStack>
           )}
         </Dialog>
       )}
