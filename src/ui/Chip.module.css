@@ -5,3 +5,8 @@
   block-size: var(--spacing-2);
   border-radius: var(--radius-full);
 }
+
+/* Chips are tappable: at least 44px tall (Astryx lg is shorter). */
+.chip {
+  min-block-size: var(--spacing-11);
+}

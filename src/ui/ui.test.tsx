@@ -147,6 +147,46 @@ describe("kit on Astryx", () => {
   });
 });
 
+describe("touch sizes and disabled buttons", () => {
+  // Astryx's large control is 36px; the kit lifts it with min-size module classes (44px checked in e2e/touch-targets.spec.ts).
+  it("carries the 44px min-size classes", () => {
+    renderIn(
+      <>
+        <Button>Md</Button>
+        <Button size="lg">Lg</Button>
+        <PillButton>Pill</PillButton>
+        <IconButton icon="pen" label="Pen" />
+        <IconButton icon="pen" label="Big pen" size={52} />
+        <Chip>Chip</Chip>
+      </>,
+    );
+    expect(screen.getByRole("button", { name: "Md" }).className).toMatch(/\bmd\b/);
+    expect(screen.getByRole("button", { name: "Lg" }).className).toMatch(/\blg\b/);
+    expect(screen.getByRole("button", { name: "Pill" }).className).toMatch(/pill/);
+    expect(screen.getByRole("button", { name: "Pen" }).className).toMatch(/icon44/);
+    expect(screen.getByRole("button", { name: "Big pen" }).className).toMatch(/icon52/);
+    expect(screen.getByRole("button", { name: "Chip" }).className).toMatch(/chip/);
+  });
+  it("a disabled button does not fire onClick (kit Button, PillButton, IconButton)", () => {
+    const a = vi.fn(), b = vi.fn(), c = vi.fn();
+    renderIn(
+      <>
+        <Button disabled onClick={a}>One</Button>
+        <PillButton disabled onClick={b}>Two</PillButton>
+        <IconButton disabled icon="pen" label="Three" onClick={c} />
+      </>,
+    );
+    for (const name of ["One", "Two", "Three"]) {
+      const el = screen.getByRole("button", { name });
+      expect(el).toHaveAttribute("aria-disabled", "true");
+      fireEvent.click(el);
+    }
+    expect(a).not.toHaveBeenCalled();
+    expect(b).not.toHaveBeenCalled();
+    expect(c).not.toHaveBeenCalled();
+  });
+});
+
 describe("Dialog", () => {
   function Harness({ onClose }: { onClose: () => void }) {
     const [open, setOpen] = useState(true);

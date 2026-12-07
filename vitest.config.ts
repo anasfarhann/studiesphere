@@ -16,6 +16,8 @@ export default defineConfig({
   },
   test: {
     environment: "jsdom",
+    // Process CSS Modules so tests can see the module class names (plain, unhashed).
+    css: { include: /\.module\.css$/, modules: { classNameStrategy: "non-scoped" } },
     setupFiles: ["./vitest.setup.ts"],
     // Integration tests auto-skip when the Supabase env vars are unset.
     include: ["src/**/*.test.{ts,tsx}", "tests/*.test.{ts,tsx}", "tests/integration/**/*.test.ts"],

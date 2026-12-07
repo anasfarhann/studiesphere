@@ -32,7 +32,7 @@ describe("SharePageButton", () => {
   it("is a 44 px button that shares the page", () => {
     render(<SharePageButton pageId="p1" title="Cells" />);
     const b = screen.getByRole("button", { name: "Share page as PDF" });
-    expect(b).toHaveAttribute("data-size", "lg");
+    expect(b.className).toMatch(/icon44/);
     fireEvent.click(b);
     expect(m.share).toHaveBeenCalledTimes(1);
   });
@@ -96,7 +96,7 @@ describe("SharePageButton", () => {
     m.state = { busy: false, error: null, ready: true };
     render(<SharePageButton pageId="p1" title="Cells" />);
     const close = screen.getByRole("button", { name: "Dismiss" });
-    expect(close).toHaveAttribute("data-size", "lg");
+    expect(close.className).toMatch(/icon44/);
     fireEvent.click(close);
     expect(m.dismissReady).toHaveBeenCalledTimes(1);
   });

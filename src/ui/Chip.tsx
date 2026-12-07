@@ -19,6 +19,7 @@ export function Chip({
       {...rest}
       label={label}
       size="lg"
+      className={styles.chip}
       isPressed={!!selected}
       isDisabled={disabled}
       icon={dot ? <span className={styles.dot} style={{ background: dot }} /> : undefined}

@@ -164,9 +164,15 @@ describe("Dashboard", () => {
         today={today}
       />,
     );
+    const chip = within(screen.getByRole("group", { name: "Filter folders" })).getByRole("button", { name: long });
     for (const el of screen.getAllByText(long)) {
-      // Astryx buttons (the folder chips) truncate their own label; the rest carry the truncate class.
-      expect(el.closest(".truncate, .astryx-button")).not.toBeNull();
+      if (chip.contains(el)) {
+        // The chip is an Astryx button: Astryx renders the label with an aria-hidden measuring twin beside it, which is how it truncates (checked in e2e at 320px).
+        expect(el.parentElement?.querySelector(':scope > [aria-hidden="true"]')?.textContent).toBe(long);
+        expect(el.closest(".astryx-button")).toBe(chip);
+      } else {
+        expect(el).toHaveClass("truncate");
+      }
     }
   });
 

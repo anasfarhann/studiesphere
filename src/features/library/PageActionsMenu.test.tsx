@@ -66,7 +66,7 @@ describe("PageActionsMenu", () => {
     expect(items).toEqual(["Open", "Duplicate", "Rename", "Move to folder", "Share as PDF", "Delete"]);
     expect(screen.getByRole("menuitem", { name: "Open" }).getAttribute("href")).toBe("/app/p/p1");
     for (const i of screen.getAllByRole("menuitem")) expect(i.className).toMatch(/\bh-11\b|min-h-11/);
-    expect(trigger()).toHaveAttribute("data-size", "lg");
+    expect(trigger().className).toMatch(/icon44/);
   });
 
   it("focuses the first item, moves with arrow keys (wrapping), and Escape closes and returns focus to the trigger", () => {

@@ -28,7 +28,7 @@ describe("JoinPanel", () => {
     fireEvent.change(code, { target: { value: "k7 q-m x p" } });
     expect(code.value).toBe("K7QMXP");
     expect((screen.getByLabelText(c.nameLabel) as HTMLInputElement).value).toBe("Anas");
-    expect(screen.getByRole("button", { name: c.join })).toBeEnabled();
+    expect(screen.getByRole("button", { name: c.join })).not.toHaveAttribute("aria-disabled", "true");
   });
   it("caps the name at 24 characters", () => {
     render(<JoinPanel action={noop} initialName={"x".repeat(40)} />);
@@ -70,7 +70,7 @@ describe("room views", () => {
     expect(screen.getByTestId("room-code")).toHaveTextContent("K7QMXP");
     expect(screen.getByRole("button", { name: c.start })).toHaveAttribute("aria-disabled", "true");
     rerender(<HostLobby code="K7QMXP" joinUrl="/app/quiz?code=K7QMXP" players={[{ userId: "u1", name: "Maya" }]} />);
-    expect(screen.getByRole("button", { name: c.start })).toBeEnabled();
+    expect(screen.getByRole("button", { name: c.start })).not.toHaveAttribute("aria-disabled", "true");
     expect(screen.getByText("Maya")).toBeInTheDocument();
   });
 
