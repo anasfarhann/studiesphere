@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import "./globals.css"; // first: declares the cascade-layer order
 import "@fontsource-variable/dm-sans";
 // Text-tool fonts: latin only, regular and bold (plus italics where the family has them). The browser
 // downloads a face only when a note uses it.
@@ -12,9 +13,9 @@ import "@fontsource/jetbrains-mono/latin-400.css";
 import "@fontsource/jetbrains-mono/latin-400-italic.css";
 import "@fontsource/jetbrains-mono/latin-700.css";
 import "@fontsource/jetbrains-mono/latin-700-italic.css";
-import "./globals.css";
 import { t } from "@/i18n/en";
 import { RecoveryForwarder } from "./RecoveryForwarder";
+import { Providers } from "./providers";
 
 export const metadata: Metadata = {
   title: t("appName"),
@@ -36,8 +37,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className="h-full antialiased">
       <body className="min-h-full flex flex-col">
-        <RecoveryForwarder />
-        {children}
+        <Providers>
+          <RecoveryForwarder />
+          {children}
+        </Providers>
       </body>
     </html>
   );

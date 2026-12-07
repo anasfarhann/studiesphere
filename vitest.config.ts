@@ -18,6 +18,6 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./vitest.setup.ts"],
     // Integration tests auto-skip when the Supabase env vars are unset.
-    include: ["src/**/*.test.{ts,tsx}", "tests/integration/**/*.test.ts"],
+    include: ["src/**/*.test.{ts,tsx}", "tests/*.test.{ts,tsx}", "tests/integration/**/*.test.ts"],
   },
 });
