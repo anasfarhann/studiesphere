@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { ClassDialog } from "./ClassDialog";
 import type { TimetableActions, TimetableEntry } from "./types";
@@ -13,15 +14,16 @@ const entry: TimetableEntry = { id: "e1", title: "Biology lab", weekday: 3, star
 it("labels every field and offers the palette as a radio group", () => {
   render(<ClassDialog folders={folders} defaultWeekday={2} actions={actions()} onClose={() => {}} />);
   expect(screen.getByRole("dialog", { name: "Add class" })).toBeInTheDocument();
-  expect(screen.getByLabelText("Title")).toBeRequired();
-  expect((screen.getByLabelText("Day") as HTMLSelectElement).value).toBe("2");
-  expect(screen.getByLabelText("Starts")).toHaveAttribute("type", "time");
-  expect(screen.getByLabelText("Ends")).toHaveAttribute("type", "time");
-  expect(screen.getByLabelText("Location")).toBeInTheDocument();
-  expect(screen.getByRole("group", { name: "Colour" })).toBeInTheDocument();
+  expect(screen.getByRole("textbox", { name: "Title" })).toBeInTheDocument();
+  expect(screen.getByRole("combobox", { name: "Day" })).toHaveTextContent("Tuesday");
+  // On a fine pointer Astryx TimeInput is a typed field (the browser's time picker on touch), set to 24-hour notation.
+  expect(screen.getByLabelText("Starts")).toHaveValue("09:00");
+  expect(screen.getByLabelText("Ends")).toHaveValue("10:00");
+  expect(screen.getByRole("textbox", { name: "Location" })).toBeInTheDocument();
+  expect(screen.getByRole("radiogroup", { name: "Colour" })).toBeInTheDocument();
   expect(screen.getAllByRole("radio")).toHaveLength(6);
   expect(screen.getByRole("radio", { name: "Lavender" })).toBeChecked();
-  expect(screen.getByLabelText("Folder")).toBeInTheDocument();
+  expect(screen.getByRole("combobox", { name: "Folder" })).toHaveTextContent("No folder");
   expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
 });
 
@@ -36,16 +38,17 @@ it("shows field errors and does not submit when the title is empty or ends befor
   expect(a.create).not.toHaveBeenCalled();
   expect(screen.getByText("Add a title")).toBeInTheDocument();
   expect(screen.getByText("Ends must be after starts")).toBeInTheDocument();
-  expect(screen.getByLabelText("Title")).toHaveAttribute("aria-invalid", "true");
+  expect(screen.getByRole("textbox", { name: "Title" })).toHaveAttribute("aria-invalid", "true");
 });
 
 it("submits a valid class and closes", async () => {
   const a = actions();
   const onClose = vi.fn();
   render(<ClassDialog folders={folders} defaultWeekday={1} actions={a} onClose={onClose} />);
-  fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Maths" } });
+  fireEvent.change(screen.getByRole("textbox", { name: "Title" }), { target: { value: "Maths" } });
   fireEvent.click(screen.getByRole("radio", { name: "Mint" }));
-  fireEvent.change(screen.getByLabelText("Folder"), { target: { value: "s1" } });
+  await userEvent.click(screen.getByRole("combobox", { name: "Folder" }));
+  await userEvent.click(screen.getByRole("option", { name: "Biology" }));
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: "Add class" }));
   });
@@ -60,7 +63,7 @@ it("keeps the dialog open and shows the server's message on failure", async () =
   a.create.mockResolvedValue({ error: "Couldn't save the class. Try again." });
   const onClose = vi.fn();
   render(<ClassDialog folders={folders} defaultWeekday={1} actions={a} onClose={onClose} />);
-  fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Maths" } });
+  fireEvent.change(screen.getByRole("textbox", { name: "Title" }), { target: { value: "Maths" } });
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: "Add class" }));
   });
@@ -73,8 +76,9 @@ it("edit mode: prefilled, links to notes, saves with the id and deletes", async 
   const a = actions();
   render(<ClassDialog entry={entry} folders={folders} defaultWeekday={1} actions={a} onClose={() => {}} />);
   expect(screen.getByRole("dialog", { name: "Edit class" })).toBeInTheDocument();
-  expect(screen.getByLabelText("Title")).toHaveValue("Biology lab");
-  expect((screen.getByLabelText("Day") as HTMLSelectElement).value).toBe("3");
+  expect(screen.getByRole("textbox", { name: "Title" })).toHaveValue("Biology lab");
+  expect(screen.getByRole("combobox", { name: "Day" })).toHaveTextContent("Wednesday");
+  expect(screen.getByLabelText("Starts")).toHaveValue("09:00");
   expect(screen.getByRole("radio", { name: "Mint" })).toBeChecked();
   expect(screen.getByRole("link", { name: "Open notes" })).toHaveAttribute("href", "/app/s/s1");
   await act(async () => {

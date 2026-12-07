@@ -13,31 +13,40 @@ const c = (id: string, title: string, weekday: number, startsAt: string, endsAt:
 });
 const entries = [c("a", "Maths", 1, "09:00", "10:00", "s1"), c("b", "History", 1, "11:00", "12:00"), c("d", "PE", 3, "14:00", "15:00")];
 const monday1030 = new Date(2026, 11, 7, 10, 30);
-const dayList = () => within(screen.getByTestId("day-list"));
+// jsdom applies the stylesheet's min-width rule that hides the phone list at desktop width, so it counts as inaccessible
+// here; e2e/timetable.spec.ts asserts what is visible at real widths. The queries below look inside it with hidden.
+const phone = () => {
+  const root = within(screen.getByTestId("day-list"));
+  return {
+    button: (name: string | RegExp) => root.getByRole("button", { name, hidden: true }),
+    list: (name: string) => root.getByRole("list", { name, hidden: true }),
+    text: (t: string) => root.getByText(t),
+  };
+};
 
 it("phone day list: today is preselected and lists its classes with the now line between past and upcoming", () => {
   render(<Timetable entries={entries} folders={[]} actions={actions} today={monday1030} />);
   expect(screen.getByRole("heading", { level: 1, name: "Timetable" })).toBeInTheDocument();
-  expect(dayList().getByRole("button", { name: "Monday, Today" })).toHaveAttribute("aria-pressed", "true");
-  const list = dayList().getByRole("list", { name: "Monday" });
-  const items = within(list).getAllByRole("listitem");
+  expect(phone().button("Monday, Today")).toHaveAttribute("aria-pressed", "true");
+  const list = phone().list("Monday");
+  const items = within(list).getAllByRole("listitem", { hidden: true });
   expect(items.map((li) => li.textContent)).toEqual([expect.stringContaining("Maths"), expect.stringContaining("Now"), expect.stringContaining("History")]);
-  expect(within(list).getByRole("link", { name: "Open notes for Maths" })).toHaveAttribute("href", "/app/s/s1");
+  expect(within(list).getByRole("link", { hidden: true, name: "Open notes for Maths" })).toHaveAttribute("href", "/app/s/s1");
 });
 
 it("phone day list: picking another day shows its classes, or a quiet empty line", () => {
   render(<Timetable entries={entries} folders={[]} actions={actions} today={monday1030} />);
-  fireEvent.click(dayList().getByRole("button", { name: "Wednesday" }));
-  expect(dayList().getByRole("button", { name: "Wednesday" })).toHaveAttribute("aria-pressed", "true");
-  const list = dayList().getByRole("list", { name: "Wednesday" });
-  expect(within(list).getAllByRole("listitem")).toHaveLength(1); // no now line on other days
-  fireEvent.click(dayList().getByRole("button", { name: "Sunday" }));
-  expect(dayList().getByText("No classes on Sunday")).toBeInTheDocument();
+  fireEvent.click(phone().button("Wednesday"));
+  expect(phone().button("Wednesday")).toHaveAttribute("aria-pressed", "true");
+  const list = phone().list("Wednesday");
+  expect(within(list).getAllByRole("listitem", { hidden: true })).toHaveLength(1); // no now line on other days
+  fireEvent.click(phone().button("Sunday"));
+  expect(phone().text("No classes on Sunday")).toBeInTheDocument();
 });
 
 it("tapping a class opens the edit dialog", () => {
   render(<Timetable entries={entries} folders={[]} actions={actions} today={monday1030} />);
-  fireEvent.click(dayList().getByRole("button", { name: /Edit History/ }));
+  fireEvent.click(phone().button(/Edit History/));
   expect(screen.getByRole("dialog", { name: "Edit class" })).toBeInTheDocument();
   expect(screen.getByLabelText("Title")).toHaveValue("History");
 });
@@ -49,6 +58,22 @@ it("week grid shows weekdays only, with one now line in today's column", () => {
   expect(grid.queryByRole("list", { name: "Saturday" })).toBeNull();
   expect(screen.getByTestId("week-grid").querySelectorAll("[data-now-line]")).toHaveLength(1);
   expect(container.querySelectorAll("[data-now-line]")).toHaveLength(2); // grid + phone list
+});
+
+it("class blocks and rows are painted in the Astryx hue of the subject colour", () => {
+  render(<Timetable entries={entries} folders={[]} actions={actions} today={monday1030} />);
+  // #DCD6FA is the lavender pastel, shown as the purple hue token.
+  const block = within(screen.getByTestId("week-grid")).getByRole("button", { name: /Edit Maths/ });
+  expect(block.getAttribute("style")).toContain("var(--color-background-purple)");
+  const row = phone().button(/Edit Maths/);
+  expect(row.querySelector("[style]")?.getAttribute("style")).toContain("var(--color-background-purple)");
+});
+
+it("the now line is drawn from the Astryx module (no paper-and-ink class names)", () => {
+  const { container } = render(<Timetable entries={entries} folders={[]} actions={actions} today={monday1030} />);
+  const line = container.querySelector("[data-now-line]")!;
+  expect(line.className).toMatch(/nowLine/);
+  expect(container.innerHTML).not.toMatch(/bg-margin|text-margin|rounded-control|rounded-card|font-hand/);
 });
 
 it("empty week shows the empty state with one Add class action", () => {
