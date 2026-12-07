@@ -6,7 +6,7 @@ const noOverflow = (page: import("@playwright/test").Page) =>
 test("iPad portrait: panel drops below main, no horizontal overflow", async ({ page }) => {
   await page.setViewportSize({ width: 834, height: 1194 });
   await page.goto("/dev/dashboard");
-  await expect(page.getByRole("heading", { level: 1, name: "Hi, Anas!" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Today" })).toBeVisible();
   expect(await noOverflow(page)).toBe(true);
   const main = await page.getByRole("main").boundingBox();
   const panel = await page.getByRole("complementary", { name: "Today" }).boundingBox();
