@@ -1,0 +1,21 @@
+/* B, I and U are set in the style they switch on. */
+.bold {
+  font-weight: var(--font-weight-bold);
+}
+.italic {
+  font-style: italic;
+}
+.underline {
+  text-decoration: underline;
+}
+
+/* Font choices are tappable: at least 44px tall, each name set in its own font. */
+.font {
+  min-block-size: var(--spacing-11);
+  font-size: var(--text-body-size);
+}
+
+.toggle {
+  min-block-size: var(--spacing-11);
+  min-inline-size: var(--spacing-11);
+}

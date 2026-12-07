@@ -1,0 +1,98 @@
+/*
+ * The canvas top bar floats over the drawing and ignores pointer events itself, so a stroke can start between the
+ * pills; only the pills (left, tool pill, right cluster) take them back.
+ */
+.bar {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  z-index: 20;
+  pointer-events: none;
+  touch-action: manipulation;
+}
+
+.left {
+  pointer-events: auto;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+/* The tool pill sits on its own row under the title and cluster; on very wide screens it joins the top row. */
+.center {
+  order: 1;
+  inline-size: 100%;
+  pointer-events: none;
+}
+
+@media (min-width: 96em) {
+  .center {
+    order: 0;
+    inline-size: auto;
+  }
+}
+
+/* Positioning context for the tool options that hang below the pill. */
+.pillWrap {
+  position: relative;
+  max-inline-size: 100%;
+  pointer-events: auto;
+}
+
+.pill {
+  border-radius: var(--radius-container);
+  box-shadow: var(--shadow-med);
+}
+
+/*
+ * Astryx wraps its Section (which carries the padding and the surface) in the element that takes className, and puts
+ * the role="toolbar" element inside it. The pill's padding goes on the toolbar element instead, so the toolbar is
+ * the whole pill: a stroke just below it starts on the page, not on invisible padding. Doubled class: Astryx's own
+ * rules are more specific than one class.
+ */
+.pill.pill > * {
+  padding: 0;
+  border-radius: inherit;
+}
+
+.pill.pill > * > [role="toolbar"] {
+  padding: var(--spacing-1-5);
+}
+
+/* Astryx renders the role="toolbar" element and the buttons itself; this opts them out of double-tap zoom. */
+.pillWrap :is([role="toolbar"], button),
+.cluster button {
+  touch-action: manipulation;
+}
+
+.cluster {
+  flex-shrink: 0;
+  pointer-events: auto;
+}
+
+/* Floating undo/redo/history buttons: a raised surface, at least 44px. */
+.floating {
+  box-shadow: var(--shadow-med);
+}
+
+.tool {
+  min-block-size: var(--spacing-11);
+  min-inline-size: var(--spacing-11);
+}
+
+/*
+ * The options hang below the pill, capped at the viewport bottom from their measured top (--tool-options-top, set
+ * in Toolbar.tsx) and scrolling inside. They are not an Astryx Popover: its light dismiss, focus handling and
+ * input shield would sit over the drawing surface, which must keep every pointer event.
+ */
+.options {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: 50%;
+  z-index: 30;
+  translate: -50% 0;
+  margin-block-start: var(--spacing-2);
+  inline-size: min(20.75rem, calc(100vw - var(--spacing-6)));
+  max-block-size: calc(100dvh - var(--tool-options-top, 8.75rem) - var(--spacing-3));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}

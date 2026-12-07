@@ -11,6 +11,14 @@ function makeEditor() {
   return new Editor(canvas, { elements: [], renderer: { raf: () => 0, caf: () => {}, createPath: () => ({}) as Path2D } });
 }
 
+/** Astryx's slider is a div[role=slider] (no input to change): step it with the arrow keys, as a keyboard user does. */
+function stepSlider(slider: HTMLElement, to: number) {
+  const now = Number(slider.getAttribute("aria-valuenow"));
+  const key = to > now ? "ArrowRight" : "ArrowLeft";
+  for (let i = 0; i < Math.abs(to - now); i++) fireEvent.keyDown(slider, { key });
+}
+const sliderLimits = (slider: HTMLElement) => ["aria-valuemin", "aria-valuemax", "aria-valuenow"].map((a) => slider.getAttribute(a));
+
 let editor: Editor;
 beforeEach(() => {
   localStorage.clear();
@@ -24,23 +32,22 @@ afterEach(() => {
 describe("ToolOptions", () => {
   it("shows a labelled size slider with SIZE_RANGE limits and a px readout", () => {
     render(<ToolOptions editor={editor} tool="pen" />);
-    const slider = screen.getByRole("slider", { name: "Pen size" }) as HTMLInputElement;
-    expect([slider.min, slider.max, slider.value]).toEqual(["1", "40", "3"]);
+    const slider = screen.getByRole("slider", { name: "Pen size" });
+    expect(sliderLimits(slider)).toEqual(["1", "40", "3"]);
     expect(screen.getByText("3 px")).toBeTruthy();
   });
 
   it("slider changes update editor.settings and persist, per tool", () => {
     const { rerender } = render(<ToolOptions editor={editor} tool="pen" />);
-    fireEvent.change(screen.getByRole("slider", { name: "Pen size" }), { target: { value: "12" } });
+    stepSlider(screen.getByRole("slider", { name: "Pen size" }), 12);
     expect(editor.settings.pen.size).toBe(12);
     expect(screen.getByText("12 px")).toBeTruthy();
-    expect(localStorage.getItem("ss.tools.v1")).toBeNull(); // live value only; write is deferred
-    fireEvent.pointerUp(screen.getByRole("slider", { name: "Pen size" }));
+    // A completed keyboard step flushes the setting (a pointer drag defers it until release).
     expect(JSON.parse(localStorage.getItem("ss.tools.v1") ?? "{}").pen.size).toBe(12);
     rerender(<ToolOptions editor={editor} tool="eraser" />);
-    const slider = screen.getByRole("slider", { name: "Eraser size" }) as HTMLInputElement;
-    expect([slider.min, slider.max, slider.value]).toEqual(["4", "80", "20"]);
-    fireEvent.change(slider, { target: { value: "50" } });
+    const slider = screen.getByRole("slider", { name: "Eraser size" });
+    expect(sliderLimits(slider)).toEqual(["4", "80", "20"]);
+    stepSlider(slider, 50);
     expect(editor.settings.eraser.size).toBe(50);
     expect(editor.settings.pen.size).toBe(12);
   });
@@ -74,19 +81,12 @@ describe("ToolOptions", () => {
     expect(screen.queryByRole("button", { name: /^Colour/ })).toBeNull();
   });
 
-  it("debounces slider persistence to ~250 ms", () => {
-    vi.useFakeTimers();
-    try {
-      render(<ToolOptions editor={editor} tool="pen" />);
-      const slider = screen.getByRole("slider", { name: "Pen size" });
-      for (const v of ["5", "6", "7"]) fireEvent.change(slider, { target: { value: v } });
-      expect(editor.settings.pen.size).toBe(7);
-      expect(localStorage.getItem("ss.tools.v1")).toBeNull();
-      vi.advanceTimersByTime(260);
-      expect(JSON.parse(localStorage.getItem("ss.tools.v1") ?? "{}").pen.size).toBe(7);
-    } finally {
-      vi.useRealTimers();
-    }
+  it("persists the size when a keyboard step completes", () => {
+    render(<ToolOptions editor={editor} tool="pen" />);
+    const slider = screen.getByRole("slider", { name: "Pen size" });
+    stepSlider(slider, 7);
+    expect(editor.settings.pen.size).toBe(7);
+    expect(JSON.parse(localStorage.getItem("ss.tools.v1") ?? "{}").pen.size).toBe(7);
   });
 
   it("tapping the selected swatch opens the wheel; Add appends a deduped preset (max 12)", () => {
@@ -200,15 +200,14 @@ describe("ToolOptions", () => {
   it("pen and highlighter have a snap-to-shape switch (off by default) that persists per tool", () => {
     const { rerender } = render(<ToolOptions editor={editor} tool="pen" />);
     const sw = screen.getByRole("switch", { name: "Snap to shape" });
-    expect(sw.getAttribute("aria-checked")).toBe("false");
-    expect(sw.className).toContain("h-11");
+    expect(sw).not.toBeChecked();
     fireEvent.click(sw);
     expect(editor.settings.pen.snap).toBe(true);
     expect(editor.settings.highlighter.snap).toBe(false);
-    expect(screen.getByRole("switch", { name: "Snap to shape" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("switch", { name: "Snap to shape" })).toBeChecked();
     expect(JSON.parse(localStorage.getItem("ss.tools.v1") ?? "{}").pen.snap).toBe(true);
     rerender(<ToolOptions editor={editor} tool="highlighter" />);
-    expect(screen.getByRole("switch", { name: "Snap to shape" }).getAttribute("aria-checked")).toBe("false");
+    expect(screen.getByRole("switch", { name: "Snap to shape" })).not.toBeChecked();
     rerender(<ToolOptions editor={editor} tool="eraser" />);
     expect(screen.queryByRole("switch", { name: "Snap to shape" })).toBeNull();
     rerender(<ToolOptions editor={editor} tool="text" />);
@@ -226,8 +225,7 @@ describe("ToolOptions text styles", () => {
     for (const name of ["Bold", "Italic", "Underline"]) {
       const b = screen.getByRole("button", { name });
       expect(b.getAttribute("aria-pressed")).toBe("false");
-      expect(b.className).toContain("h-11");
-      expect(b.className).toContain("min-w-11");
+      expect(b.className).toContain("toggle"); // the 44px module class (TextStyleControls.module.css)
     }
   });
 
@@ -247,11 +245,11 @@ describe("ToolOptions text styles", () => {
     editor.scene.add({ id: "b", z: 1, updatedAt: 1, type: "text", x: 300, y: 0, w: 100, text: "b", fontSize: 18, color: "#000000" });
     editor.text.beginEdit("a");
     render(<ToolOptions editor={editor} tool="text" />);
-    expect((screen.getByRole("slider", { name: "Text size" }) as HTMLInputElement).value).toBe("30");
+    expect(screen.getByRole("slider", { name: "Text size" }).getAttribute("aria-valuenow")).toBe("30");
     fireEvent.click(screen.getByRole("radio", { name: "Hand" }));
-    fireEvent.change(screen.getByRole("slider", { name: "Text size" }), { target: { value: "50" } });
-    fireEvent.pointerUp(screen.getByRole("slider", { name: "Text size" }));
-    expect(editor.scene.get("a")).toMatchObject({ font: "hand", fontSize: 50 });
+    stepSlider(screen.getByRole("slider", { name: "Text size" }), 31);
+    fireEvent.blur(screen.getByRole("slider", { name: "Text size" }));
+    expect(editor.scene.get("a")).toMatchObject({ font: "hand", fontSize: 31 });
     expect(editor.scene.get("b")).toMatchObject({ fontSize: 18 });
     expect((editor.scene.get("b") as { font?: string }).font).toBeUndefined();
     editor.text.commit();

@@ -1,12 +1,18 @@
 "use client";
 
 import { useId, useSyncExternalStore } from "react";
+import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
+import { Slider } from "@astryxdesign/core/Slider";
+import { Switch } from "@astryxdesign/core/Switch";
+import { VisuallyHidden } from "@astryxdesign/core/VisuallyHidden";
+import { VStack } from "@astryxdesign/core/VStack";
 import { t } from "@/i18n/en";
 import type { Editor } from "../editor";
 import { addPreset, clampSize, MAX_PRESET_COUNT, PRESET_SLOTS, removePreset, resetPresets, savePreset, SIZE_RANGE, type StrokeToolId, type ToolSettings } from "../settings/tool-settings";
 import { HIGHLIGHTER_ALPHA } from "../model/stroke-style";
 import { ColorSwatches } from "./ColorSwatches";
 import { TextStyleControls } from "./TextStyleControls";
+import styles from "./ToolOptions.module.css";
 import { useTextStyle } from "./useTextStyle";
 
 export type OptionsToolId = keyof typeof SIZE_RANGE;
@@ -89,70 +95,63 @@ export function ToolOptions({ editor, tool }: { editor: Editor; tool: OptionsToo
   };
 
   return (
-    <div
-      className="flex w-full flex-col gap-1 px-2 py-1"
-      // Tapping an option must not pull focus out of a text box being typed in (it would end the edit).
-      onMouseDown={tool === "text" ? (e) => { if (!(e.target instanceof HTMLInputElement)) e.preventDefault(); } : undefined}
+    <VStack
+      gap={1}
+      paddingInline={2}
+      paddingBlock={1}
+      // Tapping an option must not pull focus out of a text box being typed in (it would end the edit). The size
+      // slider and the hex field are the exceptions: they need focus to work.
+      onMouseDown={tool === "text" ? (e) => { if (!(e.target instanceof Element && e.target.closest(`input, .${styles.size}`))) e.preventDefault(); } : undefined}
       data-keeps-text-open={tool === "text" ? "" : undefined}
     >
-      <div className="flex items-center gap-3">
-        <input
-          type="range"
-          aria-label={t(SIZE_LABEL[tool])}
-          min={min}
-          max={max}
-          step={1}
-          value={size}
-          onChange={(e) => setSize(e.currentTarget.valueAsNumber)}
-          onPointerUp={endDrag}
-          onKeyUp={endDrag}
-          onBlur={endDrag}
-          className="h-11 min-w-0 flex-1 cursor-pointer touch-manipulation accent-ink"
-        />
-        <output className="w-14 shrink-0 text-right text-sm tabular-nums text-ink">{t("sizePx", { n: size })}</output>
-      </div>
+      <Slider
+        label={t(SIZE_LABEL[tool])}
+        isLabelHidden
+        min={min}
+        max={max}
+        step={1}
+        value={size}
+        valueDisplay="text"
+        formatValue={(n) => t("sizePx", { n })}
+        onChange={setSize}
+        onChangeEnd={endDrag}
+        onBlur={endDrag}
+        containerClassName={styles.size}
+      />
       {tool === "eraser" ? (
-        <div role="radiogroup" aria-label={t("eraserMode")} className="flex gap-2">
+        <SegmentedControl
+          label={t("eraserMode")}
+          size="lg"
+          layout="fill"
+          value={s.eraser.mode}
+          onChange={(m) => editor.updateSettings((cur) => ({ ...cur, eraser: { ...cur.eraser, mode: m as "stroke" | "pixel" } }))}
+        >
           {(["stroke", "pixel"] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              role="radio"
-              aria-checked={s.eraser.mode === m}
-              onClick={() => editor.updateSettings((cur) => ({ ...cur, eraser: { ...cur.eraser, mode: m } }))}
-              className="inline-flex h-11 flex-1 touch-manipulation cursor-pointer items-center justify-center rounded-full border border-hairline px-4 text-sm font-medium text-ink aria-checked:border-ink aria-checked:bg-ink aria-checked:text-card"
-            >
-              {t(m === "stroke" ? "eraserModeStroke" : "eraserModePixel")}
-            </button>
+            <SegmentedControlItem key={m} value={m} label={t(m === "stroke" ? "eraserModeStroke" : "eraserModePixel")} className={styles.mode} />
           ))}
-        </div>
+        </SegmentedControl>
       ) : null}
       {tool === "text" ? <TextStyleControls editor={editor} /> : null}
       {tool === "pen" || tool === "highlighter" ? (
         <>
-          <div aria-label={t("sizePreview")} role="img" className="flex h-16 items-center justify-center overflow-hidden rounded-2xl bg-ground">
+          {/* The preview dot's size and colour are the setting being shown, so they stay inline. */}
+          <div aria-label={t("sizePreview")} role="img" className={styles.preview}>
             <span
               data-testid="size-preview"
-              className="block shrink-0 rounded-full"
+              className={styles.dot}
               style={{ width: size, height: size, backgroundColor: color, opacity: tool === "highlighter" ? HIGHLIGHTER_ALPHA : undefined }}
             />
           </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={s[tool].snap}
+          <Switch
+            label={t("snapToShape")}
+            labelSpacing="spread"
+            width="100%"
+            value={s[tool].snap}
             aria-describedby={snapHintId}
-            onClick={() => editor.updateSettings((cur) => ({ ...cur, [tool]: { ...cur[tool], snap: !cur[tool].snap } }))}
-            className="group flex h-11 w-full touch-manipulation cursor-pointer items-center justify-between gap-3 rounded-full px-2 text-sm font-medium text-ink"
-          >
-            <span>{t("snapToShape")}</span>
-            <span aria-hidden className="relative inline-flex h-6 w-10 shrink-0 items-center rounded-full border border-hairline bg-ground transition-colors group-aria-checked:border-ink group-aria-checked:bg-ink">
-              <span className="absolute left-0.5 size-5 rounded-full bg-card shadow-sm transition-transform group-aria-checked:translate-x-4" />
-            </span>
-          </button>
-          <p id={snapHintId} className="sr-only">
-            {t("snapToShapeHint")}
-          </p>
+            onChange={() => editor.updateSettings((cur) => ({ ...cur, [tool]: { ...cur[tool], snap: !cur[tool].snap } }))}
+            className={styles.snap}
+          />
+          <VisuallyHidden id={snapHintId}>{t("snapToShapeHint")}</VisuallyHidden>
         </>
       ) : null}
       {hasColor ? (
@@ -167,6 +166,6 @@ export function ToolOptions({ editor, tool }: { editor: Editor; tool: OptionsToo
           eyedropper={{ active: picking, onToggle: toggleEyedropper }}
         />
       ) : null}
-    </div>
+    </VStack>
   );
 }

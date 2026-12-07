@@ -57,6 +57,13 @@ export const MIGRATED: string[] = [
   "src/features/quiz/views.tsx",
   "src/app/(app)/(shell)/app/quiz/**/*.tsx",
   "src/app/dev/quiz/page.tsx",
+  "src/canvas/react/Toolbar.tsx",
+  "src/canvas/react/ToolOptions.tsx",
+  "src/canvas/react/ColorSwatches.tsx",
+  "src/canvas/react/ColorWheel.tsx",
+  "src/canvas/react/TextStyleControls.tsx",
+  "src/app/(app)/app/p/[pageId]/CanvasTitlePill.tsx",
+  "src/app/(app)/app/p/[pageId]/SharePageButton.tsx",
 ];
 
 // The Orbit S logo keeps its purple gradient.

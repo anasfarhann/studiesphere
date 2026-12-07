@@ -1,9 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Text } from "@astryxdesign/core/Text";
+import { ToggleButton } from "@astryxdesign/core/ToggleButton";
+import { VStack } from "@astryxdesign/core/VStack";
 import { t } from "@/i18n/en";
 import { IconButton } from "@/ui/Button";
+import { Button } from "@/ui/kit";
 import { ColorWheel } from "./ColorWheel";
+import styles from "./ColorSwatches.module.css";
 
 const LONG_PRESS_MS = 500;
 const LONG_PRESS_SLOP = 10;
@@ -62,16 +68,20 @@ export function ColorSwatches({ presets, value, onPick, onWheelChange, onWheelCo
 
   return (
     <>
-      <div role="group" aria-label={t("colorPresets")} className="flex flex-wrap items-center justify-center">
+      <HStack role="group" aria-label={t("colorPresets")} wrap="wrap" align="center" justify="center">
         {presets.map((c) => {
           const selected = value.toLowerCase() === c.toLowerCase();
           return (
-            <button
+            <ToggleButton
               key={c}
-              type="button"
-              aria-label={t("colorPreset", { hex: c })}
-              title={t("colorPreset", { hex: c })}
-              aria-pressed={selected}
+              value={c}
+              isIconOnly
+              size="lg"
+              label={t("colorPreset", { hex: c })}
+              isPressed={selected}
+              className={styles.swatch}
+              // The swatch is the colour itself, set inline from the preset; the ring marks the selected one.
+              icon={<span className={selected ? styles.dotSelected : styles.dot} style={{ backgroundColor: c }} />}
               aria-expanded={selected ? wheelOpen : undefined}
               onPointerDown={(e) => {
                 longPressed.current = false;
@@ -110,58 +120,47 @@ export function ColorSwatches({ presets, value, onPick, onWheelChange, onWheelCo
                 if (selected) setWheelOpen((o) => !o);
                 else onPick(c);
               }}
-              className="inline-flex size-11 shrink-0 touch-manipulation cursor-pointer select-none items-center justify-center rounded-full text-ink aria-pressed:shadow-[inset_0_0_0_2px_#1B1A1F]"
-            >
-              <span className="block size-[22px] rounded-full border border-hairline" style={{ backgroundColor: c }} />
-            </button>
+            />
           );
         })}
         {eyedropper ? (
-          <IconButton icon="dropper" label={t("eyedropper")} title={t("eyedropper")} active={eyedropper.active} tone="panel" onClick={eyedropper.onToggle} className="touch-manipulation" />
+          <IconButton icon="dropper" label={t("eyedropper")} active={eyedropper.active} tone="panel" onClick={eyedropper.onToggle} />
         ) : null}
-      </div>
+      </HStack>
       {wheelOpen && value ? (
-        <div role="group" aria-label={t("colorWheelFor")} className="flex flex-col items-center gap-1">
+        <VStack role="group" aria-label={t("colorWheelFor")} align="center" gap={1}>
           <ColorWheel value={value} onChange={onWheelChange} onCommit={onWheelCommit} />
           {editing ? (
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              <button
-                type="button"
-                onClick={() => setMessage(editing.add(value))}
-                className="inline-flex h-11 touch-manipulation cursor-pointer items-center justify-center rounded-full bg-ink px-5 text-sm font-medium text-card"
-              >
+            <HStack wrap="wrap" align="center" justify="center" gap={2}>
+              <Button variant="primary" size="md" onClick={() => setMessage(editing.add(value))}>
                 {t("colorAdd")}
-              </button>
+              </Button>
               {anchorIndex >= 0 ? (
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
+                  size="md"
                   onClick={() => {
                     const msg = editing.save(anchorIndex, value);
                     // The slot now holds the wheel colour, unless that is already a preset (the save is refused).
                     if (!presets.some((p) => p.toLowerCase() === value.toLowerCase())) setAnchor(value);
                     setMessage(msg);
                   }}
-                  className="inline-flex h-11 touch-manipulation cursor-pointer items-center justify-center rounded-full border border-ink px-5 text-sm font-medium text-ink"
                 >
                   {t("colorSave")}
-                </button>
+                </Button>
               ) : null}
-            </div>
+            </HStack>
           ) : null}
-        </div>
+        </VStack>
       ) : null}
       {editing ? (
         <>
-          <p data-testid="preset-message" role="status" aria-live="polite" className="min-h-5 text-center text-xs text-muted">
+          <Text as="p" type="supporting" justify="center" data-testid="preset-message" role="status" aria-live="polite" className={styles.message}>
             {message}
-          </p>
-          <button
-            type="button"
-            onClick={() => setMessage(editing.reset())}
-            className="inline-flex h-11 touch-manipulation cursor-pointer items-center justify-center self-center rounded-full px-4 text-xs font-medium text-muted underline underline-offset-2"
-          >
+          </Text>
+          <Button variant="ghost" size="md" onClick={() => setMessage(editing.reset())}>
             {t("colorReset")}
-          </button>
+          </Button>
         </>
       ) : null}
     </>

@@ -1,0 +1,24 @@
+/* A swatch button is 44px; the colour dot inside it is 22px with a hairline edge, and a ring when selected. */
+.swatch {
+  min-block-size: var(--spacing-11);
+  min-inline-size: var(--spacing-11);
+  user-select: none;
+}
+
+.dot {
+  display: block;
+  inline-size: 1.375rem;
+  block-size: 1.375rem;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-full);
+}
+
+.dotSelected {
+  composes: dot;
+  box-shadow: 0 0 0 var(--spacing-0-5) var(--color-background-surface), 0 0 0 var(--spacing-1) var(--color-text-primary);
+}
+
+/* The status line keeps a line's height so the panel does not jump as messages come and go. */
+.message {
+  min-block-size: var(--spacing-5);
+}

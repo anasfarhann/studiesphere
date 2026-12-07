@@ -1,0 +1,30 @@
+/* The size slider keeps a 44px row so the thumb is easy to hit. */
+.size {
+  min-block-size: var(--spacing-11);
+  inline-size: 100%;
+}
+
+.mode {
+  min-block-size: var(--spacing-11);
+}
+
+/* The preview: a fixed band showing one dot at the real stroke size (its size and colour are set inline). */
+.preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  block-size: calc(var(--spacing-12) + var(--spacing-4));
+  overflow: hidden;
+  border-radius: var(--radius-container);
+  background: var(--color-background-muted);
+}
+
+.dot {
+  display: block;
+  flex-shrink: 0;
+  border-radius: var(--radius-full);
+}
+
+.snap {
+  min-block-size: var(--spacing-11);
+}

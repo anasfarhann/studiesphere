@@ -55,9 +55,10 @@ describe("SharePageButton", () => {
     m.state = { busy: true, error: "Couldn't make the PDF. Please try again.", ready: false };
     render(<SharePageButton pageId="p1" title="Cells" />);
     expect(screen.getByRole("button", { name: "Making PDF…" })).toHaveAttribute("aria-disabled", "true");
-    const alert = screen.getByRole("alert");
-    expect(alert.textContent).toMatch(/Couldn't make the PDF/);
-    expect(alert.className).toMatch(/max-w-\[calc\(100vw-/);
+    // Astryx keeps its own empty live regions, so find ours by its message.
+    const alert = screen.getByText(/Couldn't make the PDF/).closest('[role="alert"]') as HTMLElement;
+    expect(alert).not.toBeNull();
+    expect(alert.className).toMatch(/notice/); // positioned under the pill and capped to the viewport width by the module
   });
 
   it("offers a Share button once the PDF is ready but needs a fresh tap", () => {
@@ -84,7 +85,7 @@ describe("SharePageButton", () => {
   it("clears the error on a press outside it, but not inside it, and never stops the event", () => {
     m.state = { busy: false, error: "Couldn't make the PDF. Please try again.", ready: false };
     render(<SharePageButton pageId="p1" title="Cells" />);
-    fireEvent.pointerDown(screen.getByRole("alert"));
+    fireEvent.pointerDown(screen.getByText(/Couldn't make the PDF/));
     expect(m.clearError).not.toHaveBeenCalled();
     const ev = new Event("pointerdown", { bubbles: true, cancelable: true });
     document.body.dispatchEvent(ev);
