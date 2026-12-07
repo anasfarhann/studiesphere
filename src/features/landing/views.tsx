@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Card } from "@astryxdesign/core/Card";
+import { Grid } from "@astryxdesign/core/Grid";
 import { Heading } from "@astryxdesign/core/Heading";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Text } from "@astryxdesign/core/Text";
@@ -58,20 +59,20 @@ export function StudyMap() {
         <Heading level={3}>{copy.map.laneOne}</Heading>
         <ol className={styles.lane}>
           <Node label="Timetable">
-            <HStack as="span" gap={3} className={`${styles.chip} ${styles.pink}`}>
+            <HStack as="span" gap={3} vAlign="center" className={`${styles.chip} ${styles.pink}`}>
               <Sub title="Biology" detail="Tue 10:00" />
             </HStack>
           </Node>
           <Edge>links to</Edge>
           <Node label="Folder">
-            <HStack as="span" gap={3} className={`${styles.chip} ${styles.pink}`}>
+            <HStack as="span" gap={3} vAlign="center" className={`${styles.chip} ${styles.pink}`}>
               <Icon name="folder" size={20} />
               <Sub title="Biology" detail="12 pages" />
             </HStack>
           </Node>
           <Edge>holds</Edge>
           <Node label="Page">
-            <HStack as="span" gap={3} className={styles.chip}>
+            <HStack as="span" gap={3} vAlign="center" className={styles.chip}>
               <Text weight="medium">Cell biology</Text>
               <Text type="supporting" color="secondary" hasTabularNumbers>
                 <Icon name="mic" size={16} /> 12:40
@@ -84,14 +85,14 @@ export function StudyMap() {
         <Heading level={3}>{copy.map.laneTwo}</Heading>
         <ol className={styles.lane}>
           <Node label="Flashcards">
-            <HStack as="span" gap={3} className={`${styles.chip} ${styles.lavender}`}>
+            <HStack as="span" gap={3} vAlign="center" className={`${styles.chip} ${styles.lavender}`}>
               <Icon name="cards" size={20} />
               <Sub title={DECK.name} detail={`${DECK.cards.length} cards`} />
             </HStack>
           </Node>
           <Edge>opens</Edge>
           <Node label="Quiz room">
-            <HStack as="span" gap={3} className={styles.chip}>
+            <HStack as="span" gap={3} vAlign="center" className={styles.chip}>
               <Text size="2xl" weight="semibold" hasTabularNumbers>
                 {ROOM_CODE}
               </Text>
@@ -99,7 +100,7 @@ export function StudyMap() {
           </Node>
           <Edge>join with the code</Edge>
           <Node label="Classmates">
-            <HStack as="span" gap={3} className={styles.chip}>
+            <HStack as="span" gap={3} vAlign="center" className={styles.chip}>
               <HStack as="span" gap={1.5}>
                 {PLAYERS.map((p) => (
                   <Avatar key={p.name} name={p.name} size="md" tooltip={false} />
@@ -178,13 +179,13 @@ export function QuizLobby() {
           <Text as="p" type="supporting" color="secondary">
             Room code, {DECK.name} deck
           </Text>
-          <div className={styles.code} aria-label={`Room code ${ROOM_CODE.split("").join(" ")}`} role="img">
+          <Grid columns={6} gap={2} maxWidth="39rem" aria-label={`Room code ${ROOM_CODE.split("").join(" ")}`} role="img">
             {ROOM_CODE.split("").map((c, i) => (
-              <span key={i} aria-hidden="true">
+              <span key={i} aria-hidden="true" className={styles.cell}>
                 {c}
               </span>
             ))}
-          </div>
+          </Grid>
         </VStack>
         <VStack gap={4}>
           <Text as="p" type="supporting" color="secondary">
@@ -192,7 +193,7 @@ export function QuizLobby() {
           </Text>
           <VStack as="ul" gap={2}>
             {PLAYERS.map((p) => (
-              <HStack as="li" key={p.name} gap={3} className={styles.player}>
+              <HStack as="li" key={p.name} gap={3} vAlign="center" className={styles.player}>
                 <Avatar name={p.name} size="sm" tooltip={false} />
                 <Text>{p.name}</Text>
               </HStack>

@@ -168,9 +168,6 @@
 }
 
 .chip {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-3);
   min-block-size: calc(var(--spacing-12) + var(--spacing-4));
   padding: var(--spacing-2) var(--spacing-3);
   border-radius: var(--radius-element);
@@ -354,14 +351,8 @@
   }
 }
 
-.code {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: var(--spacing-2);
-  max-inline-size: calc(var(--spacing-12) * 13);
-}
-
-.code > span {
+/* One code character: a tile in the Grid's six equal columns. */
+.cell {
   display: grid;
   place-items: center;
   aspect-ratio: 4 / 5;
@@ -374,15 +365,13 @@
 }
 
 .player {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-3);
   min-block-size: var(--spacing-12);
   border-block-start: var(--border-width) solid var(--color-border);
 }
 
 /* Questions as rows. */
 
+/* Questions: the term and its answer split 5/7 from 60rem (a ratio, which Astryx Grid does not express). */
 .rows {
   margin: 0;
   padding: 0;
@@ -418,9 +407,6 @@
 /* The study card. */
 
 .cardFace {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-6);
   min-block-size: calc(var(--spacing-12) * 5);
 }
 
