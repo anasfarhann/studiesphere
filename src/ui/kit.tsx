@@ -13,11 +13,8 @@ import styles from "./kit.module.css";
 
 /*
  * Shared kit, rendered by Astryx (Neutral theme). The export names and props are the ones the screens already use,
- * so screens keep compiling while they are converted one by one; each export maps to an Astryx component.
+ * so one place holds the 44px sizing and the Astryx mapping; each export maps to an Astryx component.
  */
-
-// Tailwind class helpers for the screens that are not converted yet (see legacy-classes.ts).
-export { buttonClass, cx, inputClass, textareaClass } from "./legacy-classes";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 type Size = "sm" | "md" | "lg";

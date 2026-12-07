@@ -48,9 +48,10 @@ test("laptop side nav has a New page button of at least 44 px", async ({ page })
   expect(b!.height).toBeGreaterThanOrEqual(44);
 });
 
-test("font is DM Sans", async ({ page }) => {
+test("font is the Neutral theme face (Figtree)", async ({ page }) => {
   await page.goto("/dev/shell");
-  expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toContain("DM Sans");
+  // The Theme sets its font tokens when it mounts.
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).fontFamily)).toContain("Figtree");
 });
 
 test("small phone (320 px) keeps every bottom-bar button on screen and ≥44 px", async ({ page }) => {

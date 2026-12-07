@@ -261,6 +261,13 @@
 
 /* Phone day picker: seven equal days, each a 44px target; the dot shows the day has classes. */
 
+/* Seven 44px days need nearly the full phone width: on the narrowest phones the strip bleeds edge to edge through the 2 x 8px page padding. */
+@media (max-width: 24em) {
+  .dayStrip {
+    margin-inline: calc(-1 * var(--spacing-4));
+  }
+}
+
 .day {
   min-inline-size: 0;
   min-block-size: var(--spacing-11);

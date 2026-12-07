@@ -84,7 +84,7 @@ describe("AuthForm", () => {
     expect(await screen.findByText(en.checkYourEmail)).toBeInTheDocument();
   });
 
-  it("is an Astryx form: one h1, no Tailwind classes on the shell", () => {
+  it("is an Astryx form: one h1, no utility classes on the shell", () => {
     const { container } = render(<AuthForm mode="login" />);
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(container.querySelector(".astryx-text-input")).not.toBeNull();

@@ -41,3 +41,7 @@ RULES:
   upgrade --from <old version> --apply   run after a dependency bump
 To remove this block, run `astryx init --remove-agents`, which removes it from the agent files at the project root and in the folder you run it in; from any other file it leaves, delete everything from ASTRYX:START to ASTRYX:END.
 <!-- ASTRYX:END -->
+
+## Project styling note
+
+This project uses Astryx props and tokens first, then CSS Modules that use only Astryx tokens. Tailwind is not used (it was removed); ignore the "Tailwind utilities" wording in the generated Astryx block above. `tests/no-tailwind.ts` guards every `.tsx` under `src/`.

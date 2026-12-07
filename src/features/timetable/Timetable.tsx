@@ -36,7 +36,7 @@ export function PhoneDay({
   const list = day ? classesOn(entries, day) : [];
   return (
     <VStack as="section" aria-label={copy.dayPicker} data-testid="day-list" gap={4} className={styles.phoneOnly}>
-      <Grid role="group" aria-label={copy.dayPicker} columns={7} gap={0.5}>
+      <Grid role="group" aria-label={copy.dayPicker} columns={7} gap={0} className={styles.dayStrip}>
         {[1, 2, 3, 4, 5, 6, 7].map((d) => {
           const on = d === day;
           const has = entries.some((e) => e.weekday === d);

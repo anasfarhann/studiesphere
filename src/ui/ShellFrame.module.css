@@ -27,3 +27,10 @@
     padding-block-end: var(--spacing-5);
   }
 }
+
+/* Narrow phones: tighter side padding so seven 44px day buttons fit across 320px. */
+@media (max-width: 24em) {
+  .frame {
+    padding-inline: var(--spacing-2);
+  }
+}

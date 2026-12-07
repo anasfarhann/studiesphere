@@ -6,7 +6,7 @@ import { IconButton, PillButton } from "./Button";
 import { AppRail } from "./AppRail";
 import { Chip } from "./Chip";
 import { Dialog } from "./Dialog";
-import { Button, ButtonLink, Card, EmptyState, Field, Meta, PageHeader, SectionHeading, buttonClass, cx, inputClass, textareaClass } from "./kit";
+import { Button, ButtonLink, Card, EmptyState, Field, Meta, PageHeader, SectionHeading } from "./kit";
 import { Icon } from "./icons";
 
 const renderIn = (ui: React.ReactElement) => render(ui, { wrapper: Providers });
@@ -138,12 +138,6 @@ describe("kit on Astryx", () => {
     const svg = container.querySelector("svg");
     expect(svg).toHaveAttribute("aria-hidden", "true");
     expect(svg?.querySelector("path")).not.toBeNull();
-  });
-  it("keeps the deprecated class helpers for unconverted callers", () => {
-    expect(cx("a", false, "b")).toBe("a b");
-    expect(buttonClass("primary", "md")).toMatch(/bg-ink/);
-    expect(inputClass).toMatch(/rounded-control/);
-    expect(textareaClass).toMatch(/min-h-24/);
   });
 });
 

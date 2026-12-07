@@ -22,7 +22,7 @@ describe("BrandPanel", () => {
     expect(screen.getByText(en.brandHeadline).closest('[aria-hidden="true"]')).toBeNull();
   });
 
-  it("uses Neutral surfaces: no Tailwind classes and no pastel utility", () => {
+  it("uses Neutral surfaces: no utility classes and no pastel utility", () => {
     const { container } = render(<BrandPanel />);
     expect(container.innerHTML).not.toMatch(/bg-(pink|peach|lavender|mint|sky|butter|panel|card|paper)\b|rounded-\[/);
   });
