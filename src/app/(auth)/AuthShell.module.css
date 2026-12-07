@@ -1,0 +1,108 @@
+/*
+ * Auth layout, tokens only. Phone: the brand strip, then the form fills the rest. iPad portrait (48rem): the panel above
+ * the form. Laptop (64rem): the panel beside a form column. Astryx stacks carry the spacing inside each part.
+ */
+.shell {
+  flex: 1;
+  min-block-size: 100dvh;
+  padding: var(--spacing-4);
+  box-sizing: border-box;
+  background: var(--color-background-body);
+  gap: var(--spacing-3);
+}
+
+.panel {
+  display: none;
+}
+
+.phoneBrand {
+  display: flex;
+}
+
+/* The landmark; the card inside is the form's surface and carries the padding. */
+.form {
+  display: flex;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.surface {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: var(--spacing-6) var(--spacing-5);
+  box-sizing: border-box;
+}
+
+/* The form's column: centred and capped on a phone and iPad, the full card width on a laptop. */
+.column {
+  flex: 1;
+  inline-size: 100%;
+  max-inline-size: 26rem;
+  margin-inline: auto;
+}
+
+/* "Sign in" / "Create account" sits at the card's bottom on a phone. */
+.alt {
+  margin-block-start: auto;
+  padding-block-start: var(--spacing-6);
+}
+
+.footer {
+  display: none;
+}
+
+@media (min-width: 48rem) {
+  .shell {
+    gap: var(--spacing-5);
+    padding: var(--spacing-5);
+  }
+  .panel {
+    display: flex;
+  }
+  .phoneBrand {
+    display: none;
+  }
+  .surface {
+    padding: var(--spacing-10) var(--spacing-12);
+  }
+  .column {
+    justify-content: center;
+  }
+  .alt {
+    margin-block-start: 0;
+    padding-block-start: var(--spacing-5);
+  }
+  .footer {
+    display: flex;
+    padding-block-start: var(--spacing-6);
+  }
+}
+
+@media (min-width: 64rem) {
+  .shell {
+    flex-direction: row;
+  }
+  .panel {
+    flex: 1;
+  }
+  .form {
+    flex: none;
+    flex-basis: 24rem;
+  }
+  .surface {
+    padding-inline: var(--spacing-8);
+  }
+  .column {
+    max-inline-size: none;
+  }
+}
+
+@media (min-width: 80rem) {
+  .form {
+    flex-basis: 30rem;
+  }
+  .surface {
+    padding-inline: var(--spacing-12);
+  }
+}

@@ -34,19 +34,16 @@ test("show/hide toggles the password field type", async ({ page }) => {
   await expect(field).toHaveValue("secret-pass-1");
 });
 
-test("focused field shows the ink border and lavender ring", async ({ page }) => {
+test("a focused field shows a darker border and an inset focus ring", async ({ page }) => {
   await page.goto("/login");
   const email = page.getByLabel("Email");
-  await email.focus();
   const shell = email.locator("..");
-  await expect(shell).toHaveCSS("border-top-color", "rgb(27, 26, 31)");
-  await expect(shell).toHaveCSS("border-top-width", "2px");
-  await expect(shell).toHaveCSS("box-shadow", /rgb\(220, 214, 250\) 0px 0px 0px 4px/);
-  // Resting fields: 1.5px border on the warm field fill.
-  const pw = page.getByLabel("Password", { exact: true }).locator("..");
-  // 1.5px; Chrome snaps it to whole device pixels (1px at DPR 1, 1.5px on Retina).
-  await expect(pw).toHaveCSS("border-top-width", /^1(\.5)?px$/);
-  await expect(pw).toHaveCSS("background-color", "rgb(252, 250, 248)");
+  await expect(shell).toHaveAttribute("data-size", "lg");
+  const resting = await shell.evaluate((el) => getComputedStyle(el).borderTopColor);
+  await expect(shell).toHaveCSS("box-shadow", "none");
+  await email.focus();
+  await expect(shell).not.toHaveCSS("border-top-color", resting);
+  await expect(shell).not.toHaveCSS("box-shadow", "none");
 });
 
 test("sign-up mode uses its own wording", async ({ page }) => {
@@ -73,7 +70,10 @@ test("forgot password sends a reset link and shows the neutral message", async (
   await expect(page.getByRole("heading", { name: "Reset your password", level: 1 })).toBeVisible();
   await page.getByLabel("Email").fill("someone@example.com");
   await page.getByRole("button", { name: "Send reset link" }).click();
-  await expect(page.getByRole("status")).toHaveText("If an account exists for that email, we've sent a reset link.");
+  // Astryx keeps its own empty live regions, so find the message by its text.
+  await expect(page.getByRole("status").filter({ hasText: "we've sent a reset link" })).toHaveText(
+    "If an account exists for that email, we've sent a reset link.",
+  );
   expect(body).toMatchObject({ email: "someone@example.com" });
   expect(redirectTo).toMatch(/^http:\/\/localhost:3100\/auth\/recovery$/);
   await expect(page.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");

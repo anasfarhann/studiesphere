@@ -1,44 +1,41 @@
 "use client";
 
-import Link from "next/link";
 import { useState, type ReactNode } from "react";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Divider } from "@astryxdesign/core/Divider";
+import { Heading } from "@astryxdesign/core/Heading";
+import { HStack } from "@astryxdesign/core/HStack";
+import { StackItem } from "@astryxdesign/core/Stack";
+import { Text } from "@astryxdesign/core/Text";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { VStack } from "@astryxdesign/core/VStack";
 import { t } from "@/i18n/en";
-import { Icon, type IconName } from "@/ui/icons";
+import { Icon } from "@/ui/icons";
+import { IconButton } from "@/ui/Button";
+import { Button, ButtonLink } from "@/ui/kit";
 
-/**
- * Bordered field with a leading icon. Resting: 1.5px border (3:1 against the field) on the warm field
- * fill; focused: the 2px ink border, white fill and 4px lavender ring from the mockup.
+/*
+ * Astryx TextInput has no props for the native `required`/`minLength` constraints, but forwards unknown props to the
+ * <input>. These keep the browser's own validation (and its message) exactly as before.
  */
-const shell =
-  "flex h-[52px] items-center gap-2.5 rounded-2xl border-[1.5px] border-field-line bg-field pl-3.5 text-muted transition-[box-shadow,border-color] focus-within:border-2 focus-within:border-ink focus-within:bg-card focus-within:text-ink focus-within:ring-4 focus-within:ring-lavender lg:h-[54px] lg:pl-4";
-const input =
-  "h-full min-w-0 flex-1 border-0 bg-transparent text-base text-ink outline-none placeholder:text-muted lg:text-[15px]";
-
-function FieldShell({ icon, children, className = "" }: { icon: IconName; children: ReactNode; className?: string }) {
-  return (
-    <span className={`${shell} ${className}`}>
-      <Icon name={icon} size={18} className="shrink-0" />
-      {children}
-    </span>
-  );
-}
+const nativeRules = (minLength?: number) => ({ required: true, minLength }) as object;
 
 export function EmailField({ autoFocus }: { autoFocus?: boolean }) {
+  const [value, setValue] = useState("");
   return (
-    <label className="flex flex-col gap-2 text-sm font-medium">
-      {t("email")}
-      <FieldShell icon="mail" className="pr-3.5">
-        <input
-          name="email"
-          type="email"
-          required
-          autoComplete="email"
-          autoFocus={autoFocus}
-          placeholder={t("emailPlaceholder")}
-          className={input}
-        />
-      </FieldShell>
-    </label>
+    <TextInput
+      type="email"
+      label={t("email")}
+      htmlName="email"
+      value={value}
+      onChange={setValue}
+      {...nativeRules()}
+      autoComplete="email"
+      hasAutoFocus={autoFocus}
+      placeholder={t("emailPlaceholder")}
+      size="lg"
+      startIcon={<Icon name="mail" size={18} />}
+    />
   );
 }
 
@@ -58,135 +55,99 @@ export function PasswordField({
   autoComplete: "current-password" | "new-password";
   minLength?: number;
   placeholder?: string;
-  /** Shown at the end of the label row (e.g. the "Forgot password?" link). */
+  /** Shown under the field (e.g. the "Forgot password?" link). */
   aside?: ReactNode;
-  /** Rule shown under the field before the user submits (e.g. "At least 8 characters"); ticks once met. */
+  /** Rule shown under the label before the user submits (e.g. "At least 8 characters"); the field turns to success once met. */
   hint?: string;
 }) {
   const [shown, setShown] = useState(false);
-  const [length, setLength] = useState(0);
-  const hintId = hint ? `${id}-hint` : undefined;
-  const met = !!minLength && length >= minLength;
+  const [value, setValue] = useState("");
+  const met = !!minLength && value.length >= minLength;
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex min-h-5 items-center justify-between gap-3">
-        <label htmlFor={id} className="text-sm font-medium">
-          {label}
-        </label>
-        {aside}
-      </div>
-      <FieldShell icon="lock" className="pr-1">
-        <input
-          id={id}
-          name={name}
-          type={shown ? "text" : "password"}
-          required
-          minLength={minLength}
-          autoComplete={autoComplete}
-          placeholder={placeholder}
-          aria-describedby={hintId}
-          onChange={hint ? (e) => setLength(e.currentTarget.value.length) : undefined}
-          className={input}
-        />
-        <button
-          type="button"
-          onClick={() => setShown((s) => !s)}
-          // A toggle button keeps one name; aria-pressed carries the state.
-          aria-label={t("showPassword")}
-          aria-pressed={shown}
+    <VStack gap={1}>
+      {/* The input fills the row; the toggle sits at its end, level with the input's bottom edge. */}
+      <HStack gap={2} align="end">
+        <StackItem size="fill">
+          <TextInput
+            id={id}
+            type={shown ? "text" : "password"}
+            label={label}
+            description={hint}
+            status={hint && met ? { type: "success" } : undefined}
+            htmlName={name}
+            value={value}
+            onChange={setValue}
+            {...nativeRules(minLength)}
+            autoComplete={autoComplete}
+            placeholder={placeholder}
+            size="lg"
+            startIcon={<Icon name="lock" size={18} />}
+          />
+        </StackItem>
+        {/* A toggle button keeps one name; aria-pressed carries the state. */}
+        <IconButton
+          icon={shown ? "eyeOff" : "eye"}
+          label={t("showPassword")}
+          active={shown}
           aria-controls={id}
-          className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-ink"
-        >
-          <Icon name={shown ? "eyeOff" : "eye"} size={18} />
-        </button>
-      </FieldShell>
-      {hint && (
-        <p
-          id={hintId}
-          data-met={met || undefined}
-          className={`m-0 flex items-center gap-1.5 text-[13px] transition-colors ${met ? "text-ink" : "text-muted"}`}
-        >
-          <span
-            aria-hidden="true"
-            className={`flex size-4 shrink-0 items-center justify-center rounded-full ${met ? "bg-saved text-white" : "border-[1.5px] border-field-line"}`}
-          >
-            {met && <Icon name="check" size={11} />}
-          </span>
-          {hint}
-        </p>
-      )}
-    </div>
+          onClick={() => setShown((s) => !s)}
+        />
+      </HStack>
+      {aside}
+    </VStack>
   );
 }
 
 export function FormHeading({ title, subtitle }: { title: string; subtitle: string }) {
   return (
-    <div className="mb-1 flex flex-col gap-1.5 lg:mb-2 lg:gap-2">
-      <h1 id="auth-heading" className="m-0 text-[30px] leading-tight font-semibold tracking-[-0.025em] lg:text-4xl">
+    <VStack gap={2}>
+      <Heading level={1} type="display-3" id="auth-heading" textWrap="balance">
         {title}
-      </h1>
-      <p className="m-0 text-[15px] text-muted">{subtitle}</p>
-    </div>
+      </Heading>
+      <Text as="p" color="secondary">
+        {subtitle}
+      </Text>
+    </VStack>
   );
 }
 
+/** The failure (an alert) or the confirmation (a status) of a submit. Each is one banner, announced as it appears. */
 export function FormMessages({ error, notice }: { error: string | null; notice: string | null }) {
   return (
     <>
-      {error && (
-        <p role="alert" className="m-0 text-sm text-red-700">
-          {error}
-        </p>
-      )}
-      {notice && (
-        <p role="status" className="m-0 rounded-2xl bg-mint px-4 py-3 text-sm">
-          {notice}
-        </p>
-      )}
+      {error && <Banner status="error" title={error} role="alert" />}
+      {notice && <Banner status="success" title={notice} role="status" />}
     </>
   );
 }
 
 export function SubmitButton({ busy, children }: { busy: boolean; children: ReactNode }) {
   return (
-    <button
-      type="submit"
-      disabled={busy}
-      className="mt-1 flex h-[54px] cursor-pointer items-center justify-center gap-2.5 rounded-full bg-ink px-5 text-base font-semibold text-white shadow-[0_10px_24px_rgb(27_26_31/0.18)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-50 lg:mt-1.5 lg:h-14 lg:shadow-[0_12px_28px_rgb(27_26_31/0.2)]"
-    >
+    <Button type="submit" size="lg" width="100%" disabled={busy}>
       {children}
-      <Icon name="arrowRight" size={18} />
-    </button>
+    </Button>
   );
 }
 
-/** "Forgot password?" link that sits next to the Password label. */
+/** "Forgot password?" link that sits under the Password field. */
 export function ForgotLink() {
   return (
-    <Link
-      href="/forgot-password"
-      className="-my-3 flex min-h-11 items-center text-[13px] text-muted underline-offset-2 hover:text-ink hover:underline"
-    >
-      {t("forgotPasswordLink")}
-    </Link>
+    <HStack justify="end">
+      <ButtonLink href="/forgot-password" variant="ghost">
+        {t("forgotPasswordLink")}
+      </ButtonLink>
+    </HStack>
   );
 }
 
 /** Divider with a prompt, then a full-width secondary link (e.g. "New to Studiesphere?" → "Create a free account"). */
 export function AltAction({ prompt, href, label }: { prompt: string; href: string; label: string }) {
   return (
-    <div className="flex flex-col gap-3 lg:gap-[18px]">
-      <div className="flex items-center gap-3 text-[13px] text-muted">
-        <span className="h-px flex-1 bg-divider" />
-        {prompt}
-        <span className="h-px flex-1 bg-divider" />
-      </div>
-      <Link
-        href={href}
-        className="flex h-[50px] items-center justify-center rounded-full bg-ground text-[15px] font-semibold text-ink no-underline hover:bg-panel focus-visible:outline-2 focus-visible:outline-ink lg:h-[52px]"
-      >
+    <VStack gap={4}>
+      <Divider label={prompt} />
+      <ButtonLink href={href} variant="secondary" size="lg" width="100%">
         {label}
-      </Link>
-    </div>
+      </ButtonLink>
+    </VStack>
   );
 }

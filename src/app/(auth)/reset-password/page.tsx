@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import Link from "next/link";
+import { VStack } from "@astryxdesign/core/VStack";
 import { RECOVERY_COOKIE, recoveryAllowed, recoverySecret } from "@/lib/recovery-cookie";
 import { createServerClient } from "@/lib/supabase/server";
 import { t } from "@/i18n/en";
+import { ButtonLink } from "@/ui/kit";
 import { AuthShell } from "../AuthShell";
 import { AltAction, FormHeading } from "../fields";
 import { ResetPasswordForm } from "./ResetPasswordForm";
@@ -36,15 +37,12 @@ export default async function ResetPasswordPage() {
   if (!account) {
     return (
       <AuthShell alt={<AltAction prompt={t("rememberedPassword")} href="/login" label={t("signIn")} />}>
-        <div className="flex flex-col gap-4 lg:gap-[18px]">
+        <VStack gap={4}>
           <FormHeading title={t("resetExpiredTitle")} subtitle={t("resetExpiredBody")} />
-          <Link
-            href="/forgot-password"
-            className="mt-1 flex h-[54px] items-center justify-center rounded-full bg-ink px-5 text-base font-semibold text-white no-underline shadow-[0_10px_24px_rgb(27_26_31/0.18)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink lg:h-14"
-          >
+          <ButtonLink href="/forgot-password" size="lg" width="100%">
             {t("requestNewLink")}
-          </Link>
-        </div>
+          </ButtonLink>
+        </VStack>
       </AuthShell>
     );
   }

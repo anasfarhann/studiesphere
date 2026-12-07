@@ -31,7 +31,7 @@ function textOf(node: ReactNode): string {
     .join("");
 }
 
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size; icon?: IconName };
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size; icon?: IconName; /** "100%" for a full-width button. */ width?: string };
 
 export function Button({ variant = "primary", size = "md", icon, children, type = "button", disabled, className, ...rest }: ButtonProps) {
   return (
@@ -50,7 +50,7 @@ export function Button({ variant = "primary", size = "md", icon, children, type 
   );
 }
 
-type ButtonLinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & { href: string; variant?: Variant; size?: Size; icon?: IconName };
+type ButtonLinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & { href: string; variant?: Variant; size?: Size; icon?: IconName; width?: string };
 
 /** A button that navigates: Astryx Button with an href renders the app's Link through LinkProvider. */
 export function ButtonLink({ href, variant = "primary", size = "md", icon, children, className, ...rest }: ButtonLinkProps) {

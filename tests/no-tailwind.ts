@@ -18,6 +18,14 @@ export const MIGRATED: string[] = [
   "src/features/landing/LandingPage.tsx",
   "src/features/landing/views.tsx",
   "src/features/landing/StudyCardDemo.tsx",
+  "src/app/(auth)/AuthForm.tsx",
+  "src/app/(auth)/AuthShell.tsx",
+  "src/app/(auth)/fields.tsx",
+  "src/app/(auth)/forgot-password/ForgotPasswordForm.tsx",
+  "src/app/(auth)/reset-password/ResetPasswordForm.tsx",
+  "src/app/(auth)/reset-password/page.tsx",
+  "src/app/auth/recovery/RecoveryLanding.tsx",
+  "src/ui/BrandPanel.tsx",
 ];
 
 // The Orbit S logo keeps its purple gradient.

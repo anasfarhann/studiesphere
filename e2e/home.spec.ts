@@ -42,7 +42,8 @@ test("signup explains the password rule before submitting", async ({ page }) => 
   const field = page.getByLabel("Password", { exact: true });
   await expect(field).toHaveAccessibleDescription("At least 8 characters");
   await field.fill("longenough");
-  await expect(page.getByText("At least 8 characters")).toHaveAttribute("data-met", "true");
+  // Once the rule is met the field turns to its success state.
+  await expect(field.locator("xpath=ancestor::*[contains(@class,'astryx-text-input')][1]")).toHaveAttribute("data-status", "success");
 });
 
 test("auth pages put the page heading first and have their own titles", async ({ page }) => {

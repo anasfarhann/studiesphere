@@ -1,11 +1,12 @@
 "use client";
 
+import { VStack } from "@astryxdesign/core/VStack";
 import { useState, type FormEvent } from "react";
 import { authErrorMessage, isTransientAuthError } from "@/lib/auth-errors";
 import { siteOrigin } from "@/lib/recovery-forward";
 import { createImplicitFlowClient } from "@/lib/supabase/client";
 import { t } from "@/i18n/en";
-import { AuthShell, formClass } from "../AuthShell";
+import { AuthShell } from "../AuthShell";
 import { AltAction, EmailField, FormHeading, FormMessages, SubmitButton } from "../fields";
 
 /**
@@ -20,9 +21,9 @@ export function ForgotPasswordForm() {
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+  async function onSubmit(e: FormEvent<HTMLElement>) {
     e.preventDefault();
-    const email = String(new FormData(e.currentTarget).get("email"));
+    const email = String(new FormData(e.currentTarget as HTMLFormElement).get("email"));
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -42,12 +43,12 @@ export function ForgotPasswordForm() {
 
   return (
     <AuthShell alt={<AltAction prompt={t("rememberedPassword")} href="/login" label={t("signIn")} />}>
-      <form onSubmit={onSubmit} className={formClass}>
+      <VStack as="form" gap={4} onSubmit={onSubmit}>
         <FormHeading title={t("forgotTitle")} subtitle={t("forgotSubtitle")} />
         <EmailField />
         <FormMessages error={error} notice={notice} />
         <SubmitButton busy={busy}>{t("sendResetLink")}</SubmitButton>
-      </form>
+      </VStack>
     </AuthShell>
   );
 }

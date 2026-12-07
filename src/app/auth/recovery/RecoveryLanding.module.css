@@ -1,0 +1,6 @@
+/* The recovery landing fills the viewport, centred; Astryx VStack carries the alignment and gap. */
+.page {
+  flex: 1;
+  min-block-size: 100dvh;
+  background: var(--color-background-muted);
+}
