@@ -19,6 +19,7 @@ import { RecoveryForwarder } from "./RecoveryForwarder";
 export const metadata: Metadata = {
   title: t("appName"),
   description: t("tagline"),
+  openGraph: { siteName: t("appName"), title: t("appName"), description: t("tagline"), type: "website" },
   appleWebApp: { capable: true, title: t("appName"), statusBarStyle: "default" },
   icons: { apple: "/icons/apple-touch-icon.png" },
 };

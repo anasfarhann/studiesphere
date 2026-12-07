@@ -50,6 +50,7 @@ export function PasswordField({
   minLength,
   placeholder = t("passwordPlaceholder"),
   aside,
+  hint,
 }: {
   id: string;
   name: string;
@@ -59,8 +60,13 @@ export function PasswordField({
   placeholder?: string;
   /** Shown at the end of the label row (e.g. the "Forgot password?" link). */
   aside?: ReactNode;
+  /** Rule shown under the field before the user submits (e.g. "At least 8 characters"); ticks once met. */
+  hint?: string;
 }) {
   const [shown, setShown] = useState(false);
+  const [length, setLength] = useState(0);
+  const hintId = hint ? `${id}-hint` : undefined;
+  const met = !!minLength && length >= minLength;
   return (
     <div className="flex flex-col gap-2">
       <div className="flex min-h-5 items-center justify-between gap-3">
@@ -78,6 +84,8 @@ export function PasswordField({
           minLength={minLength}
           autoComplete={autoComplete}
           placeholder={placeholder}
+          aria-describedby={hintId}
+          onChange={hint ? (e) => setLength(e.currentTarget.value.length) : undefined}
           className={input}
         />
         <button
@@ -92,6 +100,21 @@ export function PasswordField({
           <Icon name={shown ? "eyeOff" : "eye"} size={18} />
         </button>
       </FieldShell>
+      {hint && (
+        <p
+          id={hintId}
+          data-met={met || undefined}
+          className={`m-0 flex items-center gap-1.5 text-[13px] transition-colors ${met ? "text-ink" : "text-muted"}`}
+        >
+          <span
+            aria-hidden="true"
+            className={`flex size-4 shrink-0 items-center justify-center rounded-full ${met ? "bg-saved text-white" : "border-[1.5px] border-field-line"}`}
+          >
+            {met && <Icon name="check" size={11} />}
+          </span>
+          {hint}
+        </p>
+      )}
     </div>
   );
 }

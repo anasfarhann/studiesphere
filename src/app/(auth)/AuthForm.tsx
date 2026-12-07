@@ -75,6 +75,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           minLength={isLogin ? undefined : 8}
           autoComplete={isLogin ? "current-password" : "new-password"}
           aside={isLogin ? <ForgotLink /> : undefined}
+          hint={isLogin ? undefined : t("passwordRule")}
         />
         <FormMessages error={error} notice={notice} />
         <SubmitButton busy={busy}>{t(isLogin ? "signIn" : "createAccountButton")}</SubmitButton>

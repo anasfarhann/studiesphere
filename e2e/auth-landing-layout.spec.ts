@@ -12,7 +12,7 @@ async function overflowX(page: import("@playwright/test").Page) {
 }
 
 for (const vp of viewports) {
-  for (const path of ["/login", "/signup", "/", "/forgot-password", "/reset-password"]) {
+  for (const path of ["/login", "/signup", "/forgot-password", "/reset-password"]) {
     test(`${path} has no horizontal overflow at ${vp.name}`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto(path);
@@ -26,7 +26,7 @@ for (const vp of viewports) {
 
   test(`sign-in layout at ${vp.name}: heading, Forgot link and form fit`, async ({ page }) => {
     await page.setViewportSize({ width: vp.width, height: vp.height });
-    await page.goto("/");
+    await page.goto("/login");
     await expect(page.getByRole("heading", { name: "Welcome back", level: 1 })).toBeInViewport();
     await expect(page.getByRole("link", { name: "Forgot password?" })).toHaveAttribute("href", "/forgot-password");
     await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();

@@ -162,7 +162,7 @@ export function BrandPanel({ className = "" }: { className?: string }) {
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <h2 className="m-0 text-[38px] leading-[1.06] font-semibold tracking-[-0.025em]">{t("brandHeadline")}</h2>
+        <p className="m-0 text-[38px] leading-[1.06] font-semibold tracking-[-0.025em]">{t("brandHeadline")}</p>
         <p className="m-0 text-[15px] text-muted">{t("brandSubhead")}</p>
       </div>
 
@@ -186,24 +186,29 @@ const TILES: { icon: IconName; label: "tileNotes" | "tileTimetable" | "tileFlash
   { icon: "trophy", label: "tileQuizzes", bg: "bg-mint" },
 ];
 
-/** Compact brand header for phones (APlusPhone): wordmark and four pastel feature tiles. */
+/**
+ * Compact brand header for phones: wordmark, then a small, plainly non-interactive list of what's inside.
+ * (These were large pastel tiles that read as navigation buttons but did nothing.)
+ */
 export function PhoneBrand({ className = "" }: { className?: string }) {
   return (
     <section aria-label={t("brandPanelLabel")} className={`flex-col gap-3.5 ${className}`}>
       <div className="px-1.5 pt-2">
         <Wordmark size={30} />
       </div>
-      <div aria-hidden="true" className="grid grid-cols-4 gap-2">
+      <ul aria-hidden="true" className="m-0 flex list-none flex-wrap gap-1.5 px-1 py-0">
         {TILES.map((tile) => (
-          <span
+          <li
             key={tile.label}
-            className={`flex h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-[18px] text-[11px] font-medium ${tile.bg}`}
+            className="inline-flex h-7 items-center gap-1.5 rounded-full bg-card/60 pr-2.5 pl-1 text-[12px] font-medium text-ink-soft"
           >
-            <Icon name={tile.icon} size={16} />
-            <span className="max-w-full truncate px-1">{t(tile.label)}</span>
-          </span>
+            <span className={`flex size-5 items-center justify-center rounded-full ${tile.bg} text-ink`}>
+              <Icon name={tile.icon} size={11} />
+            </span>
+            {t(tile.label)}
+          </li>
         ))}
-      </div>
+      </ul>
     </section>
   );
 }
