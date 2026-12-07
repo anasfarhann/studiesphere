@@ -12,6 +12,15 @@ export function authRedirect(path: string, signedIn: boolean): string | null {
 }
 
 /**
+ * The sign-in redirect for a signed-out visitor to an app page, carrying the page as `next` so sign-in returns there
+ * (e.g. a classmate opening a quiz invite link /app/quiz?code=ABC123). Plain /app needs no `next`.
+ */
+export function loginRedirectFor(path: string, search = ""): string {
+  if (path === "/app" && !search) return "/login";
+  return `/login?next=${encodeURIComponent(path + search)}`;
+}
+
+/**
  * Paths where the proxy must not touch the Supabase session: /auth/recovery/session sets the session
  * cookies itself, and a refreshed older session written by the proxy could race with them.
  */

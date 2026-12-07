@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { authRedirect, skipsSessionRefresh } from "./auth-routes";
+import { authRedirect, loginRedirectFor, skipsSessionRefresh } from "./auth-routes";
 
 describe("authRedirect", () => {
   it.each(["/", "/login", "/signup"])("sends signed-in users from %s to /app", (p) => expect(authRedirect(p, true)).toBe("/app"));
@@ -8,6 +8,14 @@ describe("authRedirect", () => {
   it.each(["/app", "/app/p/1"])("sends signed-out users from %s to /login", (p) => expect(authRedirect(p, false)).toBe("/login"));
   it.each(["/", "/login", "/forgot-password", "/reset-password", "/auth/recovery", "/auth/recovery/session", "/application"])("lets signed-out users see %s", (p) =>
     expect(authRedirect(p, false)).toBeNull());
+});
+
+describe("loginRedirectFor", () => {
+  it("carries the app page (and its query) as next", () => {
+    expect(loginRedirectFor("/app/quiz", "?code=ABC123")).toBe("/login?next=%2Fapp%2Fquiz%3Fcode%3DABC123");
+    expect(loginRedirectFor("/app/p/1")).toBe("/login?next=%2Fapp%2Fp%2F1");
+  });
+  it("keeps plain /app as /login", () => expect(loginRedirectFor("/app")).toBe("/login"));
 });
 
 describe("skipsSessionRefresh", () => {

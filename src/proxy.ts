@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { authRedirect, skipsSessionRefresh } from "@/lib/auth-routes";
+import { authRedirect, loginRedirectFor, skipsSessionRefresh } from "@/lib/auth-routes";
 
 /** Refreshes the Supabase session cookie and gates /app behind sign-in. */
 export async function proxy(request: NextRequest) {
@@ -23,7 +23,9 @@ export async function proxy(request: NextRequest) {
   // getClaims() refreshes an expired session (cookie rotation) and verifies the JWT
   // locally via JWKS when possible, avoiding a Singapore round trip per request.
   const { data } = await supabase.auth.getClaims();
-  const target = authRedirect(request.nextUrl.pathname, !!data?.claims);
+  const { pathname, search } = request.nextUrl;
+  const decided = authRedirect(pathname, !!data?.claims);
+  const target = decided === "/login" ? loginRedirectFor(pathname, search) : decided;
   if (target) {
     const redirect = NextResponse.redirect(new URL(target, request.url));
     response.cookies.getAll().forEach((c) => redirect.cookies.set(c));

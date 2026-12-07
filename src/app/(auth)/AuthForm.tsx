@@ -1,13 +1,22 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { authErrorMessage } from "@/lib/auth-errors";
 import { siteOrigin } from "@/lib/recovery-forward";
+import { safeNextPath } from "@/lib/safe-next";
 import { createBrowserClient } from "@/lib/supabase/client";
 import { t } from "@/i18n/en";
 import { AuthShell, formClass } from "./AuthShell";
 import { AltAction, EmailField, ForgotLink, FormHeading, FormMessages, PasswordField, SubmitButton } from "./fields";
+
+const noSubscribe = () => () => {};
+/** `?next=…` to carry between sign-in and sign-up, read on the client ("" during server render). */
+function useNextQuery(): string {
+  const search = useSyncExternalStore(noSubscribe, () => window.location.search, () => "");
+  const next = new URLSearchParams(search).get("next");
+  return next ? `?next=${encodeURIComponent(safeNextPath(next))}` : "";
+}
 
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const router = useRouter();
@@ -15,6 +24,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const isLogin = mode === "login";
+  const nextQuery = useNextQuery();
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -24,24 +34,28 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     setBusy(true);
     setError(null);
     setNotice(null);
+    // Where to go after signing in: the app page that sent the visitor here (e.g. a quiz invite), else /app.
+    const next = safeNextPath(new URLSearchParams(window.location.search).get("next"));
     try {
       const supabase = createBrowserClient();
       if (isLogin) {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) setError(authErrorMessage(error));
         else {
-          router.push("/app");
+          router.push(next);
           router.refresh();
         }
       } else {
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: `${siteOrigin(window.location.origin)}/auth/callback` },
+          options: {
+            emailRedirectTo: `${siteOrigin(window.location.origin)}/auth/callback${next === "/app" ? "" : `?next=${encodeURIComponent(next)}`}`,
+          },
         });
         if (error) setError(authErrorMessage(error));
         else if (data.session) {
-          router.push("/app");
+          router.push(next);
           router.refresh();
         } else setNotice(t("checkYourEmail"));
       }
@@ -57,7 +71,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       alt={
         <AltAction
           prompt={t(isLogin ? "newToApp" : "haveAccountPrefix")}
-          href={isLogin ? "/signup" : "/login"}
+          href={`${isLogin ? "/signup" : "/login"}${nextQuery}`}
           label={t(isLogin ? "createFreeAccount" : "signIn")}
         />
       }
