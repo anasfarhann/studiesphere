@@ -6,15 +6,6 @@
 
 export type Pastel = "pink" | "peach" | "lavender" | "mint" | "sky" | "butter";
 
-export const PASTEL_BG: Record<Pastel, string> = {
-  pink: "bg-pink",
-  peach: "bg-peach",
-  lavender: "bg-lavender",
-  mint: "bg-mint",
-  sky: "bg-sky",
-  butter: "bg-butter",
-};
-
 export const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"] as const;
 export const TODAY = 1; // Tuesday
 /** First hour shown in the week grid; rows are half hours. */

@@ -14,6 +14,10 @@ export const MIGRATED: string[] = [
   "src/app/(app)/layout.tsx",
   "src/app/(app)/(shell)/layout.tsx",
   "src/app/dev/shell/page.tsx",
+  "src/app/page.tsx",
+  "src/features/landing/LandingPage.tsx",
+  "src/features/landing/views.tsx",
+  "src/features/landing/StudyCardDemo.tsx",
 ];
 
 // The Orbit S logo keeps its purple gradient.
