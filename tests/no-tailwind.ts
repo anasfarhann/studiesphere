@@ -7,16 +7,63 @@ export const MIGRATED: string[] = [];
 const ALLOWED = [/(^|\/)src\/ui\/Logo\.tsx$/];
 
 const RULES: { name: string; re: RegExp }[] = [
-  { name: 'className="…"', re: /className\s*=\s*"[^"]*"/g },
-  { name: "className={'…'}", re: /className\s*=\s*\{\s*'[^']*'\s*\}/g },
-  { name: "className={`…`}", re: /className\s*=\s*\{\s*`[^`]*`\s*\}/g },
   { name: 'cx("…")', re: /\bcx\(\s*[^)]*?["'`][^"'`]*["'`]/g },
   { name: "colour literal", re: /#[0-9a-fA-F]{3,8}\b|\brgba?\(/g },
 ];
 
-/** Returns one violation per offending match in a source string. */
+/**
+ * Scans a JS expression starting at `i` (just after the opening "{" or "${") up to its matching "}".
+ * Collects literal class text: any string literal, or template literal text, that is not only whitespace.
+ * Returns the index of the closing brace.
+ */
+function scanExpr(src: string, start: number, found: string[]): number {
+  let depth = 1;
+  let i = start;
+  while (i < src.length) {
+    const c = src[i];
+    if (c === '"' || c === "'") {
+      let j = i + 1;
+      while (j < src.length && src[j] !== c) j += src[j] === "\\" ? 2 : 1;
+      const text = src.slice(i + 1, j);
+      if (text.trim() !== "") found.push(src.slice(i, j + 1));
+      i = j + 1;
+    } else if (c === "`") {
+      i++;
+      let text = "";
+      while (i < src.length && src[i] !== "`") {
+        if (src[i] === "$" && src[i + 1] === "{") {
+          if (text.trim() !== "") found.push("`" + text + "`");
+          text = "";
+          i = scanExpr(src, i + 2, found) + 1;
+        } else {
+          text += src[i] === "\\" ? src[i++ + 1] ?? "" : src[i];
+          i++;
+        }
+      }
+      if (text.trim() !== "") found.push("`" + text + "`");
+      i++;
+    } else {
+      if (c === "{") depth++;
+      else if (c === "}" && --depth === 0) return i;
+      i++;
+    }
+  }
+  return i;
+}
+
+/** Returns one violation per offending className value or colour literal in a source string. */
 export function checkSource(src: string): string[] {
   const out: string[] = [];
+  for (const m of src.matchAll(/className\s*=\s*/g)) {
+    const i = m.index + m[0].length;
+    if (src[i] === '"' || src[i] === "'") {
+      out.push(`className literal: ${src.slice(i, src.indexOf(src[i], i + 1) + 1)}`);
+    } else if (src[i] === "{") {
+      const found: string[] = [];
+      scanExpr(src, i + 1, found);
+      if (found.length) out.push(`className expression with literal ${found.join(", ")}`);
+    }
+  }
   for (const { name, re } of RULES) for (const m of src.matchAll(re)) out.push(`${name}: ${m[0].trim()}`);
   return out;
 }
@@ -27,7 +74,7 @@ export function checkFile(path: string): string[] {
 }
 
 // Minimal glob: "**" crosses directories, "*" stays within one path segment.
-function globToRegExp(glob: string): RegExp {
+export function globToRegExp(glob: string): RegExp {
   const src = glob
     .replace(/[.+^${}()|[\]\\]/g, "\\$&")
     .replace(/\*\*\//g, "\u0000")
@@ -38,9 +85,17 @@ function globToRegExp(glob: string): RegExp {
   return new RegExp(`^${src}$`);
 }
 
+/** Files under src/ matched by one glob. */
+export function matchGlob(glob: string, files = listSrc()): string[] {
+  const re = globToRegExp(glob);
+  return files.filter((f) => re.test(f));
+}
+
+function listSrc(): string[] {
+  return (readdirSync("src", { recursive: true }) as string[]).map((f) => `src/${f}`.replaceAll("\\", "/"));
+}
+
 export function migratedFiles(): string[] {
-  if (MIGRATED.length === 0) return [];
-  const all = (readdirSync("src", { recursive: true }) as string[]).map((f) => `src/${f}`.replaceAll("\\", "/"));
-  const res = MIGRATED.map(globToRegExp);
-  return all.filter((f) => res.some((r) => r.test(f)));
+  const all = listSrc();
+  return MIGRATED.flatMap((g) => matchGlob(g, all));
 }
