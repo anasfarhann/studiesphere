@@ -1,0 +1,34 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "page",
+  "shape": "Map / Diagram",
+  "theme": "almanac",
+  "axes": "light/grotesk-sans/chromatic-red",
+  "hero": "Stage",
+  "nav": "edge-aligned",
+  "footer": "letter close",
+  "imagery": "screenshots 2 (playwright) · product built 3 (timetable, flashcards, quiz room)",
+  "photos": [],
+  "entry": "none",
+  "fingerprint": "left-split heads · map lanes · showcase capture · schedule · try-it card · band lobby · rows · rule close",
+  "sections": [
+   "Hero (notes page capture)",
+   "Map (two lanes)",
+   "Showcase (folders capture)",
+   "Schedule (week grid)",
+   "Split (study card to try)",
+   "Band (quiz lobby)",
+   "Rows (questions)",
+   "Close (signup under a firm rule)",
+   "Footer (letter close)"
+  ],
+  "signature": "the red margin rule down the sheet beside a real handwritten page",
+  "waived": [],
+  "prompt": "Studiesphere landing: notes on iPad with Apple Pencil, timetable, flashcards, quiz rooms; sign up free",
+  "draw": "c7d97f",
+  "job": "sign up",
+  "date": "2026-12-07"
+ }
+]

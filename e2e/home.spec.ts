@@ -3,8 +3,9 @@ import { expect, test } from "@playwright/test";
 test("the public home introduces the product and points visitors to signup", async ({ page }) => {
   await page.goto("/");
 
-  await expect(page.getByRole("heading", { level: 1, name: "Your study space, all in one place." })).toBeVisible();
-  await expect(page.getByText("Handwrite notes, add photos or PDFs, and keep lecture recordings beside the page you’re studying.")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Handwritten notes, with the lecture beside them" })).toBeVisible();
+  await expect(page.getByText("Notes, timetable, flashcards and quiz rooms for students on iPad and laptop.")).toBeVisible();
+  await expect(page.locator("h1")).toHaveCount(1);
   const signupLinks = page.getByRole("link", { name: "Create a free account" });
   await expect(signupLinks).toHaveCount(2);
   await expect(signupLinks.first()).toHaveAttribute("href", "/signup");
@@ -23,11 +24,18 @@ test("the public home does not overflow on phones", async ({ page }) => {
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1, name: "Your study space, all in one place." })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Handwritten notes, with the lecture beside them" })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   }
 });
 
+test("the sample study card reveals its answer and takes a rating", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Show answer" }).click();
+  await expect(page.getByText("ATP, the cell’s energy", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Good" }).click();
+  await expect(page.getByText("Card 2 of 3")).toBeVisible();
+});
 
 test("signup explains the password rule before submitting", async ({ page }) => {
   await page.goto("/signup");
