@@ -16,11 +16,13 @@ import { Button, ButtonLink } from "@/ui/kit";
 import { copy } from "./copy";
 import styles from "./timetable.module.css";
 import type { FormState, TimetableActions, TimetableEntry, TimetableFolder } from "./types";
-import { validateClass, type ClassErrors } from "./validate";
+import { LOCATION_MAX, TITLE_MAX, validateClass, type ClassErrors } from "./validate";
 
 const DEFAULT_COLOR = SUBJECT_COLORS.find((c) => c.label === "colorLavender")?.hex ?? SUBJECT_COLORS[0].hex;
 const dayOptions = copy.days.map((d, i) => ({ value: String(i + 1), label: d }));
 const asTime = (v: string) => v as Parameters<typeof TimeInput>[0]["value"];
+// Astryx TextInput forwards unknown props to the <input>: keep the native limit so typing past it is blocked.
+const maxLength = (n: number) => ({ maxLength: n }) as object;
 const error = (message?: string) => (message ? { type: "error" as const, message } : undefined);
 
 /**
@@ -86,7 +88,7 @@ export function ClassDialog({
             htmlName="title"
             value={title}
             onChange={setTitle}
-            size="lg"
+            {...maxLength(TITLE_MAX)}
            
             autoComplete="off"
             placeholder={copy.fields.titlePlaceholder}
@@ -106,6 +108,7 @@ export function ClassDialog({
             onChange={setLocation}
             size="lg"
             description={copy.fields.locationHint}
+            {...maxLength(LOCATION_MAX)}
             autoComplete="off"
             status={error(errors.location)}
           />

@@ -27,6 +27,12 @@ it("labels every field and offers the palette as a radio group", () => {
   expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
 });
 
+it("blocks typing past the title and location limits with native maxlength", () => {
+  render(<ClassDialog folders={folders} defaultWeekday={1} actions={actions()} onClose={() => {}} />);
+  expect(screen.getByRole("textbox", { name: "Title" })).toHaveAttribute("maxlength", "80");
+  expect(screen.getByRole("textbox", { name: "Location" })).toHaveAttribute("maxlength", "60");
+});
+
 it("shows field errors and does not submit when the title is empty or ends before starts", async () => {
   const a = actions();
   render(<ClassDialog folders={folders} defaultWeekday={1} actions={a} onClose={() => {}} />);
