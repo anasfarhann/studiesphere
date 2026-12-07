@@ -10,3 +10,6 @@ playwright-report/
 next-env.d.ts
 .vercel
 .DS_Store
+
+# Third-party Claude skills installed locally (hallmark, unslop, hairline); not part of the app
+/.claude/skills/
