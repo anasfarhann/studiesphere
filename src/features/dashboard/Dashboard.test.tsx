@@ -154,7 +154,7 @@ describe("Dashboard", () => {
     expect(screen.getAllByText("Nothing matches your search.").length).toBe(2);
   });
 
-  it("long names: cards truncate with .truncate, chips use the Astryx label structure", () => {
+  it("long names: cards keep the full text for the tooltip, chips use the Astryx label structure", () => {
     const long = "L".repeat(60);
     render(
       <Dashboard
@@ -171,7 +171,8 @@ describe("Dashboard", () => {
         expect(el.parentElement?.querySelector(':scope > [aria-hidden="true"]')?.textContent).toBe(long);
         expect(el.closest(".astryx-button")).toBe(chip);
       } else {
-        expect(el).toHaveClass("truncate");
+        // The clipping (ellipsis) is Astryx Text's maxLines; it is asserted in e2e/dashboard.spec.ts at 320px.
+        expect(el.closest("[data-pressable-container]")?.querySelector("a")?.getAttribute("href")).toMatch(/^\/app\/[ps]\//);
       }
     }
   });
@@ -179,7 +180,8 @@ describe("Dashboard", () => {
   it("a recent card shows the page's real preview when it has one, a blank tint otherwise or when it fails (no made-up scribble)", () => {
     const withPreview = [{ ...recent[0], previewUrl: "https://s/p1.jpg?v=1" }, recent[1]];
     render(<Dashboard name="Anas" folders={folders} recent={withPreview} today={today} />);
-    const card = (id: string) => document.querySelector(`a[href="/app/p/${id}"]`)!;
+    // The Astryx card's link is a stretched overlay beside the card's content: the card is its parent.
+    const card = (id: string) => document.querySelector(`a[href="/app/p/${id}"]`)!.parentElement!;
     const img = card("p1").querySelector("img")!;
     expect(img.getAttribute("src")).toBe("https://s/p1.jpg?v=1");
     expect(img.getAttribute("alt")).toBe("");

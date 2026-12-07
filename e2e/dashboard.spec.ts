@@ -41,7 +41,8 @@ test("long names truncate and keep cards inside their column", async ({ page }) 
   const card = page.getByRole("link", { name: /A very long folder name/ }).last();
   const box = await card.boundingBox();
   expect(box!.width).toBeLessThanOrEqual(834);
-  const title = card.locator("span.truncate", { hasText: "A very long folder name" }).first();
+  // The Astryx card's link is an overlay beside its content: the title is in the card (the link's parent).
+  const title = card.locator("..").getByText("A very long folder name", { exact: false }).first();
   expect(await title.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
   expect(await noOverflow(page)).toBe(true);
 });
@@ -135,3 +136,27 @@ for (const [w, h] of [[320, 700], [390, 844]]) {
     await expectMenuInsideViewport(page, /Actions for Mitosis/, w, 620);
   });
 }
+
+test("Today at 320: titled Today, calendar inside the screen, no horizontal overflow", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/dev/dashboard");
+  await expect(page.getByRole("heading", { level: 1, name: "Today" })).toBeVisible();
+  const grid = page.getByRole("grid", { name: /^\w+ \d{4}$/ });
+  await grid.scrollIntoViewIfNeeded();
+  const gb = await grid.boundingBox();
+  expect(gb!.x).toBeGreaterThanOrEqual(0);
+  expect(gb!.x + gb!.width).toBeLessThanOrEqual(320);
+  expect(await noOverflow(page)).toBe(true);
+});
+
+test("the calendar's month arrows are at least 44 px on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/dev/dashboard");
+  for (const name of ["Previous month", "Next month"]) {
+    const b = page.getByRole("button", { name });
+    await b.scrollIntoViewIfNeeded();
+    const box = await b.boundingBox();
+    expect(box!.width, name).toBeGreaterThanOrEqual(44);
+    expect(box!.height, name).toBeGreaterThanOrEqual(44);
+  }
+});
