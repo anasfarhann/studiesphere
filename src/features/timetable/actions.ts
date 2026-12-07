@@ -1,0 +1,62 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { getUser } from "@/lib/auth";
+import { createServerClient } from "@/lib/supabase/server";
+import { copy } from "./copy";
+import type { FormState } from "./types";
+import { firstError, friendlyDbError, validateClass, type ClassInput } from "./validate";
+
+const toRow = (v: ClassInput) => ({
+  title: v.title,
+  weekday: v.weekday,
+  starts_at: v.startsAt,
+  ends_at: v.endsAt,
+  location: v.location,
+  color: v.color,
+  subject_id: v.subjectId,
+});
+
+const refresh = () => {
+  revalidatePath("/app/timetable");
+  revalidatePath("/app");
+};
+
+const idOf = (form: FormData) => String(form.get("id") ?? "").trim();
+
+// getUser() redirects when signed out, so it runs before (and outside) any error handling.
+export async function createClassAction(_prev: FormState, form: FormData): Promise<FormState> {
+  await getUser();
+  const v = validateClass(form);
+  if (!v.ok) return { error: firstError(v.errors) ?? copy.errors.generic };
+  const supabase = await createServerClient();
+  const { error } = await supabase.from("timetable_entries").insert(toRow(v.value));
+  if (error) return { error: friendlyDbError(error) };
+  refresh();
+  return null;
+}
+
+export async function updateClassAction(_prev: FormState, form: FormData): Promise<FormState> {
+  await getUser();
+  const id = idOf(form);
+  if (!id) return { error: copy.errors.notFound };
+  const v = validateClass(form);
+  if (!v.ok) return { error: firstError(v.errors) ?? copy.errors.generic };
+  const supabase = await createServerClient();
+  const { data, error } = await supabase.from("timetable_entries").update(toRow(v.value)).eq("id", id).select("id");
+  if (error) return { error: friendlyDbError(error) };
+  if (!data?.length) return { error: copy.errors.notFound };
+  refresh();
+  return null;
+}
+
+export async function deleteClassAction(_prev: FormState, form: FormData): Promise<FormState> {
+  await getUser();
+  const id = idOf(form);
+  if (!id) return { error: copy.errors.notFound };
+  const supabase = await createServerClient();
+  const { error } = await supabase.from("timetable_entries").delete().eq("id", id);
+  if (error) return { error: copy.errors.deleteFailed };
+  refresh();
+  return null;
+}
