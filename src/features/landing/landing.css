@@ -1,0 +1,231 @@
+/* Hallmark · shape: Map / Diagram (draw c7d97f) · genre: editorial · theme: Almanac (deal 1/3, seed study-space-students-handwritten-567e·ad2e7dfd·2026-12-07·r0) on the Studiesphere brand · redesign: full
+ * hero: Stage (swap: the draw's Settled; the real notes page earns seven columns) · nav: edge-aligned (swap: the draw's search-led bar, there is nothing to search before sign-in) · footer: letter close · imagery: screenshots 2 (playwright, /dev/canvas and /dev/dashboard) · product built 3 (timetable, flashcards, quiz room) · signature: the red margin rule of ruled paper down the sheet, beside a real handwritten page
+ * axes: light/grotesk-sans/chromatic-red · posture: restrained · contrast: pass · fold: pass · job: sign up · draw: c7d97f · v2.0.0
+ * hero-review: in-thread · 1 finding (the hero visual too small at 6 columns) · 1 resolved · finish-review: in-thread · 3 findings · 3 resolved (folders capture unreadable on a phone, margin rule missing on a phone, now line on a block label) · gap: none */
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · weakest: P, a sign-up page argues little; it argues by showing one Biology week travel from a class to a page to a live quiz */
+/* Hallmark · dropped arrowRight, pen · the arrow sat glued to the button text (63) and the pen on the dropped eyebrow pill (54) */
+/* Hallmark · dismissed 40 · the study card's labels sit 24px right of the red margin rule; on the ruled paper they hold over 5:1 */
+/* Hallmark · dropped "Made for focused study" · 54 names it, an eyebrow pill over the hero head */
+/* Hallmark · reworded "Your study space, all in one place." to "Handwritten notes, with the lecture beside them" · 19 names "all in one place" */
+/* Hallmark · reworded "Class notes, files and audio belong together." to "How one subject fits together" · the section became the map; its eyebrow "A little more room to think" dropped · 54 */
+/* Hallmark · dropped "Write naturally", "Keep class material close", "Bring recordings back to the page" · 3 names the icon tiles; their facts live on in the hero, the map and the questions */
+
+/*
+ * Landing-only styles. Everything sits under .landing so the app screens are untouched. Colours and faces come
+ * from the project's @theme tokens in globals.css (ground, card, ink, muted, hairline, margin, the pastels,
+ * DM Sans, Caveat); this block adds only the Hallmark scale the landing needs, by role.
+ */
+
+@layer components {
+  .landing {
+    --space-3xs: 2px;
+    --space-2xs: 4px;
+    --space-xs: 8px;
+    --space-sm: 12px;
+    --space-md: 16px;
+    --space-lg: 24px;
+    --space-xl: 40px;
+    --space-2xl: 64px;
+    --space-3xl: 96px;
+    --space-4xl: 144px;
+    --container: 1440px;
+    --gutter: 64px;
+    --gap-columns: 32px;
+    --section-gap-s: 120px;
+    --section-gap: 144px;
+    --section-gap-l: 176px;
+    --text-display: clamp(2.75rem, 3.6vw + 1rem, 4.75rem);
+    --text-section: clamp(2rem, 2.2vw + 1rem, 3.25rem);
+    --text-title: clamp(1.25rem, 0.5vw + 1rem, 1.5rem);
+    --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.3125rem);
+    --rule-hair: 1px;
+    --rule-bar: 2px;
+    --dur-micro: 120ms;
+    --dur-short: 220ms;
+    --dur-long: 420ms;
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --z-raised: 10;
+
+    position: relative;
+    background: var(--color-ground);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.55;
+  }
+  @media (max-width: 60rem) {
+    .landing { --gutter: 40px; --section-gap-s: 80px; --section-gap: 96px; --section-gap-l: 120px; }
+  }
+  @media (max-width: 40rem) {
+    .landing { --gutter: 16px; --section-gap-s: 56px; --section-gap: 72px; --section-gap-l: 96px; --gap-columns: 16px; }
+  }
+
+  /* The signature: the red margin rule of ruled paper, down the sheet's left edge. The content starts right of it. */
+  .landing::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    left: max(calc(var(--gutter) / 2), calc((100% - var(--container)) / 2 + var(--gutter) / 2));
+    width: var(--rule-hair);
+    background: var(--color-margin);
+    pointer-events: none;
+  }
+  @media (max-width: 40rem) {
+    .landing::before { left: var(--space-xs); }
+  }
+
+  .l-container {
+    width: 100%;
+    max-width: var(--container);
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+
+  /* Type roles. One face (DM Sans), heads at 500, hierarchy by size and colour. */
+  .l-display,
+  .l-section,
+  .l-title {
+    margin: 0;
+    font-weight: 500;
+    overflow-wrap: break-word;
+    min-width: 0;
+    text-wrap: balance;
+  }
+  .l-display { font-size: var(--text-display); line-height: 1.02; letter-spacing: -0.035em; max-width: 13ch; }
+  .l-section { font-size: var(--text-section); line-height: 1.06; letter-spacing: -0.03em; max-width: 22ch; }
+  .l-title { font-size: var(--text-title); line-height: 1.2; letter-spacing: -0.015em; max-width: 40ch; }
+  .l-lead { margin: 0; font-size: var(--text-lead); line-height: 1.45; color: var(--color-ink-soft); max-width: 44ch; text-wrap: pretty; }
+  .l-body { margin: 0; color: var(--color-ink-soft); max-width: 60ch; text-wrap: pretty; }
+  .l-meta { margin: 0; font-size: 0.875rem; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+
+  /* Rules: two weights. The firm ink rule heads a sheet; the hairline parts rows. */
+  .l-rule-firm { border-top: var(--rule-bar) solid var(--color-ink); }
+  .l-rule-hair { border-top: var(--rule-hair) solid var(--color-hairline); }
+
+  /* Text links in the nav and footer. */
+  .l-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: var(--space-sm);
+    border-radius: var(--radius-control);
+    color: var(--color-ink);
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out);
+  }
+  .l-link:hover { background: var(--color-panel); }
+  .l-link:active { background: var(--color-hairline); }
+  .l-link:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+
+  /* Product pictures: captures and built views share one frame. */
+  .l-frame {
+    position: relative;
+    margin: 0;
+    overflow: hidden;
+    border-radius: var(--radius-panel);
+    background: var(--color-paper);
+    outline: var(--rule-hair) solid var(--color-hairline);
+    outline-offset: -1px;
+  }
+  .l-frame > img { display: block; width: 100%; height: auto; }
+  .l-frame > .l-shot { border-radius: var(--radius-card); outline: var(--rule-hair) solid var(--color-hairline); outline-offset: -1px; }
+  /* On a phone the whole home screen is too small to read: crop to the folders row, at a readable size. */
+  @media (max-width: 40rem) {
+    .l-frame > .l-shot { aspect-ratio: 4 / 3; object-fit: cover; object-position: 0% 100%; }
+  }
+
+  /* The map: two lanes of nodes joined by labelled links. */
+  .l-lane { display: grid; gap: var(--space-md); margin: 0; padding: 0; list-style: none; }
+  .l-node { position: relative; display: flex; flex-direction: column; gap: var(--space-sm); min-width: 0; }
+  .l-edge {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    font-size: 0.875rem;
+    color: var(--color-muted);
+    white-space: nowrap;
+  }
+  .l-edge::before,
+  .l-edge::after { content: ""; flex: 1 1 var(--space-md); min-width: var(--space-md); border-top: var(--rule-hair) dashed var(--color-field-line); }
+  @media (min-width: 60rem) {
+    .l-lane { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--space-xs); }
+    .l-edge { min-width: 112px; }
+  }
+  @media (max-width: 59.99rem) {
+    .l-edge { flex-direction: column; align-items: flex-start; padding-left: var(--space-lg); min-height: 56px; }
+    .l-edge::before,
+    .l-edge::after { flex: 1 1 var(--space-sm); min-width: 0; min-height: var(--space-sm); border-top: 0; border-left: var(--rule-hair) dashed var(--color-field-line); }
+  }
+
+  /* The week grid. */
+  .l-week-scroll { overflow-x: auto; overscroll-behavior-x: contain; border-radius: var(--radius-panel); }
+  .l-week-scroll:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 4px; }
+  .l-week {
+    --row: 28px;
+    display: grid;
+    grid-template-columns: 52px repeat(5, minmax(0, 1fr));
+    grid-template-rows: 40px repeat(16, var(--row));
+    min-width: 600px;
+    column-gap: var(--space-xs);
+    padding: var(--space-lg);
+  }
+  .l-week-col {
+    border-left: var(--rule-hair) solid var(--color-hairline);
+    background-image: repeating-linear-gradient(to bottom, var(--color-hairline) 0 1px, transparent 1px calc(var(--row) * 2));
+  }
+  .l-now {
+    position: relative;
+    height: var(--rule-bar);
+    background: var(--color-margin);
+    z-index: var(--z-raised);
+    align-self: center;
+  }
+  .l-now::before {
+    content: "";
+    position: absolute;
+    left: calc(var(--space-xs) * -1);
+    top: 50%;
+    width: var(--space-xs);
+    height: var(--space-xs);
+    border-radius: 50%;
+    background: var(--color-margin);
+    transform: translateY(-50%);
+  }
+
+  /* The study card's answer settles in when shown (it is not in the page until then). Transform and opacity only. */
+  .l-card-face { transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out); }
+  @starting-style {
+    .l-card-face { opacity: 0; transform: translateY(var(--space-2xs)); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .l-card-face { transition: opacity var(--dur-micro) linear; transform: none; }
+  }
+  .landing button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+  /* The quiz code: six cells, set large. */
+  .l-code { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-xs); max-width: 640px; }
+  .l-code > span {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 4 / 5;
+    border-radius: var(--radius-control);
+    background: var(--color-paper);
+    outline: var(--rule-hair) solid var(--color-hairline);
+    outline-offset: -1px;
+    font-size: clamp(2rem, 4vw, 3.75rem);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Questions as rows. */
+  .l-rows { margin: 0; padding: 0; }
+  .l-rows > div { display: grid; gap: var(--space-xs); padding-block: var(--space-lg); border-top: var(--rule-hair) solid var(--color-hairline); }
+  .l-rows > div:last-child { border-bottom: var(--rule-hair) solid var(--color-hairline); }
+  .l-rows dt { font-size: var(--text-title); font-weight: 500; letter-spacing: -0.015em; line-height: 1.25; }
+  .l-rows dd { margin: 0; color: var(--color-ink-soft); max-width: 52ch; }
+  @media (min-width: 60rem) {
+    .l-rows > div { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--gap-columns); align-items: baseline; }
+  }
+}

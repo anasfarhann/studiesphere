@@ -1,0 +1,26 @@
+{
+  "scanned": "2026-12-07",
+  "findings": {
+    "fonts": "DM Sans Variable via @fontsource-variable/dm-sans (src/app/layout.tsx:2), Caveat as --font-hand (globals.css @theme)",
+    "palette": "hex tokens in Tailwind 4 @theme (src/app/globals.css:15-55): ground, card, ink, muted, hairline, pastels, --color-margin #d9453a",
+    "motion": "CSS only; .rise-in, --ease-out-soft, global reduced-motion clamp (globals.css)",
+    "spacing": "Tailwind 4 default 4px scale; radius-control/card/panel 12/16/24",
+    "framework": "Next.js 16.4 App Router, React 19.3, Tailwind 4.3",
+    "brief": "docs/revamp/brief.md: a student's desk; quiet chrome; colour in content; red margin rule as signature",
+    "product": "dev server on :3304; /dev/canvas and /dev/dashboard captured; timetable, flashcards, quiz not in this worktree (built in code)"
+  },
+  "preserve": [
+    "DM Sans",
+    "the project's @theme colour and radius tokens",
+    "the red margin rule",
+    "kit ButtonLink",
+    "Wordmark and logo",
+    "metadata from en.ts"
+  ],
+  "introduce": [
+    "Map / Diagram shape",
+    "Almanac's two rule weights and sheet logic, adapted",
+    "Hallmark spacing and type scale scoped under .landing",
+    "stamp, sweep, log"
+  ]
+}
