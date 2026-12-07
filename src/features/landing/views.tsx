@@ -1,8 +1,10 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Card } from "@astryxdesign/core/Card";
 import { Heading } from "@astryxdesign/core/Heading";
+import { HStack } from "@astryxdesign/core/HStack";
 import { Text } from "@astryxdesign/core/Text";
+import { VStack } from "@astryxdesign/core/VStack";
 import { Icon } from "@/ui/icons";
 import { landingCopy as copy } from "./copy";
 import styles from "./landing.module.css";
@@ -16,12 +18,12 @@ function Node({ label, children }: { label: string; children: ReactNode }) {
   return (
     <li className={styles.node}>
       <Card>
-        <div className={styles.node}>
+        <VStack gap={3}>
           <Text type="supporting" color="secondary">
             {label}
           </Text>
           {children}
-        </div>
+        </VStack>
       </Card>
     </li>
   );
@@ -39,79 +41,82 @@ function Edge({ children }: { children: ReactNode }) {
 
 function Sub({ title, detail }: { title: string; detail: string }) {
   return (
-    <span className={styles.chipText}>
+    <VStack as="span">
       <Text weight="medium">{title}</Text>
       <Text type="supporting" color="secondary" hasTabularNumbers>
         {detail}
       </Text>
-    </span>
+    </VStack>
   );
 }
 
 /** The map: how one subject's class, folder and page connect, and how a deck becomes a live room. */
 export function StudyMap() {
   return (
-    <div className={styles.lanes}>
-      <div className={styles.stack}>
+    <VStack gap={10}>
+      <VStack gap={4}>
         <Heading level={3}>{copy.map.laneOne}</Heading>
         <ol className={styles.lane}>
           <Node label="Timetable">
-            <span className={`${styles.chip} ${styles.pink}`}>
+            <HStack as="span" gap={3} className={`${styles.chip} ${styles.pink}`}>
               <Sub title="Biology" detail="Tue 10:00" />
-            </span>
+            </HStack>
           </Node>
           <Edge>links to</Edge>
           <Node label="Folder">
-            <span className={`${styles.chip} ${styles.pink}`}>
+            <HStack as="span" gap={3} className={`${styles.chip} ${styles.pink}`}>
               <Icon name="folder" size={20} />
               <Sub title="Biology" detail="12 pages" />
-            </span>
+            </HStack>
           </Node>
           <Edge>holds</Edge>
           <Node label="Page">
-            <span className={styles.chip}>
+            <HStack as="span" gap={3} className={styles.chip}>
               <Text weight="medium">Cell biology</Text>
               <Text type="supporting" color="secondary" hasTabularNumbers>
                 <Icon name="mic" size={16} /> 12:40
               </Text>
-            </span>
+            </HStack>
           </Node>
         </ol>
-      </div>
-      <div className={styles.stack}>
+      </VStack>
+      <VStack gap={4}>
         <Heading level={3}>{copy.map.laneTwo}</Heading>
         <ol className={styles.lane}>
           <Node label="Flashcards">
-            <span className={`${styles.chip} ${styles.lavender}`}>
+            <HStack as="span" gap={3} className={`${styles.chip} ${styles.lavender}`}>
               <Icon name="cards" size={20} />
               <Sub title={DECK.name} detail={`${DECK.cards.length} cards`} />
-            </span>
+            </HStack>
           </Node>
           <Edge>opens</Edge>
           <Node label="Quiz room">
-            <span className={styles.chip}>
+            <HStack as="span" gap={3} className={styles.chip}>
               <Text size="2xl" weight="semibold" hasTabularNumbers>
                 {ROOM_CODE}
               </Text>
-            </span>
+            </HStack>
           </Node>
           <Edge>join with the code</Edge>
           <Node label="Classmates">
-            <span className={styles.chip}>
-              <span className={styles.people}>
+            <HStack as="span" gap={3} className={styles.chip}>
+              <HStack as="span" gap={1.5}>
                 {PLAYERS.map((p) => (
                   <Avatar key={p.name} name={p.name} size="md" tooltip={false} />
                 ))}
-              </span>
-            </span>
+              </HStack>
+            </HStack>
           </Node>
         </ol>
-      </div>
-    </div>
+      </VStack>
+    </VStack>
   );
 }
 
-const GRID = { gridColumn: 1 } satisfies CSSProperties;
+/*
+ * The week is a grid with explicit cell placement (a column per day, a row per half hour, blocks spanning rows). Astryx
+ * Grid places children in flow only, so this one grid, its headers, hours and blocks use the module (landing.module.css).
+ */
 
 /** A week of classes in subject colours, the class in progress outlined, and the line at now. */
 export function WeekGrid() {
@@ -121,7 +126,6 @@ export function WeekGrid() {
     <figure data-slot="timetable" data-kind="product" data-alt="The Timetable screen: a week of classes with the red now line" className={styles.frame}>
       <div className={styles.weekScroll} role="region" aria-label={copy.timetable.scrollLabel} tabIndex={0}>
         <div className={styles.week}>
-          <span aria-hidden="true" style={GRID} />
           {DAYS.map((d, i) => (
             <span key={d} className={`${styles.dayHead} ${i === TODAY ? styles.today : ""}`} style={{ gridColumn: i + 2, gridRow: 1 }}>
               <Text type="label" color={i === TODAY ? "primary" : "secondary"}>
@@ -170,7 +174,7 @@ export function QuizLobby() {
   return (
     <figure data-slot="quiz" data-kind="product" data-alt="A quiz room lobby: the six-character code and the players who joined" className={styles.frame}>
       <div className={styles.lobby}>
-        <div className={styles.col}>
+        <VStack gap={4}>
           <Text as="p" type="supporting" color="secondary">
             Room code, {DECK.name} deck
           </Text>
@@ -181,20 +185,20 @@ export function QuizLobby() {
               </span>
             ))}
           </div>
-        </div>
-        <div className={styles.col}>
+        </VStack>
+        <VStack gap={4}>
           <Text as="p" type="supporting" color="secondary">
             {PLAYERS.length} players joined
           </Text>
-          <ul className={styles.players}>
+          <VStack as="ul" gap={2}>
             {PLAYERS.map((p) => (
-              <li key={p.name} className={styles.player}>
+              <HStack as="li" key={p.name} gap={3} className={styles.player}>
                 <Avatar name={p.name} size="sm" tooltip={false} />
                 <Text>{p.name}</Text>
-              </li>
+              </HStack>
             ))}
-          </ul>
-        </div>
+          </VStack>
+        </VStack>
       </div>
     </figure>
   );

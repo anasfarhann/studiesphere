@@ -2,7 +2,11 @@
 
 import { useReducer } from "react";
 import { Card } from "@astryxdesign/core/Card";
+import { Grid } from "@astryxdesign/core/Grid";
+import { HStack } from "@astryxdesign/core/HStack";
 import { Text } from "@astryxdesign/core/Text";
+import { VisuallyHidden } from "@astryxdesign/core/VisuallyHidden";
+import { VStack } from "@astryxdesign/core/VStack";
 import { Button } from "@/ui/kit";
 import styles from "./landing.module.css";
 import { DECK, RATINGS } from "./samples";
@@ -20,18 +24,18 @@ export function StudyCardDemo() {
   const position = `Card ${state.index + 1} of ${DECK.cards.length}`;
 
   return (
-    <div className={styles.card}>
+    <VStack gap={4}>
       <div data-slot="flashcards" data-kind="product" data-alt="Study mode: an index card with a question and its answer">
         <Card elevation="low" padding={6}>
-          <div className={styles.cardFace}>
-            <div className={styles.cardMeta}>
+          <VStack gap={6} className={styles.cardFace}>
+            <HStack gap={3} justify="between">
               <Text type="supporting" color="secondary">
                 {DECK.name} deck
               </Text>
               <Text type="supporting" color="secondary" hasTabularNumbers>
                 {state.done ? "Done for now" : position}
               </Text>
-            </div>
+            </HStack>
             <Text as="p" size="3xl" weight="medium">
               {card.front}
             </Text>
@@ -42,36 +46,36 @@ export function StudyCardDemo() {
                 </Text>
               </span>
             )}
-          </div>
+          </VStack>
         </Card>
       </div>
 
-      <p className={styles.srOnly} aria-live="polite">
-        {state.done ? "That is the deck for now." : state.revealed ? `Answer: ${card.back}` : ""}
-      </p>
+      <div aria-live="polite">
+        <VisuallyHidden>{state.done ? "That is the deck for now." : state.revealed ? `Answer: ${card.back}` : ""}</VisuallyHidden>
+      </div>
 
       {state.done ? (
-        <div className={styles.doneRow}>
+        <HStack gap={3} wrap="wrap">
           <Text as="p">That’s the deck for now.</Text>
           <Button variant="secondary" size="lg" onClick={() => dispatch({ type: "restart" })}>
             Study again
           </Button>
-        </div>
+        </HStack>
       ) : state.revealed ? (
-        <div role="group" aria-label="How well did you know it?" className={styles.ratings}>
+        <Grid role="group" aria-label="How well did you know it?" columns={{ minWidth: 120, max: 4 }} gap={2}>
           {RATINGS.map((rating) => (
             <Button key={rating} variant="secondary" size="lg" onClick={() => dispatch({ type: "rate", rating })}>
               {rating}
             </Button>
           ))}
-        </div>
+        </Grid>
       ) : (
-        <div>
+        <HStack>
           <Button variant="secondary" size="lg" onClick={() => dispatch({ type: "reveal" })}>
             Show answer
           </Button>
-        </div>
+        </HStack>
       )}
-    </div>
+    </VStack>
   );
 }
