@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { FolderForm } from "@/features/library/forms";
 import { NewPageForm } from "@/features/library/NewPageForm";
 import { PageActionsMenu } from "@/features/library/PageActionsMenu";
 import { PagePreview } from "@/features/library/PagePreview";
 import { t } from "@/i18n/en";
-import { PillButton } from "@/ui/Button";
+import { Button } from "@/ui/kit";
 import { Dialog } from "@/ui/Dialog";
 import { Chip } from "@/ui/Chip";
 import { Icon } from "@/ui/icons";
@@ -39,16 +39,16 @@ const count = (n: number, one: string, many: string) => (n === 1 ? t(one as "das
 
 function RecentCard({ page, today, folders }: { page: RecentPage; today: Date | null; folders: FolderSummary[] }) {
   return (
-    <div className="relative flex min-w-0 flex-col rounded-3xl bg-card p-3.5 text-ink">
+    <div className="relative flex min-w-0 flex-col rounded-card bg-card p-3 text-ink shadow-[inset_0_0_0_1px_var(--color-hairline)] transition-[box-shadow] duration-150 hover:shadow-[inset_0_0_0_1px_var(--color-hairline),var(--shadow-card)]">
       <Link href={`/app/p/${page.id}`} className="flex min-w-0 flex-col gap-3 text-ink no-underline">
-        <div className="relative h-[104px] overflow-hidden rounded-2xl" style={{ background: page.tint }}>
+        <div className="relative h-[112px] overflow-hidden rounded-[8px]" style={{ background: page.tint }}>
           <PagePreview
             src={page.previewUrl}
             fallback={null}
           />
         </div>
         <div className="flex min-w-0 flex-col gap-1 px-1 pr-12 pb-1">
-          <span className="truncate text-[17px] font-semibold">{page.title || t("untitledPage")}</span>
+          <span className="truncate text-base font-medium">{page.title || t("untitledPage")}</span>
           <span className="truncate text-[13px] text-muted">{page.folderName}</span>
           {today && <span className="truncate text-[13px] text-muted">{formatEdited(page.editedAt, today)}</span>}
         </div>
@@ -56,7 +56,7 @@ function RecentCard({ page, today, folders }: { page: RecentPage; today: Date | 
       <PageActionsMenu
         page={{ id: page.id, title: page.title, folderId: page.folderId }}
         folders={folders.map((f) => ({ id: f.id, name: f.name }))}
-        className="absolute right-3.5 bottom-3.5"
+        className="absolute right-3 bottom-3"
       />
     </div>
   );
@@ -66,16 +66,12 @@ function FolderCard({ s }: { s: FolderSummary }) {
   return (
     <Link
       href={`/app/s/${s.id}`}
-      className="flex min-h-[168px] min-w-0 flex-col justify-between gap-5 rounded-[28px] p-5 text-ink no-underline"
-      style={{ background: s.tint }}
+      className="group relative flex min-h-[148px] min-w-0 flex-col justify-end gap-1 rounded-card bg-card px-5 pt-9 pb-5 text-ink no-underline shadow-[inset_0_0_0_1px_var(--color-hairline)] transition-[box-shadow,transform] duration-150 hover:-translate-y-0.5 hover:shadow-[inset_0_0_0_1px_var(--color-hairline),var(--shadow-card)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
     >
-      <div className="flex items-center justify-between gap-2">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-card">
-          <Icon name="folder" size={20} />
-        </span>
-        <span className="shrink-0 rounded-full bg-white/70 px-3 py-1.5 text-[13px] font-medium">{count(s.pages, "dashPageOne", "dashPageMany")}</span>
-      </div>
-      <span className="truncate text-[26px] font-medium tracking-[-0.4px]">{s.name}</span>
+      {/* The folder's tab, in the folder's colour: the one place the colour sits. */}
+      <span aria-hidden="true" className="absolute top-0 left-5 h-3 w-16 rounded-b-[6px]" style={{ background: s.tint }} />
+      <span className="truncate text-[22px] font-medium tracking-[-0.02em]">{s.name}</span>
+      <span className="text-[13px] text-muted tabular-nums">{count(s.pages, "dashPageOne", "dashPageMany")}</span>
     </Link>
   );
 }
@@ -85,10 +81,13 @@ export function Dashboard({
   folders,
   recent,
   today: todayOverride,
+  panels,
 }: {
   name: string;
   folders: FolderSummary[];
   recent: RecentPage[];
+  /** Today's classes, cards due and similar panels for the side column (server-fetched by the page). */
+  panels?: ReactNode;
   /** Test/fixture override; normally the user's local date, read on the client. */
   today?: Date;
 }) {
@@ -112,13 +111,13 @@ export function Dashboard({
       <main className="flex min-w-0 flex-[999_1_560px] flex-col gap-7 px-2 py-3">
         <header className="flex flex-wrap items-end justify-between gap-5">
           <div className="flex min-w-0 flex-col gap-2">
-            <h1 className="text-[40px] leading-[1.05] font-medium tracking-[-1.5px] break-words md:text-[56px]">
-              {t("dashGreeting").replace("{name}", name)}
-            </h1>
-            <p className="text-[17px] text-muted">{t("dashSubtitle")}</p>
+            <h1 className="text-[36px] leading-[1.05] font-medium tracking-[-0.03em] break-words md:text-[48px]">{t("dashTitle")}</h1>
+            <p className="min-h-6 text-[16px] text-muted">
+              {today ? t("dashSubtitle").replace("{date}", formatLongDate(today)).replace("{name}", name) : null}
+            </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 max-md:w-full">
-            <label className="flex h-[52px] min-w-[260px] max-w-full items-center gap-2.5 rounded-full bg-card px-5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink max-md:min-w-0 max-md:flex-1">
+            <label className="flex h-11 min-w-[280px] max-w-full items-center gap-2.5 rounded-control bg-card px-4 shadow-[inset_0_0_0_1px_var(--color-hairline)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink max-md:min-w-0 max-md:flex-1">
               <Icon name="search" size={18} className="shrink-0 text-muted" />
               <span className="sr-only">{t("dashSearch")}</span>
               <input
@@ -150,11 +149,11 @@ export function Dashboard({
             <h2 id="continue-h" className="text-[15px] font-medium text-muted">
               {t("dashContinue")}
             </h2>
-            <NewPageForm variant="pill" className="h-11" />
+            <NewPageForm variant="pill" className="h-10" />
           </div>
           {!empty &&
             (shownRecent.length > 0 ? (
-              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(220px,100%),1fr))] gap-4">
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(min(220px,100%),1fr))] gap-3">
                 {shownRecent.map((p) => (
                   <RecentCard key={p.id} page={p} today={today} folders={folders} />
                 ))}
@@ -170,26 +169,26 @@ export function Dashboard({
               {t("dashYourFolders")}
             </h2>
             {!empty && (
-              <PillButton icon="plus" className="h-11" onClick={() => setCreating(true)}>
+              <Button icon="plus" variant="secondary" size="sm" className="h-10" onClick={() => setCreating(true)}>
                 {t("newFolder")}
-              </PillButton>
+              </Button>
             )}
           </div>
           {empty ? (
-            <div className="flex flex-col items-start gap-4 rounded-[28px] bg-card p-6">
-              <span className="flex size-11 items-center justify-center rounded-full bg-lavender">
+            <div className="flex flex-col items-start gap-4 rounded-card bg-card p-6 shadow-[inset_0_0_0_1px_var(--color-hairline)]">
+              <span className="flex size-11 items-center justify-center rounded-control bg-panel">
                 <Icon name="folder" size={20} />
               </span>
               <div className="flex flex-col gap-1.5">
                 <h3 className="text-xl font-medium">{t("dashEmptyTitle")}</h3>
                 <p className="text-[15px] text-muted">{t("dashEmptyBody")}</p>
               </div>
-              <PillButton icon="plus" onClick={() => setCreating(true)}>
+              <Button icon="plus" onClick={() => setCreating(true)}>
                 {t("newFolder")}
-              </PillButton>
+              </Button>
             </div>
           ) : shownFolders.length > 0 ? (
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(240px,100%),1fr))] gap-4">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(220px,100%),1fr))] gap-3">
               {shownFolders.map((s) => (
                 <FolderCard key={s.id} s={s} />
               ))}
@@ -200,23 +199,9 @@ export function Dashboard({
         </section>
       </main>
 
-      <aside aria-label={t("dashToday")} className="flex min-w-0 max-w-full flex-[1_1_300px] flex-col gap-4 rounded-[28px] bg-panel p-5 md:max-w-[360px]">
-        <p className="min-h-6 text-center text-[15px] font-medium">{today ? formatLongDate(today) : ""}</p>
+      <aside aria-label={t("dashToday")} className="flex min-w-0 max-w-full flex-[1_1_300px] flex-col gap-3 md:max-w-[360px]">
+        {panels}
         {today && <MonthCalendar today={today} />}
-        <section aria-labelledby="today-h" className="flex flex-col gap-2.5 rounded-3xl bg-card p-[18px]">
-          <h2 id="today-h" className="text-base font-medium">
-            {t("dashTodaysClasses")}
-          </h2>
-          <p className="text-sm leading-normal text-muted">{t("dashTodaysClassesBody")}</p>
-          <span className="self-start rounded-full bg-peach px-3 py-1.5 text-xs font-medium">{t("dashComingSoon")}</span>
-        </section>
-        <section aria-labelledby="cards-h" className="flex flex-col gap-2.5 rounded-3xl bg-mint p-[18px]">
-          <h2 id="cards-h" className="text-base font-medium">
-            {t("dashFlashcardsDue")}
-          </h2>
-          <p className="text-sm leading-normal text-[#2F4A3D]">{t("dashFlashcardsDueBody")}</p>
-          <span className="self-start rounded-full bg-card px-3 py-1.5 text-xs font-medium">{t("dashComingSoon")}</span>
-        </section>
       </aside>
 
       {creating && (

@@ -21,7 +21,7 @@ test("laptop width shows the left rail", async ({ page }) => {
   expect(box!.width).toBeLessThan(120);
   expect(box!.height).toBeGreaterThan(600);
   await expect(page.getByRole("link", { name: "Home", exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("button", { name: "Timetable (coming soon)" })).toBeDisabled();
+  await expect(page.getByRole("link", { name: "Timetable" })).toHaveAttribute("href", "/app/timetable");
 });
 
 test("laptop rail has a New page button of at least 44 px", async ({ page }) => {

@@ -12,7 +12,7 @@ describe("MonthCalendar", () => {
     expect(container.querySelectorAll("[data-day]").length).toBe(30);
     const todayCell = screen.getByText("23");
     expect(todayCell.getAttribute("aria-current")).toBe("date");
-    expect(todayCell.className).toMatch(/bg-today/);
+    expect(todayCell.className).toMatch(/bg-ink/);
     expect(screen.getByText("22").getAttribute("aria-current")).toBeNull();
     expect(screen.getAllByText(/^(Mo|Tu|We|Th|Fr|Sa|Su)$/).map((e) => e.textContent)).toEqual([
       "Mo", "Tu", "We", "Th", "Fr", "Sa", "Su",

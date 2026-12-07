@@ -21,9 +21,9 @@ describe("IconButton", () => {
 });
 
 describe("PillButton", () => {
-  it("renders children as a pill", () => {
+  it("renders children with the control radius", () => {
     render(<PillButton icon="plus">New folder</PillButton>);
-    expect(screen.getByRole("button", { name: "New folder" }).className).toMatch(/rounded-full/);
+    expect(screen.getByRole("button", { name: "New folder" }).className).toMatch(/rounded-control/);
   });
 });
 
@@ -45,11 +45,14 @@ describe("AppRail", () => {
     expect(first.getAttribute("aria-label")).toBe("New page");
     expect((first as HTMLButtonElement).type).toBe("submit");
   });
-  it("renders coming-soon items as disabled buttons", () => {
-    render(<AppRail active="home" />);
-    for (const n of ["Timetable (coming soon)", "Flashcards (coming soon)", "Quiz rooms (coming soon)"]) {
-      expect((screen.getByRole("button", { name: n }) as HTMLButtonElement).disabled).toBe(true);
-    }
+  it("links to the timetable, flashcards and quiz rooms, marking the active one", () => {
+    render(<AppRail active="flashcards" />);
+    expect(screen.getByRole("link", { name: "Timetable" }).getAttribute("href")).toBe("/app/timetable");
+    const cards = screen.getByRole("link", { name: "Flashcards" });
+    expect(cards.getAttribute("href")).toBe("/app/flashcards");
+    expect(cards.getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: "Quiz rooms" }).getAttribute("href")).toBe("/app/quiz");
+    expect(screen.getByRole("link", { name: "Home", exact: true } as never).getAttribute("aria-current")).toBeNull();
   });
   it("offers sign out when an account is given", () => {
     render(<AppRail active="home" account={{ email: "a@b.co", signOut: async () => {} }} />);

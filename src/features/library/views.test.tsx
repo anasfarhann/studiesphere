@@ -120,8 +120,8 @@ describe("FolderView", () => {
 
   it("renders a legacy colour as its pastel", () => {
     render(<FolderView folder={{ ...folder, color: "#2563eb" }} pages={[]} audioPageIds={new Set()} folders={folders} />);
-    const banner = screen.getByRole("heading", { level: 1 }).closest("section") as HTMLElement;
-    expect(banner.style.background.toLowerCase()).toMatch(/#cfe3f7|rgb\(207, 227, 247\)/);
+    const tab = screen.getByRole("heading", { level: 1 }).closest("section")!.querySelector("[aria-hidden=true]") as HTMLElement;
+    expect(tab.style.background.toLowerCase()).toMatch(/#cfe3f7|rgb\(207, 227, 247\)/);
   });
 });
 

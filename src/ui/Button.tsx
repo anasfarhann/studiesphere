@@ -11,8 +11,8 @@ export function PillButton({ variant = "dark", icon, className, children, type =
       type={type}
       {...rest}
       className={cx(
-        "inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50",
-        variant === "dark" ? "bg-ink text-white" : "bg-card text-ink",
+        "inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-control px-4 text-sm font-medium transition-[background-color,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-50",
+        variant === "dark" ? "bg-ink text-white hover:bg-night" : "bg-card text-ink shadow-[inset_0_0_0_1px_var(--color-hairline)] hover:bg-paper",
         className,
       )}
     >

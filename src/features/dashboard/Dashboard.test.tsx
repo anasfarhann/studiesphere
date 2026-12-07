@@ -64,12 +64,12 @@ describe("Dashboard", () => {
     expect(screen.getByRole("button", { name: "New folder" })).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/notebook|subject/i);
   });
-  it("greets by name and shows the date and panel cards", () => {
-    render(<Dashboard name="Anas" folders={folders} recent={recent} today={today} />);
-    expect(screen.getByRole("heading", { level: 1, name: "Hi, Anas!" })).toBeTruthy();
+  it("titles the page Today with the date, and renders the side panels it is given", () => {
+    render(<Dashboard name="Anas" folders={folders} recent={recent} today={today} panels={<section aria-label="Panel slot">x</section>} />);
+    expect(screen.getByRole("heading", { level: 1, name: "Today" })).toBeTruthy();
     expect(screen.getByText("Monday, 23 November")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Today's classes" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Flashcards due" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Panel slot" })).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/Coming soon|Hi, Anas!/);
     expect(screen.getByText("edited today", { exact: false })).toBeTruthy();
   });
 
@@ -123,7 +123,7 @@ describe("Dashboard", () => {
     expect(screen.queryByRole("link", { name: /Biology/ })).toBeNull();
     expect(screen.queryByRole("link", { name: /Cell walls/ })).toBeNull();
     expect(screen.getByRole("link", { name: /Moles/ })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /1 page.*Chemistry/ })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Chemistry.*1 page|1 page.*Chemistry/ })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "All folders" }));
     expect(screen.getByRole("link", { name: /Cell walls/ })).toBeTruthy();
   });
