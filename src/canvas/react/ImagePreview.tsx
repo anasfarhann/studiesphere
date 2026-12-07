@@ -1,10 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Text } from "@astryxdesign/core/Text";
+import { VStack } from "@astryxdesign/core/VStack";
 import { t } from "@/i18n/en";
 import { Dialog } from "@/ui/Dialog";
+import { Button } from "@/ui/kit";
 import type { ImageEl } from "../model/types";
 import { validCrop } from "../tools/image-crop";
+import styles from "./ImagePreview.module.css";
 
 /** Room kept for the dialog's padding, heading and the viewport margin (CSS). */
 const CHROME = "9rem";
@@ -51,49 +56,48 @@ export function ImagePreview({ image, resolveUrl, onClose }: ImagePreviewProps) 
   const broken = state?.url === null || failed === state?.url;
   return (
     <Dialog title={t("imagePreviewTitle")} onClose={onClose} wide>
-      <div className="flex shrink-0 justify-center">
-        <div
-          data-testid="image-preview-frame"
-          className="relative shrink-0 overflow-hidden rounded-2xl bg-white"
-          // A faint checkerboard shows through transparent parts (a removed background).
-          style={{
-            aspectRatio: `${aspect}`,
-            width: `min(100%, calc((100dvh - ${CHROME}${cropped ? ` - ${TOGGLE_ROW}` : ""}) * ${aspect}))`,
-            backgroundImage: "repeating-conic-gradient(rgba(27,26,31,0.06) 0 25%, transparent 0 50%)",
-            backgroundSize: "20px 20px",
-          }}
-        >
-          {state?.url && !broken ? (
-            // eslint-disable-next-line @next/next/no-img-element -- a signed, short-lived storage URL; not for next/image
-            <img
-              src={state.url}
-              alt={t("imagePreviewTitle")}
-              draggable={false}
-              onError={() => setFailed(state.url)}
-              className="absolute max-w-none select-none"
-              style={{
-                left: `${(-crop.x / crop.w) * 100}%`,
-                top: `${(-crop.y / crop.h) * 100}%`,
-                width: `${100 / crop.w}%`,
-                height: `${100 / crop.h}%`,
-              }}
-            />
-          ) : null}
-          {broken ? <p className="absolute inset-0 flex items-center justify-center p-4 text-center text-sm text-ink">{t("imagePreviewUnavailable")}</p> : null}
-        </div>
-      </div>
-      {cropped ? (
-        <div className="mt-3 flex justify-center">
-          <button
-            type="button"
-            aria-pressed={whole}
-            onClick={() => setWhole((w) => !w)}
-            className="inline-flex h-11 min-w-11 cursor-pointer touch-manipulation items-center justify-center rounded-full px-5 text-sm font-medium text-ink underline underline-offset-2"
+      <VStack gap={3}>
+        <HStack justify="center">
+          {/* The frame's size and the photo's place in it come from code (the crop), so it is a positioned box. */}
+          <div
+            data-testid="image-preview-frame"
+            className={styles.previewFrame}
+            style={{
+              aspectRatio: `${aspect}`,
+              width: `min(100%, calc((100dvh - ${CHROME}${cropped ? ` - ${TOGGLE_ROW}` : ""}) * ${aspect}))`,
+            }}
           >
-            {whole ? t("imagePreviewShowCropped") : t("imagePreviewShowWhole")}
-          </button>
-        </div>
-      ) : null}
+            {state?.url && !broken ? (
+              // eslint-disable-next-line @next/next/no-img-element -- a signed, short-lived storage URL; not for next/image
+              <img
+                src={state.url}
+                alt={t("imagePreviewTitle")}
+                draggable={false}
+                onError={() => setFailed(state.url)}
+                className={styles.previewImage}
+                style={{
+                  left: `${(-crop.x / crop.w) * 100}%`,
+                  top: `${(-crop.y / crop.h) * 100}%`,
+                  width: `${100 / crop.w}%`,
+                  height: `${100 / crop.h}%`,
+                }}
+              />
+            ) : null}
+            {broken ? (
+              <Text as="p" className={styles.previewUnavailable}>
+                {t("imagePreviewUnavailable")}
+              </Text>
+            ) : null}
+          </div>
+        </HStack>
+        {cropped ? (
+          <HStack justify="center">
+            <Button variant="ghost" aria-pressed={whole} onClick={() => setWhole((w) => !w)}>
+              {whole ? t("imagePreviewShowCropped") : t("imagePreviewShowWhole")}
+            </Button>
+          </HStack>
+        ) : null}
+      </VStack>
     </Dialog>
   );
 }

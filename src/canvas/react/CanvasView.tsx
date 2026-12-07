@@ -1,10 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Text } from "@astryxdesign/core/Text";
+import { VStack } from "@astryxdesign/core/VStack";
 import { Editor } from "../editor";
 import type { ToolId } from "../tools/tool";
 import type { CanvasElement } from "../model/types";
 import { t } from "@/i18n/en";
+import { Button, Card } from "@/ui/kit";
 import type { AttachmentService } from "../attachments/upload";
 import type { RecordingOutbox } from "../attachments/recording-outbox";
 import type { ElementStore } from "../persistence/store";
@@ -28,6 +32,8 @@ import { CropOverlay } from "./CropOverlay";
 import { SelectionMenu } from "./SelectionMenu";
 import { Toolbar } from "./Toolbar";
 import { hasOptions, ToolOptions } from "./ToolOptions";
+import styles from "./CanvasView.module.css";
+import noticeStyles from "./Notices.module.css";
 
 declare global {
   interface Window {
@@ -275,13 +281,14 @@ export function CanvasView({ elements, attachments, onEditor, snapshots, topLeft
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div ref={boxRef} className="relative min-h-0 flex-1 overflow-hidden">
+    <VStack className={styles.canvasView}>
+      {/* The positioning context and clip for the canvas and the overlays above it: no Astryx component is a bare positioned box. */}
+      <div ref={boxRef} className={styles.canvasBox}>
         <canvas
           ref={canvasRef}
           data-testid="canvas"
           aria-label={t("canvasLabel")}
-          className="absolute inset-0 block"
+          className={styles.canvasSurface}
           style={{
             touchAction: "none",
             userSelect: "none",
@@ -303,27 +310,17 @@ export function CanvasView({ elements, attachments, onEditor, snapshots, topLeft
           onHistory={snapshots ? () => setHistoryOpen((o) => !o) : undefined}
           recordDisabled={audioState.kind === "recording" || audioState.kind === "uploading" || audioState.kind === "oversize"}
         />
-        <div
-          data-testid="notice-stack"
-          className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col items-center gap-2 px-3 pt-3"
-          style={{ paddingBottom: "calc(1rem + env(safe-area-inset-bottom))" }}
-        >
+        <VStack data-testid="notice-stack" align="center" gap={2} className={noticeStyles.noticeStack}>
           {notices}
           {pickState !== "off" ? (
-            <div
-              data-testid="eyedropper-hint"
-              role="status"
-              className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-ink py-1 pl-4 pr-1 text-sm font-medium text-card shadow-[0_8px_28px_rgba(27,26,31,0.18)]"
-            >
-              <span>{pickState === "armed" ? t("eyedropperHint") : t("eyedropperUnreadable")}</span>
-              <button
-                type="button"
-                onClick={() => editor?.cancelEyedropper()}
-                className="inline-flex h-11 min-w-11 touch-manipulation cursor-pointer items-center justify-center rounded-full px-3 text-sm font-medium text-card underline underline-offset-2"
-              >
-                {pickState === "armed" ? t("eyedropperCancel") : t("dismiss")}
-              </button>
-            </div>
+            <Card data-testid="eyedropper-hint" role="status" elevation="med" padding={1} className={noticeStyles.notice}>
+              <HStack align="center" gap={2} paddingInlineStart={3}>
+                <Text type="label">{pickState === "armed" ? t("eyedropperHint") : t("eyedropperUnreadable")}</Text>
+                <Button variant="ghost" onClick={() => editor?.cancelEyedropper()}>
+                  {pickState === "armed" ? t("eyedropperCancel") : t("dismiss")}
+                </Button>
+              </HStack>
+            </Card>
           ) : null}
           <BackgroundStatus status={bgState} onCancel={() => bgRef.current?.cancel()} onDismiss={() => bgRef.current?.dismiss()} />
           <PhotoStatus
@@ -345,7 +342,7 @@ export function CanvasView({ elements, attachments, onEditor, snapshots, topLeft
             onSaveToDevice={() => audioRef.current?.saveToDevice()}
             onDiscardOversize={() => void audioRef.current?.discardOversize()}
           />
-        </div>
+        </VStack>
         {editor && files ? (
           <AudioCards
             editor={editor}
@@ -385,6 +382,6 @@ export function CanvasView({ elements, attachments, onEditor, snapshots, topLeft
           <HistoryPanel store={snapshots.store} pageId={snapshots.pageId} editor={editor} onClose={() => setHistoryOpen(false)} top={barBottom + 8} />
         ) : null}
       </div>
-    </div>
+    </VStack>
   );
 }

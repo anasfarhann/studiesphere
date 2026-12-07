@@ -64,6 +64,8 @@ export const MIGRATED: string[] = [
   "src/canvas/react/TextStyleControls.tsx",
   "src/app/(app)/app/p/[pageId]/CanvasTitlePill.tsx",
   "src/app/(app)/app/p/[pageId]/SharePageButton.tsx",
+  "src/app/**/*.tsx",
+  "src/canvas/react/**/*.tsx",
 ];
 
 // The Orbit S logo keeps its purple gradient.
@@ -154,8 +156,9 @@ export function matchGlob(glob: string, files = listSrc()): string[] {
   return files.filter((f) => re.test(f));
 }
 
+/** Source files under src/. Test files are left out: they hold colours and fixtures as data, not styling. */
 function listSrc(): string[] {
-  return (readdirSync("src", { recursive: true }) as string[]).map((f) => `src/${f}`.replaceAll("\\", "/"));
+  return (readdirSync("src", { recursive: true }) as string[]).map((f) => `src/${f}`.replaceAll("\\", "/")).filter((f) => !/\.test\.tsx?$/.test(f));
 }
 
 export function migratedFiles(): string[] {

@@ -1,0 +1,19 @@
+.canvasView {
+  flex: 1;
+  min-block-size: 0;
+}
+
+/* The drawing box: the positioning context and clip for the canvas and every overlay laid over it. */
+.canvasBox {
+  position: relative;
+  flex: 1;
+  min-block-size: 0;
+  overflow: hidden;
+}
+
+/* The drawing surface fills the box. Pointer handling (touch-action, selection, cursor) is set in code. */
+.canvasSurface {
+  position: absolute;
+  inset: 0;
+  display: block;
+}

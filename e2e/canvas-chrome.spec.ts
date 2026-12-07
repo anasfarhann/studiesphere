@@ -67,3 +67,79 @@ test("the eraser options switch the mode and the tool buttons select by tap", as
   await modes.getByRole("radio", { name: "Whole stroke" }).click();
   await expect(modes.getByRole("radio", { name: "Whole stroke" })).toHaveAttribute("aria-checked", "true");
 });
+
+test.describe("on a touch screen at 390px", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test("tapping the size slider's 44px field away from its 20px thumb moves the value (the field is a real touch target)", async ({ page }) => {
+    await page.goto("/dev/canvas");
+    await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);
+    const pen = page.getByRole("button", { name: "Pen", exact: true });
+    await pen.tap();
+    await expect(pen).toHaveAttribute("aria-expanded", "true");
+    const slider = page.getByRole("slider", { name: "Pen size" });
+    await expect(slider).toHaveAttribute("aria-valuenow", "3");
+    // Astryx takes a finger's tap on the slider's control; it is grown to the 44px field so the whole row is a target.
+    const control = page.locator("#tool-options .astryx-slider-control");
+    const c = (await control.boundingBox())!;
+    const thumb = (await slider.boundingBox())!;
+    expect(c.height).toBeGreaterThanOrEqual(44);
+    // Well clear of the 20px thumb (near the left end at size 3 of 1..40), near the bottom edge of the 44px row.
+    const x = c.x + c.width * 0.7;
+    const y = c.y + c.height * 0.95;
+    expect(x - (thumb.x + thumb.width)).toBeGreaterThan(44);
+    expect(y - (thumb.y + thumb.height)).toBeGreaterThan(8);
+    await page.touchscreen.tap(x, y);
+    await expect.poll(async () => Number(await slider.getAttribute("aria-valuenow"))).toBeGreaterThan(25);
+  });
+
+  test("the selection menu's Copy, Colour, Delete, Paste, Crop and Preview all fire on tap", async ({ page }) => {
+    await page.goto("/dev/canvas");
+    await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);
+    const ed = () => page.evaluate(() => {
+      const e = (window as unknown as { __editor: { scene: { all(): { id: string; type: string; color?: string; crop?: unknown }[] } } }).__editor;
+      return e.scene.all().map((x) => ({ id: x.id, type: x.type, color: x.color, crop: x.crop }));
+    });
+    // A stroke, then select it.
+    const canvas = (await page.getByTestId("canvas").boundingBox())!;
+    const y = canvas.y + canvas.height - 160;
+    await page.mouse.move(canvas.x + 40, y);
+    await page.mouse.down();
+    await page.mouse.move(canvas.x + 300, y, { steps: 10 });
+    await page.mouse.up();
+    const select = (ids: string[]) => page.evaluate((i) => (window as unknown as { __editor: { selection: { set(ids: string[]): void } } }).__editor.selection.set(i), ids);
+    await select([(await ed())[0].id]);
+    const menu = page.getByRole("toolbar", { name: "Selection actions" });
+    await expect(menu.getByRole("button")).toHaveText(["Delete", "Colour", "Copy"]);
+    for (const b of await menu.getByRole("button").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await menu.getByRole("button", { name: "Copy" }).tap();
+    await expect(menu.getByRole("button", { name: "Copied" })).toBeVisible();
+    await menu.getByRole("button", { name: "Colour", exact: true }).tap();
+    await menu.getByRole("button", { name: "Colour #DC2626" }).tap();
+    await expect.poll(async () => (await ed())[0].color).toBe("#DC2626");
+    await menu.getByRole("button", { name: "Delete" }).tap();
+    await expect.poll(async () => (await ed()).length).toBe(0);
+    // Paste: a tap on empty space with the lasso offers it.
+    await page.getByRole("button", { name: "Select (lasso)" }).tap();
+    await page.touchscreen.tap(canvas.x + 200, canvas.y + 400);
+    await menu.getByRole("button", { name: "Paste" }).tap();
+    await expect.poll(async () => (await ed()).length).toBe(1);
+
+    // A photo: Crop opens the crop overlay (Cancel closes it); Preview opens the lightbox.
+    const dataUrl = await page.evaluate(() => {
+      const c = document.createElement("canvas");
+      c.width = 200;
+      c.height = 150;
+      c.getContext("2d")!.fillRect(0, 0, 200, 150);
+      return c.toDataURL("image/png");
+    });
+    await page.getByTestId("photo-input").setInputFiles({ name: "demo.png", mimeType: "image/png", buffer: Buffer.from(dataUrl.split(",")[1], "base64") });
+    await expect(menu.getByRole("button", { name: "Crop" })).toBeVisible();
+    await menu.getByRole("button", { name: "Crop" }).tap();
+    await expect(page.getByTestId("crop-overlay")).toBeVisible();
+    await page.getByRole("toolbar", { name: "Crop controls" }).getByRole("button", { name: "Cancel" }).tap();
+    await expect(page.getByTestId("crop-overlay")).toHaveCount(0);
+    await menu.getByRole("button", { name: "Preview" }).tap();
+    await expect(page.getByRole("dialog")).toBeVisible();
+  });
+});

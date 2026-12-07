@@ -1,8 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
+import { VStack } from "@astryxdesign/core/VStack";
 import { t } from "@/i18n/en";
-import { PillButton } from "@/ui/Button";
+import { Button, Card } from "@/ui/kit";
+import styles from "./error.module.css";
 
 /**
  * Safety net for anything under /app that throws while rendering (server or client). Shows a calm,
@@ -13,14 +17,18 @@ export default function AppError({ error, retry }: { error: unknown; retry: () =
     console.error(error);
   }, [error]);
   return (
-    <main className="flex flex-1 items-center justify-center p-5">
-      <div role="alert" className="flex w-full max-w-md flex-col items-start gap-3 rounded-[28px] bg-card p-6 text-ink">
-        <h1 className="text-xl font-semibold">{t("appErrorTitle")}</h1>
-        <p className="text-[15px] text-muted">{t("appErrorBody")}</p>
-        <PillButton type="button" onClick={() => retry()} className="mt-1">
-          {t("tryAgain")}
-        </PillButton>
-      </div>
-    </main>
+    <VStack as="main" align="center" justify="center" padding={5} className={styles.errorMain}>
+      <Card role="alert" padding={6} className={styles.errorCard}>
+        <VStack align="start" gap={3}>
+          <Heading level={1}>{t("appErrorTitle")}</Heading>
+          <Text as="p" color="secondary">
+            {t("appErrorBody")}
+          </Text>
+          <Button type="button" variant="primary" size="lg" onClick={() => retry()}>
+            {t("tryAgain")}
+          </Button>
+        </VStack>
+      </Card>
+    </VStack>
   );
 }

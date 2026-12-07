@@ -1,0 +1,11 @@
+.rootHtml {
+  block-size: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.rootBody {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100%;
+}

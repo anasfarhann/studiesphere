@@ -7,6 +7,7 @@ import { TEXT_LINE_HEIGHT } from "../model/bounds";
 import { autoTextWidth } from "../model/text-layout";
 import { cssFont, fontFamily, whenFontReady } from "../model/text-style";
 import type { TextSession } from "../tools/text";
+import styles from "./TextEditorOverlay.module.css";
 
 /**
  * Screen width of the box being edited: a fixed box keeps its w; an auto box fits `text` as the canvas will draw it,
@@ -120,7 +121,7 @@ export function TextEditorOverlay({ editor }: { editor: Editor }) {
         }
       }}
       onPointerDown={(e) => e.stopPropagation()}
-      className="absolute z-10 m-0 resize-none overflow-hidden border-0 bg-transparent p-0 outline-none"
+      className={active ? `${styles.textEditor} ${styles.textEditorActive}` : styles.textEditor}
       style={{
         left: box?.left ?? 0,
         top: box?.top ?? 0,
@@ -134,10 +135,9 @@ export function TextEditorOverlay({ editor }: { editor: Editor }) {
         fontWeight: box?.session.bold ? "bold" : "normal",
         fontStyle: box?.session.italic ? "italic" : "normal",
         textDecoration: box?.session.underline ? "underline" : "none",
-        color: box?.session.color ?? "#000",
+        color: box?.session.color ?? "CanvasText",
         whiteSpace: "pre-wrap",
         overflowWrap: "break-word",
-        outline: active ? "1px dashed #2563eb" : "none",
       }}
     />
   );

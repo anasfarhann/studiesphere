@@ -1,7 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { Text } from "@astryxdesign/core/Text";
+import { VStack } from "@astryxdesign/core/VStack";
 import { t } from "@/i18n/en";
+import { Button, Card } from "@/ui/kit";
 import type { Editor } from "../editor";
 import type { CanvasElement } from "../model/types";
 import { Autosave } from "../persistence/autosave";
@@ -24,6 +27,7 @@ import { LivePageTargetProvider } from "./live-page-target";
 import { CanvasView, type AttachmentConfig } from "./CanvasView";
 import { OversizeRecordings } from "./OversizeRecordings";
 import { SaveStatus } from "./SaveStatus";
+import styles from "./Notices.module.css";
 
 const SNAPSHOT_CHECK_MS = 60_000;
 
@@ -177,43 +181,42 @@ export function PersistentCanvas({ pageId, store, queue, attachments: attachment
 
   // While loading or after a failure there is no canvas bar yet: keep the way back reachable.
   const headerOnly = header ? (
-    <div className="pointer-events-none absolute inset-x-0 top-0 z-20 p-3">
-      <div className="pointer-events-auto w-fit max-w-full">{header}</div>
+    <div className={styles.pageHeaderOnly}>
+      <div className={styles.pageHeaderOnlyInner}>{header}</div>
     </div>
   ) : null;
   if (load.status === "loading") {
     return (
-      <div className="relative flex min-h-0 flex-1 flex-col">
+      <div className={styles.pageRoot}>
         {headerOnly}
-        <p role="status" className="m-auto text-sm text-muted">
+        <Text as="p" role="status" color="secondary" className={styles.pageCentered}>
           {t("pageLoading")}
-        </p>
+        </Text>
       </div>
     );
   }
   if (load.status === "error") {
     return (
-      <div className="relative flex min-h-0 flex-1 flex-col">
+      <div className={styles.pageRoot}>
         {headerOnly}
-        <div role="alert" className="m-auto flex flex-col items-center gap-3 p-4 text-center text-sm">
-          <p>{t("pageLoadError")}</p>
-          <button
-            type="button"
-            className="min-h-11 cursor-pointer rounded-full bg-ink px-5 font-medium text-white"
+        <VStack role="alert" align="center" gap={3} className={styles.pageCentered}>
+          <Text as="p">{t("pageLoadError")}</Text>
+          <Button
+            variant="primary"
             onClick={() => {
               setLoad({ status: "loading" });
               setAttempt((n) => n + 1);
             }}
           >
             {t("tryAgain")}
-          </button>
-        </div>
+          </Button>
+        </VStack>
       </div>
     );
   }
   return (
     <LivePageTargetProvider value={liveTarget}>
-    <div className="relative flex min-h-0 flex-1 flex-col">
+    <div className={styles.pageRoot}>
       <CanvasView
         elements={load.elements}
         attachments={attachments}
@@ -224,9 +227,9 @@ export function PersistentCanvas({ pageId, store, queue, attachments: attachment
         notices={
           <>
             {recovered > 0 ? (
-              <p role="status" className="pointer-events-auto max-w-full rounded-3xl bg-card px-4 py-2 text-sm text-ink shadow-[0_8px_28px_rgba(27,26,31,0.12)]">
-                {t("recoveredRecordings").replace("{n}", String(recovered))}
-              </p>
+              <Card role="status" elevation="med" padding={3} className={styles.notice}>
+                <Text type="body">{t("recoveredRecordings").replace("{n}", String(recovered))}</Text>
+              </Card>
             ) : null}
             {extraNotices}
             {attachments?.outbox ? (

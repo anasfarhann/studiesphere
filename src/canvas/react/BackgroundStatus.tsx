@@ -1,7 +1,12 @@
 "use client";
 
+import { HStack } from "@astryxdesign/core/HStack";
+import { Spinner } from "@astryxdesign/core/Spinner";
+import { Text } from "@astryxdesign/core/Text";
 import { t } from "@/i18n/en";
+import { Button, Card } from "@/ui/kit";
 import type { BackgroundStatus as Status } from "../tools/remove-background";
+import styles from "./Notices.module.css";
 
 export interface BackgroundStatusProps {
   status: Status;
@@ -13,35 +18,29 @@ export interface BackgroundStatusProps {
 export function BackgroundStatus({ status, onCancel, onDismiss }: BackgroundStatusProps) {
   if (status.kind === "idle") return null;
   return (
-    <div
-      role="status"
-      aria-label={t("removeBackgroundStatusLabel")}
-      data-testid="background-status"
-      className="pointer-events-auto inline-flex max-w-full touch-manipulation items-center gap-2 rounded-3xl bg-card py-1 pl-4 pr-1 text-sm text-ink shadow-[0_8px_28px_rgba(27,26,31,0.12)]"
-    >
-      {status.kind === "working" ? (
-        <>
-          <span className="min-w-0 py-2 font-medium tabular-nums">{t("removeBackgroundProgress", { percent: status.percent })}</span>
-          <button
-            type="button"
-            onClick={onCancel}
-            className="inline-flex h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-full px-3 font-medium underline underline-offset-2"
-          >
-            {t("removeBackgroundCancel")}
-          </button>
-        </>
-      ) : (
-        <>
-          <span className="min-w-0 py-2">{status.message}</span>
-          <button
-            type="button"
-            onClick={onDismiss}
-            className="inline-flex h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-full px-3 font-medium underline underline-offset-2"
-          >
-            {t("dismiss")}
-          </button>
-        </>
-      )}
-    </div>
+    <Card role="status" aria-label={t("removeBackgroundStatusLabel")} data-testid="background-status" elevation="med" padding={1} className={styles.notice}>
+      <HStack align="center" gap={2} paddingInlineStart={3}>
+        {status.kind === "working" ? (
+          <>
+            <Spinner size="sm" aria-hidden="true" />
+            <Text type="label" hasTabularNumbers>
+              {t("removeBackgroundProgress", { percent: status.percent })}
+            </Text>
+            <Button variant="ghost" onClick={onCancel}>
+              {t("removeBackgroundCancel")}
+            </Button>
+          </>
+        ) : (
+          <>
+            <Text type="body" className={styles.noticeMessage}>
+              {status.message}
+            </Text>
+            <Button variant="ghost" onClick={onDismiss}>
+              {t("dismiss")}
+            </Button>
+          </>
+        )}
+      </HStack>
+    </Card>
   );
 }

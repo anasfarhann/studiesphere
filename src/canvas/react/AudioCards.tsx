@@ -1,10 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Text } from "@astryxdesign/core/Text";
 import { t } from "@/i18n/en";
+import { Card } from "@/ui/kit";
+import { IconButton } from "@/ui/Button";
 import type { Editor } from "../editor";
 import { overlapsAny } from "../tools/selection-scale";
 import { AUDIO_ICON_X, CARD_H } from "../model/bounds";
+import styles from "./CardOverlays.module.css";
 
 export interface AudioCardsProps {
   editor: Editor;
@@ -147,23 +151,19 @@ export function AudioCards({ editor, resolveUrl, forgetUrl }: AudioCardsProps) {
         const on = playing === s.id;
         return (
           <div key={s.id}>
-            <button
-              type="button"
+            <IconButton
               data-testid="audio-play"
-              aria-label={on ? t("audioPause") : t("audioPlay")}
-              aria-pressed={on}
+              icon={on ? "pause" : "play"}
+              label={on ? t("audioPause") : t("audioPlay")}
+              active={on}
               onClick={() => toggle(s)}
-              className={`absolute z-10 flex touch-manipulation items-center justify-center rounded-full bg-ink text-white ${s.under ? "pointer-events-none" : ""}`}
-              style={{ left: s.cx - s.size / 2, top: s.cy - s.size / 2, width: s.size, height: s.size, touchAction: "manipulation" }}
-            >
-              <svg width="40%" height="40%" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                {on ? <path d="M6 5h4v14H6zM14 5h4v14h-4z" /> : <path d="M7 4l14 8-14 8z" />}
-              </svg>
-            </button>
+              className={s.under ? `${styles.cardPlay} ${styles.cardUnder}` : styles.cardPlay}
+              style={{ left: s.cx - s.size / 2, top: s.cy - s.size / 2, width: s.size, height: s.size }}
+            />
             {failed === s.id ? (
-              <div role="status" className="absolute z-10 rounded-full bg-card px-3 py-1 text-xs text-ink shadow-[0_8px_28px_rgba(27,26,31,0.12)]" style={{ left: s.cx - s.size / 2, top: s.cy + s.size / 2 + 4 }}>
-                {t("audioPlayFailed")}
-              </div>
+              <Card role="status" elevation="med" padding={1.5} className={styles.cardNotice} style={{ left: s.cx - s.size / 2, top: s.cy + s.size / 2 + 4 }}>
+                <Text type="supporting">{t("audioPlayFailed")}</Text>
+              </Card>
             ) : null}
           </div>
         );

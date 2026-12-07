@@ -1,10 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { VStack } from "@astryxdesign/core/VStack";
 import { t } from "@/i18n/en";
+import { Card } from "@/ui/kit";
 import { downloadBlob, recordingFileName } from "../attachments/download";
 import { audioExt } from "../attachments/recorder";
 import type { OutboxEntry, RecordingOutbox } from "../attachments/recording-outbox";
+import styles from "./Notices.module.css";
 import { OversizeActions } from "./RecordingBar";
 
 export interface OversizeRecordingsProps {
@@ -23,12 +26,8 @@ export function OversizeRecordings({ entries, outbox, onRemoved, download = down
   const [saved, setSaved] = useState<ReadonlySet<string>>(new Set());
   if (entries.length === 0) return null;
   return (
-    <div
-      role="status"
-      aria-label={t("oversizeRecordingsLabel")}
-      data-testid="oversize-recordings"
-      className="pointer-events-auto flex max-w-full touch-manipulation flex-col gap-2 rounded-3xl bg-card px-4 py-3 text-sm text-ink shadow-[0_8px_28px_rgba(27,26,31,0.12)]"
-    >
+    <Card role="status" aria-label={t("oversizeRecordingsLabel")} data-testid="oversize-recordings" elevation="med" padding={3} className={styles.notice}>
+      <VStack gap={2}>
       {entries.map((e) => (
         <OversizeActions
           key={e.id}
@@ -46,6 +45,7 @@ export function OversizeRecordings({ entries, outbox, onRemoved, download = down
           }}
         />
       ))}
-    </div>
+      </VStack>
+    </Card>
   );
 }

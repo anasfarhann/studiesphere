@@ -1,0 +1,51 @@
+/* Crop mode chrome: everything is laid out by code from the crop rectangle; it lets pointer events through except on its controls. */
+.cropOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.cropFrame {
+  position: absolute;
+  overflow: hidden;
+}
+
+/* The crop rectangle's bright edge; the huge shadow dims everything outside it, clipped to the photo by the frame. */
+.cropCut {
+  position: absolute;
+  border: calc(var(--border-width) * 2) solid var(--color-on-dark);
+  box-shadow: 0 0 0 100vmax var(--color-overlay);
+}
+
+.cropRect {
+  position: absolute;
+  border: var(--border-width) dashed var(--color-text-primary);
+}
+
+/* A handle's hit area (its size and place come from code); the knob is centred in it. */
+.cropHandle {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.cropKnob {
+  border: calc(var(--border-width) * 2) solid var(--color-on-dark);
+  border-radius: var(--radius-inner);
+  background: var(--color-accent);
+  box-shadow: var(--shadow-low);
+}
+
+.cropControls {
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-end: calc(var(--spacing-4) + env(safe-area-inset-bottom));
+  translate: -50% 0;
+  max-inline-size: calc(100% - var(--spacing-4));
+  pointer-events: auto;
+  touch-action: manipulation;
+}

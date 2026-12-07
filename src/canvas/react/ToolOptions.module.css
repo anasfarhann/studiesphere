@@ -28,3 +28,13 @@
 .snap {
   min-block-size: var(--spacing-11);
 }
+
+/*
+ * Astryx's slider takes a touch press on its control, which is only 24px tall under a finger; the field around it is
+ * 44px. Growing the control to the field's height makes the whole 44px row a touch target (its track and thumb stay
+ * centred in it). The control is Astryx's documented theming target (astryx-slider-control).
+ */
+.size :global(.astryx-slider-control) {
+  min-block-size: var(--spacing-11);
+  align-items: center;
+}

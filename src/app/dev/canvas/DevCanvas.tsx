@@ -13,6 +13,8 @@ import { FileStatus } from "@/canvas/react/FileStatus";
 import { PhotoStatus } from "@/canvas/react/PhotoStatus";
 import { RecordingBar } from "@/canvas/react/RecordingBar";
 
+import { DEMO_THUMB_URL } from "./demo-thumb";
+
 declare global {
   interface Window {
     /** e2e hook: the last page preview the dev canvas made. */
@@ -38,8 +40,6 @@ function DemoNotices() {
 
 const DEV_PAGE = "dev-page";
 const DEMO_THUMB_PATH = "dev-owner/dev-page/demo.thumb.jpg";
-/** A pale-blue page preview, so the e2e can see an image render without a real PDF. */
-const DEMO_THUMB_URL = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="480" height="640"><rect width="480" height="640" fill="#dbeafe"/><rect x="40" y="40" width="400" height="24" fill="#2563eb"/></svg>')}`;
 const DEMO_FILE: CanvasElement = { id: "demo-file", z: 0, updatedAt: 1, type: "file", x: 120, y: 260, assetPath: "dev-owner/dev-page/demo.pdf", fileName: "demo.pdf", mime: "application/pdf", bytes: 2048, thumbPath: DEMO_THUMB_PATH };
 const KEY = "dev-canvas-elements";
 

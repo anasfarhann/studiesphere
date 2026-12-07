@@ -1,0 +1,56 @@
+/*
+ * The pills that float over the canvas (save status, upload and recording notices). The stack that holds them ignores
+ * pointer events itself, so a stroke can start between pills; each pill takes them back.
+ */
+.notice {
+  pointer-events: auto;
+  max-inline-size: 100%;
+  touch-action: manipulation;
+}
+
+.noticeStack {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 10;
+  pointer-events: none;
+  padding-inline: var(--spacing-3);
+  padding-block-start: var(--spacing-3);
+  padding-block-end: calc(var(--spacing-4) + env(safe-area-inset-bottom));
+}
+
+/* A text that may be long: it wraps inside the pill instead of pushing it past the screen. */
+.noticeMessage {
+  min-inline-size: 0;
+}
+
+/* The loading and failed states of a page that has no canvas yet: centred in the free space. */
+.pageCentered {
+  margin: auto;
+  text-align: center;
+  padding: var(--spacing-4);
+}
+
+/* The title pill and back link while the canvas is not up yet (the bar proper does not exist). */
+.pageHeaderOnly {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  z-index: 20;
+  padding: var(--spacing-3);
+  pointer-events: none;
+}
+
+.pageHeaderOnlyInner {
+  pointer-events: auto;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+}
+
+.pageRoot {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+}

@@ -89,6 +89,29 @@ describe("ToolOptions", () => {
     expect(JSON.parse(localStorage.getItem("ss.tools.v1") ?? "{}").pen.size).toBe(7);
   });
 
+  it("a pointer drag on the size slider changes the size live but writes the settings only on release", () => {
+    // The slider reads its track's box to turn a pointer position into a value: a 200px-wide track at the origin.
+    const box = vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ x: 0, y: 0, left: 0, top: 0, right: 200, bottom: 44, width: 200, height: 44, toJSON: () => ({}) });
+    try {
+      render(<ToolOptions editor={editor} tool="pen" />);
+      const slider = screen.getByRole("slider", { name: "Pen size" });
+      const stored = () => localStorage.getItem("ss.tools.v1");
+      expect(stored()).toBeNull();
+      const press = (type: "pointerDown" | "pointerMove" | "pointerUp", clientX: number) =>
+        fireEvent[type](slider, { clientX, clientY: 20, pointerId: 1, pointerType: "mouse", button: 0, buttons: type === "pointerUp" ? 0 : 1 });
+      press("pointerDown", 50);
+      press("pointerMove", 150);
+      // Mid-drag: the size follows the pointer (the stroke preview and the next stroke use it) ...
+      expect(editor.settings.pen.size).toBeGreaterThan(20);
+      // ... but nothing has been written to storage yet.
+      expect(stored()).toBeNull();
+      press("pointerUp", 150);
+      expect(JSON.parse(stored() ?? "{}").pen.size).toBe(editor.settings.pen.size);
+    } finally {
+      box.mockRestore();
+    }
+  });
+
   it("tapping the selected swatch opens the wheel; Add appends a deduped preset (max 12)", () => {
     render(<ToolOptions editor={editor} tool="pen" />);
     expect(screen.queryByRole("slider", { name: "Hue" })).toBeNull();

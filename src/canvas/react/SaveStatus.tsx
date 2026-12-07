@@ -1,7 +1,12 @@
 "use client";
 
+import { StatusDot } from "@astryxdesign/core/StatusDot";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Text } from "@astryxdesign/core/Text";
 import { t, type en } from "@/i18n/en";
+import { Card } from "@/ui/kit";
 import type { SaveState } from "../persistence/store";
+import styles from "./Notices.module.css";
 
 const LABEL: Record<SaveState, keyof typeof en> = {
   saved: "saveSaved",
@@ -10,26 +15,32 @@ const LABEL: Record<SaveState, keyof typeof en> = {
   error: "saveError",
 };
 
-const DOT: Record<SaveState, string> = {
-  saved: "bg-saved",
-  saving: "bg-today",
-  offline: "bg-amber-600",
-  error: "bg-red-600",
+const DOT: Record<SaveState, "success" | "accent" | "warning" | "error"> = {
+  saved: "success",
+  saving: "accent",
+  offline: "warning",
+  error: "error",
 };
 
 /** `parked`: some batches were refused by the server and set aside (kept on this device). */
 export function SaveStatus({ state, parked = false }: { state: SaveState; parked?: boolean }) {
+  const text = t(parked && state === "error" ? "saveParked" : LABEL[state]);
   return (
-    <p
+    <Card
       role="status"
       aria-live="polite"
       aria-label={t("saveStatusLabel")}
       data-testid="save-status"
       data-state={state}
-      className="pointer-events-auto m-0 flex h-11 items-center gap-2 rounded-full bg-card px-4 text-sm font-medium text-ink shadow-[0_8px_28px_rgba(27,26,31,0.08)]"
+      elevation="med"
+      padding={3}
+      className={styles.notice}
     >
-      <span aria-hidden="true" className={`size-2.5 shrink-0 rounded-full ${DOT[state]}`} />
-      {t(parked && state === "error" ? "saveParked" : LABEL[state])}
-    </p>
+      <HStack align="center" gap={2}>
+        {/* The text next to it says the same thing, so the dot is hidden from assistive tech. */}
+        <StatusDot aria-hidden="true" variant={DOT[state]} label={text} />
+        <Text type="label">{text}</Text>
+      </HStack>
+    </Card>
   );
 }

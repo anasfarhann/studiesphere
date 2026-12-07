@@ -223,7 +223,7 @@ test.describe("a file card at the selection's corner", () => {
     const open = page.getByRole("button", { name: "Open notes.pdf" });
     const ob = (await open.boundingBox())!;
     expect(px >= ob.x && px <= ob.x + ob.width && py >= ob.y && py <= ob.y + ob.height).toBe(true);
-    await expect(open).toHaveClass(/pointer-events-none/);
+    await expect(open).toHaveCSS("pointer-events", "none");
     await page.mouse.move(px, py);
     await page.mouse.down();
     await page.mouse.move(px - 60, py - 30, { steps: 8 });
@@ -236,6 +236,6 @@ test.describe("a file card at the selection's corner", () => {
     expect(b1.x1 - b1.x0).toBeGreaterThan((b0.x1 - b0.x0) * 1.1);
     // Off the handles, the card's button works again.
     await page.evaluate(() => (window as unknown as { __editor: Ed }).__editor.selection.set([]));
-    await expect(open).not.toHaveClass(/pointer-events-none/);
+    await expect(open).not.toHaveCSS("pointer-events", "none");
   });
 });

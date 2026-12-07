@@ -97,7 +97,7 @@ describe("SelectionMenu actions per selection", () => {
 
   it("every action button is at least 44 px tall", () => {
     select(["a"]);
-    for (const b of screen.getAllByRole("button")) expect(b.className).toMatch(/\bh-11\b/);
+    for (const b of screen.getAllByRole("button")) expect(b.className).toMatch(/\b(md|lg)\b/); // the kit's 44px-tall sizes
   });
 
   it("Delete removes the selection as one undo step", () => {
@@ -163,7 +163,7 @@ describe("SelectionMenu image actions (with attachments)", () => {
   it("one image: Remove background, Crop, Preview, Delete, Copy; the row wraps rather than overflow", () => {
     selectImage();
     expect(names()).toEqual(["Remove background", "Crop", "Preview", "Delete", "Copy"]);
-    expect(screen.getByRole("button", { name: "Crop" }).parentElement!.className).toMatch(/\bflex-wrap\b/);
+    expect(screen.getByRole("button", { name: "Crop" }).closest("[data-wrap]")).toHaveAttribute("data-wrap", "wrap");
   });
 
   it("without a configured remover the single-image menu is Crop, Preview, Delete, Copy", () => {
@@ -183,7 +183,7 @@ describe("SelectionMenu image actions (with attachments)", () => {
 
   it("Remove background is disabled while a removal runs", () => {
     selectImage(true);
-    expect((screen.getByRole("button", { name: "Remove background" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("button", { name: "Remove background" })).toHaveAttribute("aria-disabled", "true");
   });
 
   it("strokes and text get no image actions", () => {
