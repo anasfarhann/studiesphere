@@ -22,16 +22,11 @@ function NavLink({ href, label, icon, active }: { href: string; label: string; i
   );
 }
 
-function Soon({ label, icon }: { label: string; icon: IconName }) {
-  return (
-    <button type="button" disabled aria-label={label} title={label} className={`${btn} ${idle} cursor-not-allowed opacity-60`}>
-      <Icon name={icon} />
-    </button>
-  );
-}
 
 /** Left rail on >= md, bottom bar below. Sign-out lives in the Settings popover. */
-export function AppRail({ active, account }: { active: "home" | "folders"; account?: RailAccount }) {
+export type RailSection = "home" | "folders" | "timetable" | "flashcards" | "quiz";
+
+export function AppRail({ active, account }: { active: RailSection; account?: RailAccount }) {
   const [open, setOpen] = useState(false);
   const popId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -73,9 +68,9 @@ export function AppRail({ active, account }: { active: "home" | "folders"; accou
       <NewPageForm variant="rail" className={`${btn} cursor-pointer bg-ink text-white disabled:cursor-not-allowed disabled:opacity-50`} />
       {/* Home and Folders pointed at the same place, so they are one item (keeps six items inside 320 px). */}
       <NavLink href="/app" label={t("navHome")} icon="home" active={active === "home" || active === "folders"} />
-      <Soon label={t("navTimetableSoon")} icon="calendar" />
-      <Soon label={t("navFlashcardsSoon")} icon="cards" />
-      <Soon label={t("navQuizSoon")} icon="trophy" />
+      <NavLink href="/app/timetable" label={t("navTimetable")} icon="calendar" active={active === "timetable"} />
+      <NavLink href="/app/flashcards" label={t("navFlashcards")} icon="cards" active={active === "flashcards"} />
+      <NavLink href="/app/quiz" label={t("navQuiz")} icon="trophy" active={active === "quiz"} />
       <div className="relative md:mt-auto">
         <button
           type="button"

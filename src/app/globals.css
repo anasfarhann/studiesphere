@@ -42,6 +42,68 @@
   --color-pen-blue: #2563eb;
   --color-now: #dc2626;
   --font-hand: "Caveat", cursive;
+
+  /* Revamp (direction: a student's desk; paper, ink, index cards).
+   * Signature: the red margin rule of ruled paper. It marks "now" in the timetable, the current card or question,
+   * and the edge of index cards. Used as a line only; text in that red uses --color-margin-ink (5:1 on white). */
+  --color-margin: #d9453a;
+  --color-margin-ink: #b3342a;
+  --color-rule: #e9e3dc; /* the blue-grey-free ruled line on paper */
+  --color-ink-faint: #8a8490;
+  /* One radius per nesting level: controls, cards, panels. */
+  --radius-control: 12px;
+  --radius-card: 16px;
+  --radius-panel: 24px;
+  --ease-out-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --shadow-card: 0 1px 2px rgb(27 26 31 / 0.04), 0 6px 20px rgb(27 26 31 / 0.05);
+  --shadow-lift: 0 2px 4px rgb(27 26 31 / 0.06), 0 16px 40px rgb(27 26 31 / 0.10);
+}
+
+/* Hairline figures sit on white cards in ink. */
+:root {
+  --hairline-plate: #ffffff;
+  --hairline-hi: #1b1a1f;
+  --hairline-edge: #3d3943;
+  --hairline-mid: #948a80;
+  --hairline-lo: #ddd5cd;
+  --hairline-stroke: 0.9;
+}
+
+html,
+body {
+  overflow-x: clip;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Ruled index-card paper with the red margin rule (flashcards, notes previews). */
+.paper-ruled {
+  background-color: var(--color-paper);
+  background-image:
+    linear-gradient(90deg, transparent 31px, var(--color-margin) 31px, var(--color-margin) 32px, transparent 32px),
+    repeating-linear-gradient(180deg, transparent 0, transparent 27px, var(--color-rule) 27px, var(--color-rule) 28px);
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rise-in {
+  animation: rise-in 360ms var(--ease-out-soft) both;
 }
 
 body {
