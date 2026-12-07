@@ -154,7 +154,7 @@ describe("Dashboard", () => {
     expect(screen.getAllByText("Nothing matches your search.").length).toBe(2);
   });
 
-  it("truncates long names so cards keep their size", () => {
+  it("long names: cards truncate with .truncate, chips use the Astryx label structure", () => {
     const long = "L".repeat(60);
     render(
       <Dashboard
@@ -167,7 +167,7 @@ describe("Dashboard", () => {
     const chip = within(screen.getByRole("group", { name: "Filter folders" })).getByRole("button", { name: long });
     for (const el of screen.getAllByText(long)) {
       if (chip.contains(el)) {
-        // The chip is an Astryx button: Astryx renders the label with an aria-hidden measuring twin beside it, which is how it truncates (checked in e2e at 320px).
+        // Structure only (jsdom has no layout): the clipping itself is asserted in e2e/touch-targets.spec.ts at 320px.
         expect(el.parentElement?.querySelector(':scope > [aria-hidden="true"]')?.textContent).toBe(long);
         expect(el.closest(".astryx-button")).toBe(chip);
       } else {

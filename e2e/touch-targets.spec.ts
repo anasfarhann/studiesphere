@@ -25,10 +25,19 @@ test.describe("kit controls are at least 44x44 at 390px wide", () => {
     const chip = page.getByRole("group", { name: "Filter folders" }).getByRole("button", { name: /A very long folder name/ });
     const b = await chip.boundingBox();
     expect(b!.x + b!.width).toBeLessThanOrEqual(320);
-    // Some element inside the chip clips its text (scrollWidth > clientWidth): the label is truncated, not overflowing.
-    const clipped = await chip.evaluate((el) =>
-      [...el.querySelectorAll("*")].some((n) => n.scrollWidth > n.clientWidth && getComputedStyle(n).overflow !== "visible"),
-    );
-    expect(clipped).toBe(true);
+    // The visible label: the deepest non-aria-hidden element holding the whole text.
+    const label = await chip.evaluate((el) => {
+      const full = el.getAttribute("aria-label") ?? "";
+      const holders = [...el.querySelectorAll("*")].filter((n) => n.textContent === full && !n.closest('[aria-hidden="true"]') && ![...n.children].some((c) => c.textContent === full));
+      const n = holders[0] as HTMLElement | undefined;
+      if (!n) return null;
+      const cs = getComputedStyle(n);
+      return { textOverflow: cs.textOverflow, overflow: cs.overflow, whiteSpace: cs.whiteSpace, scrollWidth: n.scrollWidth, clientWidth: n.clientWidth };
+    });
+    expect(label).not.toBeNull();
+    expect(label!.textOverflow).toBe("ellipsis");
+    expect(["hidden", "clip"]).toContain(label!.overflow);
+    expect(label!.whiteSpace).toBe("nowrap");
+    expect(label!.scrollWidth).toBeGreaterThan(label!.clientWidth);
   });
 });

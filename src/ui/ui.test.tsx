@@ -168,15 +168,16 @@ describe("touch sizes and disabled buttons", () => {
     expect(screen.getByRole("button", { name: "Chip" }).className).toMatch(/chip/);
   });
   it("a disabled button does not fire onClick (kit Button, PillButton, IconButton)", () => {
-    const a = vi.fn(), b = vi.fn(), c = vi.fn();
+    const a = vi.fn(), b = vi.fn(), c = vi.fn(), d = vi.fn();
     renderIn(
       <>
         <Button disabled onClick={a}>One</Button>
         <PillButton disabled onClick={b}>Two</PillButton>
         <IconButton disabled icon="pen" label="Three" onClick={c} />
+        <Chip disabled onClick={d}>Four</Chip>
       </>,
     );
-    for (const name of ["One", "Two", "Three"]) {
+    for (const name of ["One", "Two", "Three", "Four"]) {
       const el = screen.getByRole("button", { name });
       expect(el).toHaveAttribute("aria-disabled", "true");
       fireEvent.click(el);
@@ -184,6 +185,7 @@ describe("touch sizes and disabled buttons", () => {
     expect(a).not.toHaveBeenCalled();
     expect(b).not.toHaveBeenCalled();
     expect(c).not.toHaveBeenCalled();
+    expect(d).not.toHaveBeenCalled();
   });
 });
 
