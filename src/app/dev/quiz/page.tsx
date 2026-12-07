@@ -6,6 +6,7 @@ import type { QuizFormState } from "@/features/quiz/actions";
 import type { DeckOption, HostedRoom, QuizPlayer } from "@/features/quiz/types";
 import { HostFinished, HostLobby, HostQuestion, HostReveal, PlayerFinished, PlayerLobby, PlayerQuestion, PlayerReveal, RoomShell } from "@/features/quiz/views";
 import { AppRail } from "@/ui/AppRail";
+import { ShellFrame } from "@/ui/ShellFrame";
 
 const CODE = "K7QMXP";
 const TITLE = "Cell biology basics";
@@ -132,10 +133,5 @@ export default async function DevQuizPage({ searchParams }: { searchParams: Prom
       );
   }
 
-  return (
-    <div className="flex flex-1 flex-col gap-5 p-5 pb-28 md:flex-row md:pb-5">
-      <AppRail active="quiz" />
-      <div className="flex min-w-0 flex-1 flex-col">{content}</div>
-    </div>
-  );
+  return <ShellFrame rail={<AppRail active="quiz" />}>{content}</ShellFrame>;
 }

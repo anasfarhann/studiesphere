@@ -1,0 +1,63 @@
+/*
+ * Quiz rooms, tokens only. Astryx components carry the layout, type and controls; this module holds what they cannot:
+ * the answer-tile states, the big room code and the join-code field's set-in type.
+ */
+
+/* An answer that is not the right one, once the answer is shown, or that was not picked after locking in. */
+.dim {
+  opacity: 0.45;
+}
+
+/* The right answer (host and player reveal) and the player's locked-in pick: an outline in the text colour. */
+.marked {
+  box-shadow: inset 0 0 0 calc(var(--border-width) * 2) var(--color-text-primary);
+}
+
+/* The letter badge keeps one width so the choice texts line up. */
+.letter {
+  min-inline-size: var(--spacing-8);
+  justify-content: center;
+}
+
+/* The room code, set as large as the width allows (Astryx has no type this big): spaced, tabular, never wrapped. */
+.code {
+  font-size: clamp(var(--spacing-12), 5.5vw, calc(var(--spacing-12) * 2));
+  line-height: 1;
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.12em;
+  padding-inline-start: 0.12em;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  max-inline-size: 100%;
+}
+
+/* The join code field: letters set wide and centred, like the code on the host's screen. */
+.joinCode input {
+  text-align: center;
+  letter-spacing: 0.24em;
+  font-variant-numeric: tabular-nums;
+  text-transform: uppercase;
+}
+
+/* The leaderboard's rank column keeps one width, so names line up from rank 1 to 99. */
+.rank {
+  display: inline-block;
+  min-inline-size: var(--spacing-6);
+}
+
+/* The fixed copy of the join URL breaks anywhere, so a long link never widens the page. */
+.url {
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+/* Touch size: Astryx's large segment is shorter than a finger, so each segment is lifted to the 44px control size. */
+.segments [role="radio"] {
+  min-block-size: var(--spacing-11);
+  min-inline-size: var(--spacing-11);
+}
+
+/* An answer tile is at least a row tall, so a one-word answer is still an easy target. */
+.tile {
+  min-block-size: var(--spacing-12);
+}
