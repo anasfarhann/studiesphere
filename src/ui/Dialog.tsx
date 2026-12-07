@@ -18,8 +18,16 @@ export function Dialog({ title, onClose, children, wide = false }: { title: stri
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
     const focusables = () =>
-      Array.from(ref.current?.querySelectorAll<HTMLElement>("button:not([disabled]), input:not([disabled]), a[href]") ?? []);
-    focusables()[0]?.focus();
+      Array.from(
+        ref.current?.querySelectorAll<HTMLElement>(
+          "button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), a[href]",
+        ) ?? [],
+      );
+    // Start on the field the dialog asked for (autoFocus), else the first form field, else the first control.
+    const preferred =
+      ref.current?.querySelector<HTMLElement>("[autofocus], [data-autofocus]") ??
+      ref.current?.querySelector<HTMLElement>("input:not([disabled]):not([type=hidden]), textarea:not([disabled]), select:not([disabled])");
+    (preferred ?? focusables()[0])?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") return closeRef.current();
       if (e.key !== "Tab") return;
@@ -52,7 +60,7 @@ export function Dialog({ title, onClose, children, wide = false }: { title: stri
         role="dialog"
         aria-modal="true"
         aria-labelledby={headingId}
-        className={`flex w-full flex-col gap-4 rounded-[28px] bg-card shadow-[0_8px_28px_rgba(27,26,31,0.12)] ${wide ? "max-h-full max-w-6xl p-4" : "max-w-md p-6"}`}
+        className={`rise-in flex max-h-full w-full flex-col gap-4 overflow-y-auto rounded-panel bg-card shadow-[var(--shadow-lift)] ${wide ? "max-w-6xl p-4" : "max-w-md p-6"}`}
       >
         <div className="flex items-center justify-between gap-3">
           <h2 id={headingId} className="text-xl font-medium">
