@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { AppRail } from "@/ui/AppRail";
+import { ShellFrame } from "@/ui/ShellFrame";
 import { FlashcardsFixture, type FixtureView } from "./Fixture";
 
 const VIEWS: FixtureView[] = ["decks", "deck", "study", "empty"];
@@ -10,11 +11,8 @@ export default async function DevFlashcardsPage({ searchParams }: { searchParams
   const { view } = await searchParams;
   const v = VIEWS.find((x) => x === view) ?? "decks";
   return (
-    <div className="flex flex-1 flex-col gap-5 p-5 pb-28 md:flex-row md:pb-5">
-      <AppRail active="flashcards" />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <FlashcardsFixture view={v} />
-      </div>
-    </div>
+    <ShellFrame rail={<AppRail active="flashcards" />}>
+      <FlashcardsFixture view={v} />
+    </ShellFrame>
   );
 }

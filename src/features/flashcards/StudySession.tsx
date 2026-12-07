@@ -1,12 +1,24 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Card } from "@astryxdesign/core/Card";
+import { Divider } from "@astryxdesign/core/Divider";
+import { Grid } from "@astryxdesign/core/Grid";
+import { Heading } from "@astryxdesign/core/Heading";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Kbd } from "@astryxdesign/core/Kbd";
+import { ProgressBar } from "@astryxdesign/core/ProgressBar";
+import { StackItem } from "@astryxdesign/core/Stack";
+import { Text } from "@astryxdesign/core/Text";
+import { VisuallyHidden } from "@astryxdesign/core/VisuallyHidden";
+import { VStack } from "@astryxdesign/core/VStack";
 import { Figure } from "@/ui/Figure";
-import { Button, ButtonLink, Card, EmptyState, cx } from "@/ui/kit";
-import { Keycap } from "./bits";
+import { Button, ButtonLink, EmptyState } from "@/ui/kit";
 import { serverActions, type FlashcardActions } from "./client-actions";
 import { copy } from "./copy";
+import styles from "./flashcards.module.css";
 import { GRADES, previewIntervals, schedule, type Grade } from "./srs";
 import { dueWords, earliest } from "./summary";
 import type { StudyCard } from "./types";
@@ -14,20 +26,15 @@ import type { StudyCard } from "./types";
 type Result = { grade: Grade; dueAt: string };
 
 /** Front text size by length: a short term is set large, a long prompt stays readable. */
-/*
- * Everything on the card sits on the ruled lines (every 28px): line heights are 28 or 56, the marker row is 56, and
- * the area a short front is centred in is a multiple of 56 tall, so centring keeps the text on the rules.
- */
-export function frontSize(text: string): { text: string; centred: boolean } {
+export function frontSize(text: string): { size: "4xl" | "2xl" | "lg"; centred: boolean } {
   const n = text.length;
-  // `top` nudges each size so its baseline lands on a rule (measured for DM Sans).
-  if (n <= 48) return { text: "text-[32px] leading-[56px] top-[16px] md:text-[40px] md:top-[13px]", centred: true };
-  if (n <= 140) return { text: "text-[22px] leading-[28px] top-[5px] md:text-[24px] md:top-[4px]", centred: false };
-  return { text: "text-[18px] leading-[28px] top-[7px]", centred: false };
+  if (n <= 48) return { size: "4xl", centred: true };
+  if (n <= 140) return { size: "2xl", centred: false };
+  return { size: "lg", centred: false };
 }
 
 /**
- * Study mode: one ruled index card at a time. Space or a tap flips it, 1-4 rate it. Ratings are saved in the
+ * Study mode: one index card at a time. Space or a tap flips it, 1-4 rate it. Ratings are saved in the
  * background (optimistic); a failed save shows a line but never blocks the next card.
  */
 export function StudySession({
@@ -109,24 +116,32 @@ export function StudySession({
   }, []);
 
   const now = new Date();
+  const page = (children: React.ReactNode) => (
+    <VStack as="main" gap={6} paddingInline={2} paddingBlock={3}>
+      {children}
+    </VStack>
+  );
+
   if (cards.length === 0) {
-    return (
-      <main className="flex flex-col gap-6">
+    return page(
+      <>
         <StudyTop title={title} backHref={backHref} backLabel={backLabel} />
         <EmptyState
           figure={<Figure name="riffle" label={copy.figureLabel} />}
           title={copy.nothingDueTitle}
           body={copy.nothingDueBody}
           action={
-            <div className="flex flex-col items-start gap-4">
-              <p className="m-0 text-[15px] text-ink tabular-nums">{nextDueAt ? copy.nextDue(dueWords(nextDueAt, now)) : copy.nothingScheduled}</p>
-              <ButtonLink href={backHref} variant="secondary" icon="chevronLeft">
+            <VStack gap={4} align="start">
+              <Text as="p" hasTabularNumbers>
+                {nextDueAt ? copy.nextDue(dueWords(nextDueAt, now)) : copy.nothingScheduled}
+              </Text>
+              <ButtonLink href={backHref} variant="secondary" size="lg" icon="chevronLeft">
                 {backLabel}
               </ButtonLink>
-            </div>
+            </VStack>
           }
         />
-      </main>
+      </>,
     );
   }
 
@@ -134,133 +149,122 @@ export function StudySession({
     const again = results.filter((r) => r.grade === 1).length;
     const next = earliest([nextDueAt, ...results.map((r) => r.dueAt)]);
     const more = total > cards.length;
-    return (
-      <main className="flex flex-col gap-6">
+    return page(
+      <>
         <StudyTop title={title} backHref={backHref} backLabel={backLabel} />
-        <Card className="rise-in mx-auto mt-2 flex w-full max-w-[680px] flex-col gap-6 p-6 md:mt-6 md:p-8">
-          <div className="flex flex-col gap-2">
-            <h2 className="m-0 text-2xl font-medium tracking-[-0.02em]">{copy.doneTitle}</h2>
-            <p className="m-0 text-[15px] text-muted tabular-nums">{more ? copy.moreDue(total - cards.length) : copy.allReviewed}</p>
-          </div>
-          <dl className="m-0 grid grid-cols-1 sm:grid-cols-3 sm:gap-4">
-            <Stat label={copy.statReviewed} value={String(results.length)} />
-            <Stat label={copy.statAgain} value={String(again)} />
-            <Stat label={copy.statNext} value={next ? dueWords(next, now) : copy.statNone} />
-          </dl>
-          <p className="sr-only">
-            {copy.reviewed(results.length)}. {copy.again(again)}. {next ? copy.nextDue(dueWords(next, now)) : copy.nothingScheduled}.
-          </p>
-          <SaveError show={saveError} />
-          <div className="flex flex-wrap gap-2">
-            {more && (
-              <Button icon="play" onClick={() => (onStudyAgain ? onStudyAgain() : router.refresh())}>
-                {copy.studyAgain}
-              </Button>
-            )}
-            <ButtonLink href={backHref} variant={more ? "secondary" : "primary"} icon="chevronLeft">
-              {backLabel}
-            </ButtonLink>
-          </div>
-        </Card>
-      </main>
+        <VStack align="center">
+          <Card padding={6} width="100%" maxWidth={680}>
+            <VStack gap={6}>
+              <VStack gap={2}>
+                <Heading level={2}>{copy.doneTitle}</Heading>
+                <Text as="p" color="secondary" hasTabularNumbers>
+                  {more ? copy.moreDue(total - cards.length) : copy.allReviewed}
+                </Text>
+              </VStack>
+              <Grid columns={{ minWidth: 140, max: 3 }} gap={3}>
+                <Stat label={copy.statReviewed} value={String(results.length)} />
+                <Stat label={copy.statAgain} value={String(again)} />
+                <Stat label={copy.statNext} value={next ? dueWords(next, now) : copy.statNone} />
+              </Grid>
+              <VisuallyHidden>
+                {copy.reviewed(results.length)}. {copy.again(again)}. {next ? copy.nextDue(dueWords(next, now)) : copy.nothingScheduled}.
+              </VisuallyHidden>
+              <SaveError show={saveError} />
+              <HStack wrap="wrap" gap={2}>
+                {more && (
+                  <Button size="lg" icon="play" onClick={() => (onStudyAgain ? onStudyAgain() : router.refresh())}>
+                    {copy.studyAgain}
+                  </Button>
+                )}
+                <ButtonLink href={backHref} variant={more ? "secondary" : "primary"} size="lg" icon="chevronLeft">
+                  {backLabel}
+                </ButtonLink>
+              </HStack>
+            </VStack>
+          </Card>
+        </VStack>
+      </>,
     );
   }
 
-  return (
-    <main className="flex flex-col gap-6">
+  return page(
+    <>
       <StudyTop title={title} backHref={backHref} backLabel={backLabel}>
-        <p className="m-0 text-sm text-muted tabular-nums" aria-live="polite">
+        <Text type="supporting" hasTabularNumbers aria-live="polite">
           {copy.cardOf(index + 1, cards.length)}
-        </p>
+        </Text>
       </StudyTop>
-      <div
-        role="progressbar"
-        aria-label={copy.progress}
-        aria-valuemin={0}
-        aria-valuemax={cards.length}
-        aria-valuenow={index}
-        className="-mt-3 h-1 overflow-hidden rounded-full bg-hairline"
-      >
-        <div
-          className="h-full origin-left bg-ink transition-transform duration-300 ease-[var(--ease-out-soft)]"
-          style={{ transform: `scaleX(${index / cards.length})` }}
-        />
-      </div>
+      <ProgressBar label={copy.progress} isLabelHidden value={index} max={cards.length} />
 
-      <div className="mx-auto flex w-full max-w-[680px] flex-col gap-5 pt-2 md:pt-6">
-        <IndexCard key={card.id} ref={cardRef} card={card} flipped={flipped} onFlip={() => setFlipped((f) => !f)} showDeck={showDeck} />
+      <VStack align="center">
+        <VStack gap={5} width="100%" maxWidth={680}>
+          <IndexCard key={card.id} ref={cardRef} card={card} flipped={flipped} onFlip={() => setFlipped((f) => !f)} showDeck={showDeck} />
 
-        <div className="min-h-[148px] sm:min-h-[72px]">
           {flipped && labels ? (
-            <div role="group" aria-label={copy.rateHeading} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <Grid role="group" aria-label={copy.rateHeading} columns={{ minWidth: 130, max: 4 }} gap={2}>
               {GRADES.map((g) => (
-                <button
-                  key={g}
-                  type="button"
-                  onClick={() => rate(g)}
-                  aria-label={copy.gradeLabel(copy.grades[g], labels[g], g)}
-                  className={cx(
-                    "flex h-[70px] min-w-0 cursor-pointer flex-col items-start justify-between rounded-control bg-card px-3.5 py-2.5 text-left",
-                    "shadow-[inset_0_0_0_1px_var(--color-hairline)] transition-[background-color,transform] duration-150 ease-[var(--ease-out-soft)] hover:bg-paper active:scale-[0.98]",
-                    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
-                  )}
-                >
-                  <span className="flex w-full items-center justify-between gap-2">
-                    <span className={cx("text-[15px] font-medium", g === 1 ? "text-margin-ink" : "text-ink")}>{copy.grades[g]}</span>
-                    <Keycap>{g}</Keycap>
-                  </span>
-                  <span className="text-[13px] text-muted tabular-nums">{labels[g]}</span>
-                </button>
+                <Button key={g} variant="secondary" size="lg" width="100%" aria-label={copy.gradeLabel(copy.grades[g], labels[g], g)} onClick={() => rate(g)}>
+                  <HStack gap={2} vAlign="center" hAlign="center" wrap="wrap">
+                    <Text weight="medium" color="inherit">
+                      {copy.grades[g]}
+                    </Text>
+                    <Text type="supporting" color="inherit" hasTabularNumbers>
+                      {labels[g]}
+                    </Text>
+                    {/* The key is already in the button's name; hide it from screen readers. */}
+                    <span aria-hidden="true">
+                      <Kbd keys={String(g)} />
+                    </span>
+                  </HStack>
+                </Button>
               ))}
-            </div>
+            </Grid>
           ) : (
-            <p className="m-0 pt-3 text-center text-[13px] text-muted">
-              <span className="inline-flex flex-wrap items-center justify-center gap-1.5">
-                {copy.flipHintTap} <Keycap>Space</Keycap>
-              </span>
-            </p>
+            <HStack gap={1.5} hAlign="center" vAlign="center" wrap="wrap">
+              <Text type="supporting">{copy.flipHintTap}</Text>
+              <Kbd keys="Space" />
+            </HStack>
           )}
-        </div>
-        <SaveError show={saveError} />
-      </div>
-    </main>
+          <SaveError show={saveError} />
+        </VStack>
+      </VStack>
+    </>,
   );
 }
 
 function StudyTop({ title, backHref, backLabel, children }: { title: string; backHref: string; backLabel: string; children?: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-2">
-      <ButtonLink href={backHref} variant="ghost" size="sm" icon="chevronLeft" className="-ml-2 self-start">
+    <VStack gap={2} align="start">
+      <ButtonLink href={backHref} variant="ghost" size="lg" icon="chevronLeft">
         {backLabel}
       </ButtonLink>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h1 className="m-0 min-w-0 text-[24px] leading-tight font-medium tracking-[-0.02em] break-words md:text-[28px]">{title}</h1>
+      <HStack wrap="wrap" justify="between" vAlign="center" gap={4} width="100%">
+        <Heading level={1} type="display-3">
+          {title}
+        </Heading>
         {children}
-      </div>
-    </div>
+      </HStack>
+    </VStack>
   );
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 border-b border-divider py-2.5 last:border-b-0 sm:flex-col sm:items-start sm:gap-1 sm:rounded-control sm:border-b-0 sm:bg-paper sm:px-4 sm:py-3 sm:shadow-[inset_0_0_0_1px_var(--color-hairline)]">
-      <dt className="text-[15px] text-muted sm:text-[13px]">{label}</dt>
-      <dd className="m-0 text-[17px] font-medium tracking-[-0.01em] tabular-nums sm:text-[22px]">{value}</dd>
-    </div>
+    <Card variant="muted" padding={3}>
+      <VStack gap={1}>
+        <Text type="supporting">{label}</Text>
+        <Text size="xl" weight="medium" hasTabularNumbers>
+          {value}
+        </Text>
+      </VStack>
+    </Card>
   );
 }
 
+/** A failed save: a line that says so, shown only when it happens. It never blocks the next card. */
 function SaveError({ show }: { show: boolean }) {
-  return (
-    <p role="status" aria-live="polite" className="m-0 text-center text-[13px] text-margin-ink empty:hidden">
-      {show ? copy.saveFailed : ""}
-    </p>
-  );
+  return show ? <Banner status="error" title={copy.saveFailed} role="alert" /> : null;
 }
-
-const face =
-  "paper-ruled flex min-h-[336px] flex-col rounded-card pr-5 pb-7 pl-12 shadow-[var(--shadow-lift)] [backface-visibility:hidden] [grid-area:card] md:min-h-[392px] md:pr-8 md:pl-14 " +
-  "motion-reduce:transition-opacity motion-reduce:!duration-[250ms]";
 
 /** The index card. Both faces share one grid cell, so the card is as tall as its longer side. */
 function IndexCard({
@@ -277,51 +281,67 @@ function IndexCard({
   ref: React.Ref<HTMLButtonElement>;
 }) {
   const size = frontSize(card.front);
+  const hintId = useId();
   const marker = (side: "front" | "back") => (
-    <span className="flex h-14 shrink-0 items-end justify-between gap-3">
-      <span aria-hidden="true" className="relative top-[3px] font-hand text-[22px] leading-none text-margin-ink">
-        {side === "front" ? copy.frontMarker : copy.backMarker}
+    <HStack justify="between" vAlign="center" gap={3}>
+      {/* The side marker is decoration: the flip hint and the card's state already say which side shows. */}
+      <span aria-hidden="true">
+        <Text type="supporting">{side === "front" ? copy.frontMarker : copy.backMarker}</Text>
       </span>
-      {showDeck && <span className="min-w-0 truncate text-[13px] text-muted">{card.deckTitle}</span>}
-    </span>
+      {showDeck && (
+        <Text type="supporting" maxLines={1}>
+          {card.deckTitle}
+        </Text>
+      )}
+    </HStack>
   );
   return (
-    <div className="rise-in [perspective:1800px]">
+    // The 3D turn needs a perspective parent.
+    <div className={styles.scene}>
+      {/* The flip control is the whole card: a native button holding the two faces, since Astryx has no flip card. */}
       <button
         ref={ref}
         type="button"
         onClick={onFlip}
-        aria-describedby="flip-hint"
-        className={cx(
-          "grid w-full cursor-pointer rounded-card text-left [grid-template-areas:'card'] [transform-style:preserve-3d]",
-          "transition-transform duration-[400ms] ease-[var(--ease-out-soft)] motion-reduce:[transform:none]",
-          "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink",
-          flipped && "[transform:rotateY(180deg)]",
-        )}
+        aria-describedby={hintId}
+        className={flipped ? `${styles.flip} ${styles.flipped}` : styles.flip}
       >
-        <span aria-hidden={flipped} className={cx(face, flipped && "motion-reduce:opacity-0")}>
-          {marker("front")}
-          <span className={cx("flex flex-1 pb-7", size.centred ? "items-center" : "items-start pt-0")}>
-            <span data-baseline className={cx("relative block font-medium tracking-[-0.02em] break-words whitespace-pre-line text-ink", size.text)}>{card.front}</span>
-          </span>
+        <span aria-hidden={flipped} className={flipped ? `${styles.face} ${styles.hidden}` : styles.face}>
+          <Card elevation="low" padding={6}>
+            <VStack gap={6} className={styles.faceBody}>
+              {marker("front")}
+              <StackItem size="fill">
+                <VStack vAlign={size.centred ? "center" : "start"} height="100%" className={styles.copy}>
+                  <Text as="p" size={size.size} weight="medium">
+                    {card.front}
+                  </Text>
+                </VStack>
+              </StackItem>
+            </VStack>
+          </Card>
         </span>
-        <span
-          aria-hidden={!flipped}
-          aria-live="polite"
-          className={cx(face, "[transform:rotateY(180deg)] motion-reduce:[transform:none]", !flipped && "motion-reduce:opacity-0")}
-        >
-          {marker("back")}
-          {flipped && (
-            <>
-              <span data-baseline className="relative top-[8px] block pb-[28px] text-[15px] leading-[28px] break-words whitespace-pre-line text-muted">{card.front}</span>
-              <span data-baseline className="relative top-[6px] block text-[20px] leading-[28px] font-medium break-words whitespace-pre-line text-ink">{card.back}</span>
-            </>
-          )}
+        <span aria-hidden={!flipped} aria-live="polite" className={flipped ? `${styles.face} ${styles.back}` : `${styles.face} ${styles.back} ${styles.hidden}`}>
+          <Card elevation="low" padding={6}>
+            <VStack gap={6} className={styles.faceBody}>
+              {marker("back")}
+              {flipped && (
+                <VStack gap={4} className={styles.copy}>
+                  <Text as="p" color="secondary">
+                    {card.front}
+                  </Text>
+                  <Divider />
+                  <Text as="p" size="xl" weight="medium">
+                    {card.back}
+                  </Text>
+                </VStack>
+              )}
+            </VStack>
+          </Card>
         </span>
       </button>
-      <span id="flip-hint" className="sr-only">
-        {flipped ? copy.flipBackLabel : copy.flipHint}
-      </span>
+      <VisuallyHidden>
+        <span id={hintId}>{flipped ? copy.flipBackLabel : copy.flipHint}</span>
+      </VisuallyHidden>
     </div>
   );
 }
