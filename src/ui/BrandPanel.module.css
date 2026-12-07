@@ -16,11 +16,10 @@
   box-sizing: border-box;
 }
 
-/* The previews fill the panel's remaining height, each card stretching to its row. */
+/* The previews sit together under the headline: rows stay at their content height, with a floor so the panel keeps its presence. */
 .previews {
-  flex: 1;
   min-block-size: 22rem;
-  align-content: stretch;
+  align-content: start;
 }
 
 /* A sample class row: the time, then the name. */
