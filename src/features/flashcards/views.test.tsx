@@ -1,0 +1,282 @@
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
+vi.mock("@/ui/Figure", () => ({ Figure: ({ label }: { label: string }) => <div role="img" aria-label={label} /> }));
+vi.mock("./client-actions", () => ({ serverActions: {} }));
+
+import type { FlashcardActions } from "./client-actions";
+import { copy } from "./copy";
+import { AddCardForm, DeckView } from "./DeckView";
+import { DecksView } from "./DecksView";
+import { DueCards } from "./DueCards";
+import { StudySession, frontSize } from "./StudySession";
+import type { DeckDetail, StudyCard } from "./types";
+
+afterEach(cleanup);
+
+const actions = (): FlashcardActions => ({
+  createDeck: vi.fn(async () => null),
+  renameDeck: vi.fn(async () => null),
+  deleteDeck: vi.fn(async () => null),
+  createCard: vi.fn(async () => null),
+  updateCard: vi.fn(async () => null),
+  deleteCard: vi.fn(async () => null),
+  reviewCard: vi.fn(async () => null),
+});
+
+const study = (n: number): StudyCard[] =>
+  Array.from({ length: n }, (_, i) => ({
+    id: `c${i + 1}`,
+    deckId: "d1",
+    deckTitle: "Cell biology",
+    front: `Front ${i + 1}`,
+    back: `Back ${i + 1}`,
+    dueAt: "2026-12-07T08:00:00.000Z",
+    interval_days: 0,
+    ease: 2.5,
+    reps: 0,
+    lapses: 0,
+  }));
+
+const session = (a: FlashcardActions, cards = study(3), extra: Partial<Parameters<typeof StudySession>[0]> = {}) =>
+  render(<StudySession title="Study Cell biology" cards={cards} total={cards.length} nextDueAt={null} backHref="/b" backLabel="Back to deck" actions={a} {...extra} />);
+
+describe("StudySession", () => {
+  beforeEach(() => vi.useRealTimers());
+
+  it("Space flips the card and shows the rating buttons with intervals", () => {
+    session(actions());
+    expect(screen.getByRole("heading", { level: 1, name: "Study Cell biology" })).toBeInTheDocument();
+    expect(screen.getByText("Card 1 of 3")).toBeInTheDocument();
+    expect(screen.queryByText("Back 1")).toBeNull();
+    expect(screen.queryByRole("group", { name: copy.rateHeading })).toBeNull();
+    fireEvent.keyDown(document.body, { key: " ", code: "Space" });
+    expect(screen.getByText("Back 1")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Again, next in 10 min (key 1)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Good, next in 1 day (key 3)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Easy, next in 2 days (key 4)" })).toBeInTheDocument();
+  });
+
+  it("number keys do nothing until the card is flipped", () => {
+    const a = actions();
+    session(a);
+    fireEvent.keyDown(document.body, { key: "3" });
+    expect(a.reviewCard).not.toHaveBeenCalled();
+    expect(screen.getByText("Card 1 of 3")).toBeInTheDocument();
+  });
+
+  it("rating saves in the background and moves to the next card at once", async () => {
+    const a = actions();
+    let resolve: (v: null) => void = () => {};
+    a.reviewCard = vi.fn(() => new Promise<null>((r) => (resolve = r)));
+    session(a);
+    fireEvent.keyDown(document.body, { key: " " });
+    fireEvent.keyDown(document.body, { key: "3" });
+    expect(a.reviewCard).toHaveBeenCalledWith("c1", 3);
+    expect(screen.getByText("Card 2 of 3")).toBeInTheDocument();
+    expect(screen.getByText("Front 2")).toBeInTheDocument();
+    expect(screen.queryByText("Back 2")).toBeNull();
+    await act(async () => resolve(null));
+  });
+
+  it("clicking the card flips it and clicking a rating rates it", async () => {
+    const a = actions();
+    session(a);
+    await userEvent.click(screen.getByText("Front 1"));
+    await userEvent.click(screen.getByRole("button", { name: /^Hard/ }));
+    expect(a.reviewCard).toHaveBeenCalledWith("c1", 2);
+  });
+
+  it("shows a line when a save fails but keeps going", async () => {
+    const a = actions();
+    a.reviewCard = vi.fn(async () => ({ error: "nope" }));
+    session(a);
+    fireEvent.keyDown(document.body, { key: " " });
+    fireEvent.keyDown(document.body, { key: "1" });
+    expect(await screen.findByText(copy.saveFailed)).toBeInTheDocument();
+    expect(screen.getByText("Card 2 of 3")).toBeInTheDocument();
+  });
+
+  it("ends with a summary: reviewed, Again count, next due", () => {
+    const a = actions();
+    session(a, study(2), { total: 4 });
+    for (const k of ["1", "3"]) {
+      fireEvent.keyDown(document.body, { key: " " });
+      fireEvent.keyDown(document.body, { key: k });
+    }
+    expect(screen.getByRole("heading", { name: copy.doneTitle })).toBeInTheDocument();
+    expect(screen.getByText(/2 cards reviewed\. 1 marked Again\. Next card due in 10 min\./)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: copy.studyAgain })).toBeInTheDocument();
+    for (const l of screen.getAllByRole("link", { name: "Back to deck" })) expect(l).toHaveAttribute("href", "/b");
+  });
+
+  it("offers no Study again when nothing else is due", () => {
+    session(actions(), study(1));
+    fireEvent.keyDown(document.body, { key: " " });
+    fireEvent.keyDown(document.body, { key: "4" });
+    expect(screen.queryByRole("button", { name: copy.studyAgain })).toBeNull();
+  });
+
+  it("nothing due: a calm message with the next due time", () => {
+    session(actions(), [], { nextDueAt: new Date(Date.now() + 3 * 86_400_000 + 60_000).toISOString() });
+    expect(screen.getByRole("heading", { name: copy.nothingDueTitle })).toBeInTheDocument();
+    expect(screen.getByText("Next card due in 3 days")).toBeInTheDocument();
+  });
+
+  it("ignores shortcuts typed into a field", () => {
+    const a = actions();
+    render(
+      <>
+        <input aria-label="other" />
+        <StudySession title="t" cards={study(1)} total={1} nextDueAt={null} backHref="/b" backLabel="b" actions={a} />
+      </>,
+    );
+    fireEvent.keyDown(screen.getByLabelText("other"), { key: " " });
+    expect(screen.queryByText("Back 1")).toBeNull();
+  });
+
+  it("sets short fronts large and long ones smaller", () => {
+    expect(frontSize("Osmosis")).toMatchObject({ centred: true });
+    expect(frontSize("x".repeat(100))).toMatchObject({ centred: false });
+    expect(frontSize("x".repeat(300)).text).toContain("text-[18px]");
+  });
+});
+
+describe("AddCardForm", () => {
+  it("has labelled fields; Cmd+Enter submits, clears and returns focus to Front", async () => {
+    const a = actions();
+    render(<AddCardForm deckId="d1" action={a.createCard} />);
+    const front = screen.getByLabelText(copy.front);
+    const back = screen.getByLabelText(copy.back);
+    await userEvent.type(front, "Osmosis");
+    await userEvent.type(back, "Water moves");
+    fireEvent.keyDown(back, { key: "Enter", metaKey: true });
+    await waitFor(() => expect(a.createCard).toHaveBeenCalledTimes(1));
+    const form = (a.createCard as ReturnType<typeof vi.fn>).mock.calls[0][2] as FormData;
+    expect(form.get("front")).toBe("Osmosis");
+    expect(form.get("back")).toBe("Water moves");
+    await waitFor(() => expect(front).toHaveValue(""));
+    expect(back).toHaveValue("");
+    expect(front).toHaveFocus();
+    expect(screen.getByText(copy.cardAdded)).toBeInTheDocument();
+  });
+
+  it("shows the validation error and keeps the text", async () => {
+    const a = actions();
+    render(<AddCardForm deckId="d1" action={a.createCard} />);
+    await userEvent.type(screen.getByLabelText(copy.front), "Only a front");
+    await userEvent.click(screen.getByRole("button", { name: copy.addCard }));
+    expect(await screen.findByText(copy.backRequired)).toBeInTheDocument();
+    expect(screen.getByLabelText(copy.front)).toHaveValue("Only a front");
+    expect(a.createCard).not.toHaveBeenCalled();
+  });
+});
+
+const deck = (backs: string[]): DeckDetail => ({
+  id: "d1",
+  title: "Cell biology",
+  folderId: null,
+  folderName: "Biology",
+  color: "#F6CFCF",
+  cards: backs.length,
+  due: 1,
+  cardList: backs.map((b, i) => ({ id: `c${i}`, deckId: "d1", front: `F${i}`, back: b, dueAt: "2026-12-10T09:00:00.000Z", interval_days: 3, ease: 2.5, reps: 2, lapses: 0 })),
+});
+
+describe("DeckView", () => {
+  const NOW = "2026-12-07T09:00:00.000Z";
+  it("enables Host a quiz only with two different backs", () => {
+    const { unmount } = render(<DeckView deck={deck(["a", "a"])} now={NOW} actions={actions()} />);
+    expect(screen.getByRole("button", { name: copy.hostQuiz })).toBeDisabled();
+    expect(screen.getByText(copy.hostQuizHint)).toBeInTheDocument();
+    unmount();
+    render(<DeckView deck={deck(["a", "b"])} now={NOW} actions={actions()} />);
+    expect(screen.getByRole("link", { name: copy.hostQuiz })).toHaveAttribute("href", "/app/quiz?deck=d1");
+  });
+
+  it("lists cards with their next review and deletes after confirming", async () => {
+    const a = actions();
+    render(<DeckView deck={deck(["a", "b"])} now={NOW} actions={a} />);
+    expect(screen.getAllByText("in 3 days")).toHaveLength(2);
+    await userEvent.click(screen.getByRole("button", { name: copy.deleteCardLabel("F1") }));
+    await userEvent.click(screen.getByRole("button", { name: copy.deleteCard }));
+    expect(a.deleteCard).toHaveBeenCalledWith("c1", "d1");
+  });
+
+  it("edits a card in a dialog", async () => {
+    const a = actions();
+    render(<DeckView deck={deck(["a"])} now={NOW} actions={a} />);
+    await userEvent.click(screen.getByRole("button", { name: copy.editCardLabel("F0") }));
+    const dialog = screen.getByRole("dialog", { name: copy.editCardTitle });
+    const back = dialog.querySelector("textarea[name=back]") as HTMLTextAreaElement;
+    await userEvent.clear(back);
+    await userEvent.type(back, "new answer");
+    await userEvent.click(screen.getByRole("button", { name: copy.save }));
+    await waitFor(() => expect(a.updateCard).toHaveBeenCalled());
+    expect(((a.updateCard as ReturnType<typeof vi.fn>).mock.calls[0][3] as FormData).get("back")).toBe("new answer");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+});
+
+describe("DecksView", () => {
+  it("empty: figure, title and New deck", () => {
+    render(<DecksView decks={[]} folders={[]} actions={actions()} />);
+    expect(screen.getByRole("heading", { level: 1, name: copy.title })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: copy.emptyTitle })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: copy.figureLabel })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: copy.studyDue })).toBeNull();
+  });
+
+  it("shows decks, the due total and Study due cards; New deck validates the title", async () => {
+    const a = actions();
+    render(
+      <DecksView
+        decks={[{ id: "d1", title: "Cell biology", folderId: null, folderName: null, color: null, cards: 8, due: 5 }]}
+        folders={[{ id: "f1", name: "Biology" }]}
+        actions={a}
+      />,
+    );
+    expect(screen.getByText("5 cards due today")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: copy.studyDue })).toHaveAttribute("href", "/app/flashcards/study");
+    expect(screen.getByRole("link", { name: "Study Cell biology" })).toHaveAttribute("href", "/app/flashcards/d1/study");
+    await userEvent.click(screen.getByRole("button", { name: copy.newDeck }));
+    await userEvent.click(screen.getByRole("button", { name: copy.createDeck }));
+    expect(await screen.findByText(copy.titleRequired)).toBeInTheDocument();
+    expect(a.createDeck).not.toHaveBeenCalled();
+    await userEvent.type(screen.getByLabelText(copy.deckTitle), "Dates");
+    await userEvent.selectOptions(screen.getByLabelText(copy.folder), "f1");
+    await userEvent.click(screen.getByRole("button", { name: copy.createDeck }));
+    await waitFor(() => expect(a.createDeck).toHaveBeenCalled());
+    const form = (a.createDeck as ReturnType<typeof vi.fn>).mock.calls[0][1] as FormData;
+    expect([form.get("title"), form.get("folderId")]).toEqual(["Dates", "f1"]);
+  });
+});
+
+describe("DueCards", () => {
+  it("shows the count, up to three decks and Study now", () => {
+    render(
+      <DueCards
+        summary={{
+          due: 14,
+          decks: [
+            { id: "a", title: "French verbs", due: 9 },
+            { id: "b", title: "Cell biology", due: 3 },
+            { id: "c", title: "Dates", due: 1 },
+            { id: "d", title: "Extra", due: 1 },
+          ],
+        }}
+      />,
+    );
+    expect(screen.getByText("14")).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")).toHaveLength(3);
+    expect(screen.getByRole("link", { name: copy.studyNow })).toHaveAttribute("href", "/app/flashcards/study");
+  });
+  it("is quiet when nothing is due", () => {
+    render(<DueCards summary={{ due: 0, decks: [] }} />);
+    expect(screen.getByText(copy.nothingDue)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: copy.studyNow })).toBeNull();
+    expect(screen.getByRole("link", { name: copy.goToFlashcards })).toHaveAttribute("href", "/app/flashcards");
+  });
+});
