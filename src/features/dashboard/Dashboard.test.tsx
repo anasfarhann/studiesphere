@@ -56,6 +56,10 @@ describe("Dashboard", () => {
     expect(dlg.getByRole("button", { name: "Chemistry" })).toBeTruthy();
     expect(dlg.getByRole("button", { name: "Biology (current)" })).toHaveAttribute("aria-disabled", "true");
   });
+  it("a recent card's link is named by title, folder and edited time", () => {
+    render(<Dashboard name="Anas" folders={folders} recent={recent} today={today} />);
+    expect(screen.getByRole("link", { name: "Cell walls, Biology, edited today" })).toBeTruthy();
+  });
   it("lists Your folders, each card linking to its folder with its page count", () => {
     render(<Dashboard name="Anas" folders={folders} recent={recent} today={today} />);
     expect(screen.getByRole("heading", { name: "Your folders" })).toBeTruthy();

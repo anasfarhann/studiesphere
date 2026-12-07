@@ -309,7 +309,6 @@ export const en = {
   dashPageOne: "1 page",
   dashPageMany: "{n} pages",
   dashToday: "Today",
-  dashWeekdays: "Mo,Tu,We,Th,Fr,Sa,Su",
   dashEditedToday: "edited today",
   dashEditedYesterday: "edited yesterday",
   dashEditedOn: "edited {when}",

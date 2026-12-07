@@ -160,3 +160,18 @@ test("the calendar's month arrows are at least 44 px on a phone", async ({ page 
     expect(box!.height, name).toBeGreaterThanOrEqual(44);
   }
 });
+
+test("the calendar has no dead day stops: today is the only enabled day and stays marked", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/dev/dashboard");
+  const grid = page.getByRole("grid", { name: /^\w+ \d{4}$/ });
+  await grid.scrollIntoViewIfNeeded();
+  const enabled = grid.locator("button:not([disabled]):not([aria-disabled='true'])");
+  await expect(enabled).toHaveCount(1);
+  await expect(enabled).toHaveAttribute("data-selected", "selected");
+  await page.getByRole("button", { name: "Previous month" }).focus();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  const focusedInGrid = await page.evaluate(() => !!document.activeElement?.closest('[role="grid"]') && document.activeElement!.matches("button[disabled], button[aria-disabled='true']"));
+  expect(focusedInGrid).toBe(false);
+});

@@ -52,7 +52,10 @@ function RecentCard({ page, today, folders }: { page: RecentPage; today: Date | 
   return (
     // The card is a link, so the actions button cannot sit inside it: it is laid over the card's corner.
     <div className={styles.tile}>
-      <ClickableCard href={`/app/p/${page.id}`} label={title} padding={3}>
+      <ClickableCard href={`/app/p/${page.id}`}
+        label={[title, page.folderName, today && formatEdited(page.editedAt, today)].filter(Boolean).join(", ")}
+        padding={3}
+      >
         <VStack gap={3}>
           {/* The paper: the page's real preview, on the folder's colour; no Astryx component paints a bordered sheet. */}
           <div className={styles.paper} style={{ background: subjectHueToken(page.tint) }}>
