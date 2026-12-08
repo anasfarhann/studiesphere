@@ -156,7 +156,8 @@ export async function deleteAccount(form: FormData): Promise<Result> {
   } catch {
     // The account is already deleted; a stale cookie fails its next check.
   }
-  redirect("/");
+  // The home page confirms the deletion once (FlashNotice drops ?notice= from the URL).
+  redirect("/?notice=account-deleted");
 }
 
 /** True only when every object under `{uid}/` was listed, removed, and a fresh list finds nothing left. */

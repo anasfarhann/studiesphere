@@ -83,6 +83,7 @@ export const accountCopy = {
   deleteUnavailable: "Account deletion is not available right now. Email {email} and we will delete it for you.",
   deleteStorageFailed: "Your attached files could not all be deleted, so your account was kept. Try again.",
   deleteFailed: "Your account could not be deleted. Try again.",
+  accountDeleted: "Your account and files have been deleted.",
   cancel: "Cancel",
   exportUnauthorized: "Sign in to download your data.",
   exportFailed: "Your data could not be exported. Try again.",

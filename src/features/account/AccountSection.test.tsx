@@ -149,7 +149,7 @@ describe("AccountSection", () => {
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     const onCatch = vi.fn();
     const actions = fakes();
-    actions.deleteAccount.mockRejectedValueOnce(nextRedirectError("/?deleted=1"));
+    actions.deleteAccount.mockRejectedValueOnce(nextRedirectError("/?notice=account-deleted"));
     render(
       <RedirectCatcher onCatch={onCatch}>
         <AccountSection email={EMAIL} hostedRooms={0} actions={actions} />
@@ -160,7 +160,7 @@ describe("AccountSection", () => {
     await userEvent.type(within(dialog).getByLabelText(accountCopy.confirmEmailLabel.replace("{email}", EMAIL)), EMAIL);
     await userEvent.type(within(dialog).getByLabelText(accountCopy.currentPassword), "hunter22");
     await userEvent.click(within(dialog).getByRole("button", { name: accountCopy.deleteConfirm }));
-    await vi.waitFor(() => expect(onCatch).toHaveBeenCalledWith(expect.objectContaining({ digest: "NEXT_REDIRECT;push;/?deleted=1;307;" })));
+    await vi.waitFor(() => expect(onCatch).toHaveBeenCalledWith(expect.objectContaining({ digest: "NEXT_REDIRECT;push;/?notice=account-deleted;307;" })));
     expect(screen.queryByText(en.networkError)).toBeNull();
     consoleError.mockRestore();
   });

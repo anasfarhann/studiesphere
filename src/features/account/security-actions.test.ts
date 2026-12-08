@@ -248,10 +248,10 @@ describe("deleteAccount", () => {
     expect(h.signOut).not.toHaveBeenCalled();
   });
 
-  it("removes every file under the user's folder in batches of 100, deletes the user, signs out and goes home", async () => {
+  it("removes every file under the user's folder in batches of 100, deletes the user, signs out and goes home with a notice", async () => {
     const bucket = fakeBucket(many());
     const deleteUser = adminWith(bucket);
-    await expect(deleteAccount(form(good))).rejects.toThrow("NEXT_REDIRECT /");
+    await expect(deleteAccount(form(good))).rejects.toThrow("NEXT_REDIRECT /?notice=account-deleted");
     expect(bucket.storageFrom).toHaveBeenCalledWith("attachments");
     for (const [, o] of bucket.list.mock.calls) expect(o.limit).toBe(100);
     expect(bucket.list).toHaveBeenCalledWith(ME, expect.objectContaining({ offset: 100 }));
@@ -262,7 +262,7 @@ describe("deleteAccount", () => {
     expect([...bucket.store.keys()]).toEqual(["22222222-2222-4222-8222-222222222222/keep.png"]);
     expect(deleteUser).toHaveBeenCalledWith(ME);
     expect(h.signOut).toHaveBeenCalled();
-    expect(h.redirect).toHaveBeenCalledWith("/");
+    expect(h.redirect).toHaveBeenCalledWith("/?notice=account-deleted");
   });
 
   it("deletes a user with no files", async () => {
