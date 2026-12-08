@@ -9,6 +9,7 @@ import type { QuizFormState } from "./actions";
 import { quizCopy as c } from "./copy";
 import { HostPanel, JoinPanel } from "./QuizIndex";
 import type { DeckOption, HostedRoom } from "./types";
+import { forwardedAttrs } from "@/ui/nativeProps";
 
 type FormAction = (prev: QuizFormState, form: FormData) => Promise<QuizFormState>;
 
@@ -20,13 +21,13 @@ function HostedList({ rooms }: { rooms: HostedRoom[] }) {
     return <EmptyState title={c.hostedEmptyTitle} body={c.hostedEmpty} figure={<Figure name="hub" label={c.hostedFigure} />} />;
   }
   return (
-    <List hasDividers>
+    <List hasDividers density="spacious">
       {rooms.map((r) => (
         <ListItem
           key={r.id}
           itemKey={r.id}
           href={`/app/quiz/${r.id}`}
-          {...({ "aria-label": c.openRoom(r.title, r.code) } as object)}
+          {...forwardedAttrs({ "aria-label": c.openRoom(r.title, r.code) })}
           label={r.title}
           description={
             <Meta>

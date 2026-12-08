@@ -14,7 +14,7 @@ import { useSharePdf } from "@/features/share/useSharePdf";
 import { Dialog } from "@/ui/Dialog";
 import { deletePageAction, duplicatePageAction, movePageAction, renamePageAction } from "./actions";
 import type { FormState } from "./form-error";
-import "./menus.module.css";
+import { nativeInputProps } from "@/ui/nativeProps";
 
 type PageRef = { id: string; title: string; folderId: string };
 type FolderRef = { id: string; name: string };
@@ -34,7 +34,7 @@ function RenamePageForm({ page, onDone }: { page: PageRef; onDone: () => void })
   return (
     <form action={action}>
       <VStack gap={4}>
-        <TextInput label={t("pageName")} htmlName="title" value={title} onChange={setTitle} size="lg" />
+        <TextInput label={t("pageName")} htmlName="title" value={title} onChange={setTitle} {...nativeInputProps({ required: true })} size="lg" />
         <ErrorText state={state} />
         <HStack>
           <PillButton type="submit" disabled={pending}>

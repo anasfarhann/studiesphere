@@ -13,12 +13,9 @@ import { t } from "@/i18n/en";
 import { Icon } from "@/ui/icons";
 import { IconButton } from "@/ui/Button";
 import { Button, ButtonLink } from "@/ui/kit";
+import { nativeInputProps } from "@/ui/nativeProps";
 
-/*
- * Astryx TextInput has no props for the native `required`/`minLength` constraints, but forwards unknown props to the
- * <input>. These keep the browser's own validation (and its message) exactly as before.
- */
-const nativeRules = (minLength?: number) => ({ required: true, minLength }) as object;
+const nativeRules = (minLength?: number) => nativeInputProps({ required: true, minLength });
 
 export function EmailField({ autoFocus }: { autoFocus?: boolean }) {
   const [value, setValue] = useState("");

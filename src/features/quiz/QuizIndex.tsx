@@ -13,11 +13,12 @@ import { quizCopy as c } from "./copy";
 import { defaultCount, NAME_MAX, normalizeCode, questionCountOptions, SECONDS_OPTIONS } from "./logic";
 import styles from "./quiz.module.css";
 import type { DeckOption } from "./types";
+import { nativeInputProps } from "@/ui/nativeProps";
 
 type FormAction = (prev: QuizFormState, form: FormData) => Promise<QuizFormState>;
 
 // Astryx TextInput forwards unknown props to the <input>: these keep the browser's own limits and validation.
-const nativeName = { required: true, maxLength: NAME_MAX } as object;
+const nativeName = nativeInputProps({ required: true, maxLength: NAME_MAX });
 
 /** Join by code: the code is normalised as you type (uppercase, no spaces or dashes, 6 characters). */
 export function JoinPanel({ action, initialCode = "", initialName = "" }: { action: FormAction; initialCode?: string; initialName?: string }) {

@@ -19,13 +19,13 @@ import { copy } from "./copy";
 import styles from "./flashcards.module.css";
 import type { DeckSummary, Folder, FormState } from "./types";
 import { TITLE_MAX, validateDeckTitle } from "./validate";
+import { nativeInputProps } from "@/ui/nativeProps";
 
 export const STUDY_ALL = "/app/flashcards/study";
 export const deckHref = (id: string) => `/app/flashcards/${id}`;
 
 const deckColumns = { minWidth: 240, repeat: "fill" } as const;
-// Astryx TextInput forwards unknown props to the <input>: keep the native limit so typing past it is blocked.
-const nativeTitle = { required: true, maxLength: TITLE_MAX } as object;
+const nativeTitle = nativeInputProps({ required: true, maxLength: TITLE_MAX });
 
 /** /app/flashcards: every deck as a card with a coloured spine, plus the due summary. */
 export function DecksView({ decks, folders, actions = serverActions }: { decks: DeckSummary[]; folders: Folder[]; actions?: FlashcardActions }) {

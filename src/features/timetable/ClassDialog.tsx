@@ -17,12 +17,12 @@ import { copy } from "./copy";
 import styles from "./timetable.module.css";
 import type { FormState, TimetableActions, TimetableEntry, TimetableFolder } from "./types";
 import { LOCATION_MAX, TITLE_MAX, validateClass, type ClassErrors } from "./validate";
+import { nativeInputProps } from "@/ui/nativeProps";
 
 const DEFAULT_COLOR = SUBJECT_COLORS.find((c) => c.label === "colorLavender")?.hex ?? SUBJECT_COLORS[0].hex;
 const dayOptions = copy.days.map((d, i) => ({ value: String(i + 1), label: d }));
 const asTime = (v: string) => v as Parameters<typeof TimeInput>[0]["value"];
-// Astryx TextInput forwards unknown props to the <input>: keep the native limit so typing past it is blocked.
-const maxLength = (n: number) => ({ maxLength: n }) as object;
+const maxLength = (n: number) => nativeInputProps({ maxLength: n });
 const error = (message?: string) => (message ? { type: "error" as const, message } : undefined);
 
 /**

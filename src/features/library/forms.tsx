@@ -14,6 +14,7 @@ import { t } from "@/i18n/en";
 import { PillButton } from "@/ui/Button";
 import { Card } from "@/ui/kit";
 import styles from "./forms.module.css";
+import { nativeInputProps } from "@/ui/nativeProps";
 
 // The forms below wrap their VStack in a plain <form>: Astryx has no form component and VStack as="form" does not type `action`.
 function ErrorText({ state }: { state: FormState }) {
@@ -33,7 +34,7 @@ export function FolderForm({ bare = false }: { bare?: boolean }) {
             {t("newFolder")}
           </Heading>
         )}
-        <TextInput label={t("folderName")} htmlName="name" value={name} onChange={setName} size="lg" />
+        <TextInput label={t("folderName")} htmlName="name" value={name} onChange={setName} {...nativeInputProps({ required: true })} size="lg" />
         <RadioList label={t("folderColor")} htmlName="color" value={color} onChange={setColor} orientation="horizontal">
           {SUBJECT_COLORS.map((c) => (
             <RadioListItem
@@ -70,7 +71,7 @@ export function RenameFolderForm({ folderId, name, onDone }: { folderId: string;
   return (
     <form action={action}>
       <VStack gap={4}>
-        <TextInput label={t("folderName")} htmlName="name" value={value} onChange={setValue} size="lg" />
+        <TextInput label={t("folderName")} htmlName="name" value={value} onChange={setValue} {...nativeInputProps({ required: true })} size="lg" />
         <ErrorText state={state} />
         <HStack>
           <PillButton type="submit" disabled={pending}>

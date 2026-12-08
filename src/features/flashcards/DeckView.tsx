@@ -25,9 +25,9 @@ import styles from "./flashcards.module.css";
 import { dueWords } from "./summary";
 import type { Card as CardT, DeckDetail, FormState } from "./types";
 import { BACK_MAX, FRONT_MAX, TITLE_MAX, canHostQuiz, validateCard, validateDeckTitle } from "./validate";
+import { nativeInputProps } from "@/ui/nativeProps";
 
-// Astryx TextInput and TextArea forward unknown props to the native element: these keep the native limits as before.
-const nativeTitle = { required: true, maxLength: TITLE_MAX } as object;
+const nativeTitle = nativeInputProps({ required: true, maxLength: TITLE_MAX });
 const error = (message?: string) => (message ? { type: "error" as const, message } : undefined);
 
 /** /app/flashcards/[deckId]: the deck's header, an always-open add-card form and the card list. */
@@ -227,8 +227,7 @@ function CardFields({
       onSubmitShortcut();
     }
   };
-  // TextArea forwards unknown props (the key handler, `required`) to the <textarea>.
-  const native = { required: true, onKeyDown } as object;
+  const native = { ...nativeInputProps({ required: true }, "textarea"), onKeyDown };
   return (
     <Grid columns={stacked ? 1 : { minWidth: 240, max: 2 }} gap={4}>
       <TextArea

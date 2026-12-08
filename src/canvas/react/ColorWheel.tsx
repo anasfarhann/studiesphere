@@ -6,6 +6,7 @@ import { VStack } from "@astryxdesign/core/VStack";
 import { t } from "@/i18n/en";
 import { hexToHsv, hsvToHex, normalizeHex, type Hsv } from "../color/hsv";
 import styles from "./ColorWheel.module.css";
+import { nativeInputProps } from "@/ui/nativeProps";
 
 const SIZE = 248;
 const RING = 44;
@@ -190,8 +191,7 @@ export function ColorWheel({ value, onChange, onCommit }: { value: string; onCha
         autoCapitalize="off"
         hasAutoCorrect={false}
         hasSpellCheck={false}
-        // Astryx TextInput forwards unknown props to the <input>: keep the native 7-character limit.
-        {...({ maxLength: 7 } as object)}
+        {...nativeInputProps({ maxLength: 7 })}
         value={draft ?? hex}
         onChange={(text) => {
           setDraft(text);
