@@ -1,5 +1,6 @@
 "use client";
 
+import { VStack } from "@astryxdesign/core/VStack";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { authErrorMessage } from "@/lib/auth-errors";
@@ -7,7 +8,7 @@ import { siteOrigin } from "@/lib/recovery-forward";
 import { safeNextPath } from "@/lib/safe-next";
 import { createBrowserClient } from "@/lib/supabase/client";
 import { t } from "@/i18n/en";
-import { AuthShell, formClass } from "./AuthShell";
+import { AuthShell } from "./AuthShell";
 import { AltAction, EmailField, ForgotLink, FormHeading, FormMessages, PasswordField, SubmitButton } from "./fields";
 
 const noSubscribe = () => () => {};
@@ -26,9 +27,9 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const isLogin = mode === "login";
   const nextQuery = useNextQuery();
 
-  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+  async function onSubmit(e: FormEvent<HTMLElement>) {
     e.preventDefault();
-    const form = new FormData(e.currentTarget);
+    const form = new FormData(e.currentTarget as HTMLFormElement);
     const email = String(form.get("email"));
     const password = String(form.get("password"));
     setBusy(true);
@@ -76,7 +77,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         />
       }
     >
-      <form onSubmit={onSubmit} className={formClass}>
+      <VStack as="form" gap={4} onSubmit={onSubmit}>
         <FormHeading
           title={t(isLogin ? "signInTitle" : "signUpTitle")}
           subtitle={t(isLogin ? "signInSubtitle" : "signUpSubtitle")}
@@ -93,7 +94,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         />
         <FormMessages error={error} notice={notice} />
         <SubmitButton busy={busy}>{t(isLogin ? "signIn" : "createAccountButton")}</SubmitButton>
-      </form>
+      </VStack>
     </AuthShell>
   );
 }

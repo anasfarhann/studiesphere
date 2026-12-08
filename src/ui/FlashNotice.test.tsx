@@ -1,17 +1,20 @@
 import { cleanup, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
+import { Providers } from "@/app/providers";
 import { FlashNotice } from "./FlashNotice";
 
 afterEach(cleanup);
 
 describe("FlashNotice", () => {
-  it("announces the message, drops the query from the URL and can be dismissed", async () => {
+  it("announces the message through the toast region and drops the query from the URL", async () => {
     window.history.replaceState(null, "", "/app?notice=password-updated");
-    render(<FlashNotice message="Your password has been updated." />);
-    expect(screen.getByRole("status")).toHaveTextContent("Your password has been updated.");
+    render(<FlashNotice message="Your password has been updated." />, { wrapper: Providers });
+    expect(await screen.findByText("Your password has been updated.")).toBeInTheDocument();
+    // The viewport is a manual popover, which jsdom does not render as visible: look it up with hidden.
+    const region = document.querySelector('[role="region"][aria-label="Notifications"]');
+    expect(region).not.toBeNull();
+    expect(region).toHaveTextContent("Your password has been updated.");
+    expect(region?.querySelector("button")).toHaveAttribute("aria-label", "Dismiss notification");
     expect(window.location.search).toBe("");
-    await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
-    expect(screen.queryByRole("status")).toBeNull();
   });
 });

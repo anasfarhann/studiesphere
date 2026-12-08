@@ -1,11 +1,15 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { HStack } from "@astryxdesign/core/HStack";
+import { VStack } from "@astryxdesign/core/VStack";
 import { t } from "@/i18n/en";
+import { Button, Card } from "@/ui/kit";
 import type { Editor } from "../editor";
 import { isScalable, SCALE_HANDLE_HIT_PX } from "../tools/selection-scale";
 import { ColorSwatches } from "./ColorSwatches";
 import { ToolOptions } from "./ToolOptions";
+import styles from "./SelectionMenu.module.css";
 
 /** Gap between the selection box and the menu, and from the view's edges, in CSS pixels. */
 const GAP = 8;
@@ -76,16 +80,15 @@ export interface ImageActions {
 
 function MenuButton({ onClick, expanded, tone = "plain", label, disabled, children }: { onClick: () => void; expanded?: boolean; tone?: "plain" | "danger"; label?: string; disabled?: boolean; children: ReactNode }) {
   return (
-    <button
-      type="button"
+    <Button
+      variant={expanded ? "primary" : tone === "danger" ? "danger" : "secondary"}
       onClick={onClick}
       aria-expanded={expanded}
       aria-label={label}
       disabled={disabled}
-      className={`inline-flex h-11 min-w-11 shrink-0 touch-manipulation cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-4 text-sm font-medium text-ink aria-expanded:bg-ink aria-expanded:text-card disabled:cursor-default disabled:opacity-50 ${tone === "danger" ? "bg-pink" : "bg-card"}`}
     >
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -102,7 +105,7 @@ function StrokeColors({ editor, value }: { editor: Editor; value: string }) {
     () => false,
   );
   return (
-    <div role="group" aria-label={t("recolorSelectionFor")} className="flex w-[min(17rem,calc(100vw-2rem))] flex-col items-center gap-1 pt-1">
+    <VStack role="group" aria-label={t("recolorSelectionFor")} align="center" gap={1} className={styles.strokeColors}>
       <ColorSwatches
         presets={presets}
         value={value}
@@ -111,7 +114,7 @@ function StrokeColors({ editor, value }: { editor: Editor; value: string }) {
         onWheelCommit={() => editor.commitRecolor()}
         eyedropper={{ active: picking, onToggle: () => (picking ? editor.cancelEyedropper() : void editor.armEyedropper((c) => editor.recolorSelection(c))) }}
       />
-    </div>
+    </VStack>
   );
 }
 
@@ -122,9 +125,9 @@ function Actions({ editor, view, image }: { editor: Editor; view: View; image?: 
 
   if (view.mode === "paste") {
     return (
-      <div className="flex gap-1">
+      <HStack gap={1}>
         <MenuButton onClick={() => editor.paste()}>{t("pasteHere")}</MenuButton>
-      </div>
+      </HStack>
     );
   }
   const copy = (
@@ -144,7 +147,7 @@ function Actions({ editor, view, image }: { editor: Editor; view: View; image?: 
   );
   return (
     <>
-      <div className="flex flex-wrap justify-center gap-1">
+      <HStack wrap="wrap" justify="center" gap={1}>
         {/* One image: its corner handle resizes it; Crop opens the crop overlay. */}
         {view.kind === "image" && image?.onRemoveBackground ? (
           <MenuButton disabled={image.removing} onClick={() => image.onRemoveBackground?.(view.key)}>
@@ -166,11 +169,11 @@ function Actions({ editor, view, image }: { editor: Editor; view: View; image?: 
           </MenuButton>
         ) : null}
         {copy}
-      </div>
+      </HStack>
       {view.kind === "text" && textOpen ? (
-        <div role="group" aria-label={t("textOptions")} className="max-h-[max(9rem,calc(100dvh-15rem))] w-[min(20rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain">
+        <VStack role="group" aria-label={t("textOptions")} className={styles.textOptionsPanel}>
           <ToolOptions editor={editor} tool="text" />
-        </div>
+        </VStack>
       ) : null}
       {view.kind === "strokes" && colorOpen ? <StrokeColors editor={editor} value={view.strokeColor} /> : null}
     </>
@@ -229,15 +232,19 @@ export function SelectionMenu({ editor, image, topInset = 0 }: { editor: Editor;
 
   if (!view) return null;
   return (
-    <div
+    <Card
       ref={ref}
       role="toolbar"
       aria-label={t("selectionActions")}
-      className="absolute z-10 flex max-w-[calc(100%-1rem)] touch-manipulation flex-col items-center gap-1 rounded-3xl bg-card p-1.5 text-ink shadow-[0_8px_28px_rgba(27,26,31,0.12)]"
+      elevation="med"
+      padding={1.5}
+      className={styles.selectionMenu}
       style={{ left: GAP, top: GAP }}
-      onPointerDown={(e) => e.stopPropagation()}
+      onPointerDown={(e: ReactPointerEvent) => e.stopPropagation()}
     >
-      <Actions key={view.key} editor={editor} view={view} image={image} />
-    </div>
+      <VStack align="center" gap={1}>
+        <Actions key={view.key} editor={editor} view={view} image={image} />
+      </VStack>
+    </Card>
   );
 }

@@ -1,23 +1,36 @@
 "use client";
 
-import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useId, useState } from "react";
+import { ClickableCard } from "@astryxdesign/core/ClickableCard";
+import { Grid } from "@astryxdesign/core/Grid";
+import { Heading } from "@astryxdesign/core/Heading";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Selector } from "@astryxdesign/core/Selector";
+import { Text } from "@astryxdesign/core/Text";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { VStack } from "@astryxdesign/core/VStack";
 import { Figure } from "@/ui/Figure";
 import { Dialog } from "@/ui/Dialog";
-import { Button, ButtonLink, Card, EmptyState, Field, Meta, PageHeader, SectionHeading, buttonClass, cx, inputClass } from "@/ui/kit";
+import { Button, ButtonLink, EmptyState, Meta, PageHeader, SectionHeading } from "@/ui/kit";
 import { Icon } from "@/ui/icons";
 import { spineColor } from "./bits";
 import { serverActions, type FlashcardActions } from "./client-actions";
 import { copy } from "./copy";
+import styles from "./flashcards.module.css";
 import type { DeckSummary, Folder, FormState } from "./types";
 import { TITLE_MAX, validateDeckTitle } from "./validate";
+import { nativeInputProps } from "@/ui/nativeProps";
 
 export const STUDY_ALL = "/app/flashcards/study";
 export const deckHref = (id: string) => `/app/flashcards/${id}`;
 
-/** /app/flashcards: every deck as an index-card box with a coloured spine, plus the due summary. */
+const deckColumns = { minWidth: 240, repeat: "fill" } as const;
+const nativeTitle = nativeInputProps({ required: true, maxLength: TITLE_MAX });
+
+/** /app/flashcards: every deck as a card with a coloured spine, plus the due summary. */
 export function DecksView({ decks, folders, actions = serverActions }: { decks: DeckSummary[]; folders: Folder[]; actions?: FlashcardActions }) {
   const [creating, setCreating] = useState(false);
+  const headingId = useId();
   const due = decks.reduce((n, d) => n + d.due, 0);
   const newDeck = (
     <Button variant={decks.length ? "secondary" : "primary"} icon="plus" onClick={() => setCreating(true)}>
@@ -25,7 +38,7 @@ export function DecksView({ decks, folders, actions = serverActions }: { decks: 
     </Button>
   );
   return (
-    <main className="flex flex-col gap-6">
+    <VStack as="main" gap={6} paddingInline={2} paddingBlock={3}>
       <PageHeader
         title={copy.title}
         description={copy.description}
@@ -43,73 +56,70 @@ export function DecksView({ decks, folders, actions = serverActions }: { decks: 
         }
       />
       {decks.length === 0 ? (
-        <EmptyState
-          figure={<Figure name="riffle" label={copy.figureLabel} />}
-          title={copy.emptyTitle}
-          body={copy.emptyBody}
-          action={newDeck}
-        />
+        <EmptyState figure={<Figure name="riffle" label={copy.figureLabel} />} title={copy.emptyTitle} body={copy.emptyBody} action={newDeck} />
       ) : (
-        <section aria-labelledby="decks-heading" className="flex flex-col gap-3">
-          <SectionHeading id="decks-heading" action={<Meta className="text-[14px] text-ink">{copy.dueToday(due)}</Meta>}>
+        <VStack as="section" aria-labelledby={headingId} gap={3}>
+          <SectionHeading id={headingId} action={<Meta>{copy.dueToday(due)}</Meta>}>
             {copy.decksHeading}
           </SectionHeading>
-          <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 xl:grid-cols-3">
+          <Grid columns={deckColumns} gap={4}>
             {decks.map((d) => (
               <DeckTile key={d.id} deck={d} />
             ))}
-          </ul>
-        </section>
+          </Grid>
+        </VStack>
       )}
       {creating && (
-        <Dialog title={copy.newDeckTitle} onClose={() => setCreating(false)}>
+        <Dialog title={copy.newDeckTitle} onClose={() => setCreating(false)} purpose="form">
           <NewDeckForm folders={folders} action={actions.createDeck} onDone={() => setCreating(false)} />
         </Dialog>
       )}
-    </main>
+    </VStack>
   );
 }
 
 function DeckTile({ deck }: { deck: DeckSummary }) {
   return (
-    <Card as="li" className="relative flex min-w-0 flex-col overflow-hidden">
-      <span aria-hidden="true" className="absolute inset-y-0 left-0 w-2" style={{ backgroundColor: spineColor(deck.color) }} />
-      <div className="flex min-w-0 flex-1 flex-col gap-1 py-4 pr-4 pl-6">
-        <h3 className="m-0 line-clamp-2 text-[17px] leading-6 font-medium tracking-[-0.01em] break-words">
-          <Link href={deckHref(deck.id)} className="rounded-[4px] text-ink no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
-            {deck.title}
-          </Link>
-        </h3>
-        <p className="m-0 flex min-w-0 items-center gap-1.5 text-[13px] text-muted">
-          <Icon name="folder" size={14} className="shrink-0" />
-          <span className="truncate">{deck.folderName ?? copy.noFolder}</span>
-        </p>
-        <p className="m-0 flex items-baseline gap-3 pt-3 text-sm tabular-nums">
-          <span className="text-muted">{copy.cards(deck.cards)}</span>
-          <span className={deck.due > 0 ? "font-medium text-ink" : "text-muted"}>{copy.due(deck.due)}</span>
-        </p>
-      </div>
-      <div className="flex gap-2 border-t border-divider py-3 pr-3 pl-3">
-        <ButtonLink href={deckHref(deck.id)} variant="ghost" size="md" className="px-3" aria-label={copy.openDeckLabel(deck.title)}>
-          {copy.openDeck}
-        </ButtonLink>
-        <ButtonLink
-          href={`${deckHref(deck.id)}/study`}
-          variant={deck.due > 0 ? "secondary" : "ghost"}
-          size="md"
-          className="ml-auto px-3"
-          aria-label={copy.studyDeck(deck.title)}
-        >
-          {copy.study}
-        </ButtonLink>
-      </div>
-    </Card>
+    <ClickableCard href={deckHref(deck.id)} label={deck.title} padding={4}>
+      <HStack gap={4} vAlign="stretch">
+        {/* The deck's colour, as a bar the height of the tile; no Astryx component is a bare colour bar. */}
+        <span aria-hidden="true" className={styles.spine} style={{ background: spineColor(deck.color) }} />
+        <VStack gap={3}>
+          <VStack gap={1}>
+            <Heading level={3}>
+              {/* The title is clamped to two lines; Heading's own maxLines is one line or a tooltip. */}
+              <span className={styles.tileTitle}>{deck.title}</span>
+            </Heading>
+            <HStack gap={1.5} vAlign="center">
+              <Icon name="folder" size={14} />
+              <Text type="supporting" maxLines={1}>
+                {deck.folderName ?? copy.noFolder}
+              </Text>
+            </HStack>
+          </VStack>
+          <HStack gap={3} wrap="wrap">
+            <Text type="supporting" hasTabularNumbers>
+              {copy.cards(deck.cards)}
+            </Text>
+            <Text type="supporting" hasTabularNumbers color={deck.due > 0 ? "primary" : "secondary"} weight={deck.due > 0 ? "medium" : "normal"}>
+              {copy.due(deck.due)}
+            </Text>
+          </HStack>
+          <HStack>
+            <ButtonLink
+              href={`${deckHref(deck.id)}/study`}
+              variant={deck.due > 0 ? "secondary" : "ghost"}
+              size="lg"
+              aria-label={copy.studyDeck(deck.title)}
+            >
+              {copy.study}
+            </ButtonLink>
+          </HStack>
+        </VStack>
+      </HStack>
+    </ClickableCard>
   );
 }
-
-export const selectClass = cx(inputClass, "appearance-none bg-[length:16px] bg-[right_12px_center] bg-no-repeat pr-10");
-const chevron =
-  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235f5a66' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")";
 
 export function NewDeckForm({ folders, action, onDone }: { folders: Folder[]; action: FlashcardActions["createDeck"]; onDone: () => void }) {
   const [state, submit, pending] = useActionState(async (prev: FormState, form: FormData): Promise<FormState> => {
@@ -120,40 +130,33 @@ export function NewDeckForm({ folders, action, onDone }: { folders: Folder[]; ac
     return result;
   }, null);
   const [title, setTitle] = useState("");
+  const [folderId, setFolderId] = useState("");
+  const options = [{ value: "", label: copy.noFolder }, ...folders.map((f) => ({ value: f.id, label: f.name }))];
   return (
-    <form action={submit} className="flex flex-col gap-4" noValidate>
-      <Field label={copy.deckTitle} htmlFor="deck-title" hint={copy.deckTitleHint} error={state?.error}>
-        <input
-          id="deck-title"
-          name="title"
-          required
-          maxLength={TITLE_MAX}
+    // Astryx has no form component and VStack as="form" does not type `action`, so a plain form wraps the stack.
+    <form action={submit} noValidate>
+      <VStack gap={4}>
+        <TextInput
+          label={copy.deckTitle}
+          htmlName="title"
           value={title}
-          onChange={(e) => setTitle(e.target.value)}
+          onChange={setTitle}
+          {...nativeTitle}
           autoComplete="off"
-          className={inputClass}
+          size="lg"
+          description={copy.deckTitleHint}
+          status={state?.error ? { type: "error", message: state.error } : undefined}
         />
-      </Field>
-      {folders.length > 0 && (
-        <Field label={copy.folder} htmlFor="deck-folder">
-          <select id="deck-folder" name="folderId" defaultValue="" className={selectClass} style={{ backgroundImage: chevron }}>
-            <option value="">{copy.noFolder}</option>
-            {folders.map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-      )}
-      <div className="flex flex-wrap gap-2 pt-1">
-        <button type="submit" disabled={pending} className={buttonClass("primary")}>
-          {copy.createDeck}
-        </button>
-        <Button variant="ghost" onClick={onDone}>
-          {copy.cancel}
-        </Button>
-      </div>
+        {folders.length > 0 && <Selector label={copy.folder} htmlName="folderId" options={options} value={folderId} onChange={(v) => setFolderId(v ?? "")} size="lg" />}
+        <HStack wrap="wrap" gap={2}>
+          <Button type="submit" size="lg" disabled={pending}>
+            {copy.createDeck}
+          </Button>
+          <Button variant="ghost" size="lg" onClick={onDone}>
+            {copy.cancel}
+          </Button>
+        </HStack>
+      </VStack>
     </form>
   );
 }

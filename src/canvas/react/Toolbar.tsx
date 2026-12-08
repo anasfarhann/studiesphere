@@ -1,10 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react";
+import { Divider } from "@astryxdesign/core/Divider";
+import { HStack } from "@astryxdesign/core/HStack";
+import { ToggleButton, ToggleButtonGroup } from "@astryxdesign/core/ToggleButton";
+import { Toolbar as AstryxToolbar } from "@astryxdesign/core/Toolbar";
 import { t, type en } from "@/i18n/en";
+import { Card } from "@/ui/kit";
+import { IconButton } from "@/ui/Button";
 import { Icon, type IconName } from "@/ui/icons";
 import type { ToolId } from "../tools/tool";
 import { hasOptions } from "./ToolOptions";
+import styles from "./Toolbar.module.css";
 
 export interface ToolbarProps {
   tool: ToolId;
@@ -43,13 +50,6 @@ const TOOLS: ReadonlyArray<{ id: ToolId; icon: IconName; label: keyof typeof en 
   { id: "hand", icon: "hand", label: "toolHand" },
 ];
 
-const SHADOW = "shadow-[0_8px_28px_rgba(27,26,31,0.10)]";
-const base = "inline-flex shrink-0 touch-manipulation cursor-pointer items-center justify-center rounded-full disabled:cursor-not-allowed disabled:opacity-40";
-const toolBtn = `${base} size-11 text-ink aria-pressed:bg-ink aria-pressed:text-white`;
-const insertBtn = `${base} size-11 bg-ground text-ink`;
-const clusterBtn = `${base} size-11 bg-card text-ink ${SHADOW}`;
-const Divider = () => <span aria-hidden="true" className="mx-1.5 h-7 w-px shrink-0 bg-hairline" />;
-
 /**
  * The canvas top bar, floating over the drawing: title pill, tool pill, undo/redo/history and
  * save status. The bar itself ignores pointer events so strokes can start between the pills.
@@ -79,8 +79,8 @@ export function Toolbar({ tool, onTool, renderOptions, canUndo, canRedo, onUndo,
       document.removeEventListener("pointerdown", onDown);
     };
   }, [showOptions, optionsHidden, close]);
-  // The popover hangs below the bar, whose height varies (it wraps on phones): cap it at the viewport bottom
-  // from its measured top, scrolling inside. The top doesn't depend on the popover's height, so one pass is enough.
+  // The panel hangs below the bar, whose height varies (it wraps on phones): cap it at the viewport bottom
+  // from its measured top, scrolling inside. The top doesn't depend on the panel's height, so one pass is enough.
   useLayoutEffect(() => {
     const pop = popRef.current;
     if (!showOptions || !pop) return;
@@ -97,111 +97,110 @@ export function Toolbar({ tool, onTool, renderOptions, canUndo, canRedo, onUndo,
     setOpen(false);
     onTool(id);
   };
+  const hasInserts = !!(onPhoto || onFile || onRecord);
 
   return (
-    <div
-      ref={barRef}
-      data-testid="canvas-topbar"
-      className="pointer-events-none absolute inset-x-0 top-0 z-20 flex touch-manipulation flex-wrap items-start justify-between gap-3 p-3"
-    >
-      <div className="pointer-events-auto min-w-0 max-w-full">{left}</div>
-      <div className="pointer-events-none order-last flex w-full justify-center 2xl:order-none 2xl:w-auto">
-        <div
-          role="toolbar"
-          aria-label={t("drawingTools")}
-          className={`pointer-events-auto relative flex max-w-full touch-manipulation flex-wrap items-center justify-center gap-1 rounded-[28px] bg-card p-1.5 ${SHADOW}`}
-        >
-          {TOOLS.map((x) => (
-            <button
-              key={x.id}
-              ref={tool === x.id ? triggerRef : undefined}
-              type="button"
-              aria-pressed={tool === x.id}
-              aria-haspopup={hasOptions(x.id) ? "true" : undefined}
-              aria-expanded={tool === x.id && hasOptions(x.id) ? showOptions : undefined}
-              aria-controls={tool === x.id && showOptions ? "tool-options" : undefined}
-              aria-label={t(x.label)}
-              title={t(x.label)}
-              onClick={() => pick(x.id)}
-              className={toolBtn}
-            >
-              <Icon name={x.icon} size={20} />
-            </button>
-          ))}
-          {onPhoto || onFile || onRecord ? <Divider /> : null}
+    <HStack ref={barRef} data-testid="canvas-topbar" wrap="wrap" justify="between" align="start" gap={3} padding={3} className={styles.bar}>
+      {/* A plain wrapper: it only hands pointer events back to the title pill inside the click-through bar. */}
+      <div className={styles.left}>{left}</div>
+      <HStack justify="center" className={styles.center}>
+        {/* Positioning context for the options panel; no Astryx component is a bare positioned box. */}
+        <div className={styles.pillWrap}>
+          <AstryxToolbar
+            label={t("drawingTools")}
+            size="lg"
+            variant="section"
+            className={styles.pill}
+            startContent={
+              <ToggleButtonGroup
+                label={t("drawingTools")}
+                size="lg"
+                value={tool}
+                onChange={(next) => pick((next as ToolId | null) ?? tool)}
+              >
+                {TOOLS.map((x) => (
+                  <ToggleButton
+                    key={x.id}
+                    ref={tool === x.id ? triggerRef : undefined}
+                    value={x.id}
+                    isIconOnly
+                    label={t(x.label)}
+                    size="lg"
+                    className={styles.tool}
+                    icon={<Icon name={x.icon} size={20} />}
+                    aria-haspopup={hasOptions(x.id) ? "true" : undefined}
+                    aria-expanded={tool === x.id && hasOptions(x.id) ? showOptions : undefined}
+                    aria-controls={tool === x.id && showOptions ? "tool-options" : undefined}
+                  />
+                ))}
+              </ToggleButtonGroup>
+            }
+            endContent={
+              hasInserts ? (
+                <HStack align="center" gap={1}>
+                  <Divider orientation="vertical" />
+                  {onPhoto ? (
+                    // click() runs inside the tap handler: iPad Safari only opens the picker from a user gesture.
+                    <IconButton icon="photo" label={t("toolPhoto")} tone="panel" onClick={() => fileRef.current?.click()} />
+                  ) : null}
+                  {onRecord ? <IconButton icon="mic" label={t("toolRecord")} tone="panel" disabled={recordDisabled} onClick={onRecord} /> : null}
+                  {onFile ? <IconButton icon="paperclip" label={t("toolFile")} tone="panel" onClick={() => anyFileRef.current?.click()} /> : null}
+                </HStack>
+              ) : undefined
+            }
+          />
+          {/* Native pickers, opened by the buttons above; Astryx has no hidden file input. */}
           {onPhoto ? (
-            <>
-              {/* click() runs inside the tap handler: iPad Safari only opens the picker from a user gesture. */}
-              <button type="button" aria-label={t("toolPhoto")} title={t("toolPhoto")} onClick={() => fileRef.current?.click()} className={insertBtn}>
-                <Icon name="photo" size={20} />
-              </button>
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/*"
-                hidden
-                data-testid="photo-input"
-                aria-label={t("photoPickerLabel")}
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  e.target.value = "";
-                  if (file) onPhoto(file);
-                }}
-              />
-            </>
-          ) : null}
-          {onRecord ? (
-            <button type="button" aria-label={t("toolRecord")} title={t("toolRecord")} disabled={recordDisabled} onClick={onRecord} className={insertBtn}>
-              <Icon name="mic" size={20} />
-            </button>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              hidden
+              data-testid="photo-input"
+              aria-label={t("photoPickerLabel")}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file) onPhoto(file);
+              }}
+            />
           ) : null}
           {onFile ? (
-            <>
-              <button type="button" aria-label={t("toolFile")} title={t("toolFile")} onClick={() => anyFileRef.current?.click()} className={insertBtn}>
-                <Icon name="paperclip" size={20} />
-              </button>
-              <input
-                ref={anyFileRef}
-                type="file"
-                hidden
-                data-testid="file-input"
-                aria-label={t("filePickerLabel")}
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  e.target.value = "";
-                  if (file) onFile(file);
-                }}
-              />
-            </>
+            <input
+              ref={anyFileRef}
+              type="file"
+              hidden
+              data-testid="file-input"
+              aria-label={t("filePickerLabel")}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file) onFile(file);
+              }}
+            />
           ) : null}
           {showOptions ? (
-            <div
+            <Card
               ref={popRef}
               id="tool-options"
               role="group"
               aria-label={t("toolOptions", { tool: t(TOOLS.find((x) => x.id === tool)?.label ?? "toolPen") })}
               style={optionsHidden ? { display: "none" } : undefined}
-              className={`absolute top-full left-1/2 z-30 mt-2 flex max-h-[calc(100dvh-var(--tool-options-top,140px)-12px)] w-[min(332px,calc(100vw-24px))] overflow-y-auto overscroll-contain -translate-x-1/2 flex-col items-center gap-1 rounded-[28px] bg-card p-1.5 ${SHADOW}`}
+              className={styles.options}
+              elevation="med"
+              padding={1.5}
             >
               {renderOptions?.(tool)}
-            </div>
+            </Card>
           ) : null}
         </div>
-      </div>
-      <div className="pointer-events-auto flex max-w-full shrink-0 items-center gap-2">
-        <button type="button" aria-label={t("undo")} title={t("undo")} disabled={!canUndo} onClick={onUndo} className={clusterBtn}>
-          <Icon name="undo" size={20} />
-        </button>
-        <button type="button" aria-label={t("redo")} title={t("redo")} disabled={!canRedo} onClick={onRedo} className={clusterBtn}>
-          <Icon name="redo" size={20} />
-        </button>
-        {onHistory ? (
-          <button type="button" aria-label={t("toolHistory")} title={t("toolHistory")} onClick={onHistory} className={clusterBtn}>
-            <Icon name="history" size={20} />
-          </button>
-        ) : null}
+      </HStack>
+      <HStack align="center" gap={2} maxWidth="100%" className={styles.cluster}>
+        <IconButton icon="undo" label={t("undo")} disabled={!canUndo} onClick={onUndo} className={styles.floating} />
+        <IconButton icon="redo" label={t("redo")} disabled={!canRedo} onClick={onRedo} className={styles.floating} />
+        {onHistory ? <IconButton icon="history" label={t("toolHistory")} onClick={onHistory} className={styles.floating} /> : null}
         {status}
-      </div>
-    </div>
+      </HStack>
+    </HStack>
   );
 }

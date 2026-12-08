@@ -1,17 +1,29 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState, useId, useState, type FormEvent } from "react";
-import { SUBJECT_COLORS } from "@/features/library/colors";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Grid } from "@astryxdesign/core/Grid";
+import { HStack } from "@astryxdesign/core/HStack";
+import { RadioList, RadioListItem } from "@astryxdesign/core/RadioList";
+import { Selector } from "@astryxdesign/core/Selector";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { TimeInput } from "@astryxdesign/core/TimeInput";
+import { VStack } from "@astryxdesign/core/VStack";
+import { SUBJECT_COLORS, subjectHueToken } from "@/features/library/colors";
 import { t } from "@/i18n/en";
 import { Dialog } from "@/ui/Dialog";
-import { Button, Field, buttonClass, cx, inputClass } from "@/ui/kit";
+import { Button, ButtonLink } from "@/ui/kit";
 import { copy } from "./copy";
+import styles from "./timetable.module.css";
 import type { FormState, TimetableActions, TimetableEntry, TimetableFolder } from "./types";
 import { LOCATION_MAX, TITLE_MAX, validateClass, type ClassErrors } from "./validate";
+import { nativeInputProps } from "@/ui/nativeProps";
 
 const DEFAULT_COLOR = SUBJECT_COLORS.find((c) => c.label === "colorLavender")?.hex ?? SUBJECT_COLORS[0].hex;
-const selectClass = cx(inputClass, "cursor-pointer appearance-auto pr-2");
+const dayOptions = copy.days.map((d, i) => ({ value: String(i + 1), label: d }));
+const asTime = (v: string) => v as Parameters<typeof TimeInput>[0]["value"];
+const maxLength = (n: number) => nativeInputProps({ maxLength: n });
+const error = (message?: string) => (message ? { type: "error" as const, message } : undefined);
 
 /**
  * Add or edit a class. Fields are checked on submit with the same rules the server uses, so mistakes show next to
@@ -33,6 +45,12 @@ export function ClassDialog({
   const id = useId();
   const editing = !!entry;
   const [errors, setErrors] = useState<ClassErrors>({});
+  const [title, setTitle] = useState(entry?.title ?? "");
+  const [weekday, setWeekday] = useState(String(entry?.weekday ?? defaultWeekday));
+  const [startsAt, setStartsAt] = useState(entry?.startsAt ?? "09:00");
+  const [endsAt, setEndsAt] = useState(entry?.endsAt ?? "10:00");
+  const [location, setLocation] = useState(entry?.location ?? "");
+  const [color, setColor] = useState(entry?.color ?? DEFAULT_COLOR);
   const [subjectId, setSubjectId] = useState(entry?.subjectId ?? "");
   const run = (action: TimetableActions["create"]) => async (prev: FormState, form: FormData) => {
     const result = await action(prev, form);
@@ -42,116 +60,89 @@ export function ClassDialog({
   const [state, save, saving] = useActionState(run(editing ? actions.update : actions.create), null);
   const [delState, remove, deleting] = useActionState(run(actions.remove), null);
 
-  const colors = entry && !SUBJECT_COLORS.some((c) => c.hex.toLowerCase() === entry.color.toLowerCase())
+  const colors = (entry && !SUBJECT_COLORS.some((c) => c.hex.toLowerCase() === entry.color.toLowerCase())
     ? [...SUBJECT_COLORS.map((c) => ({ hex: c.hex, name: t(c.label) })), { hex: entry.color, name: entry.color }]
-    : SUBJECT_COLORS.map((c) => ({ hex: c.hex, name: t(c.label) }));
-  const initialColor = entry?.color ?? DEFAULT_COLOR;
+    : SUBJECT_COLORS.map((c) => ({ hex: c.hex, name: t(c.label) })));
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     const v = validateClass(new FormData(e.currentTarget));
     if (!v.ok) {
       e.preventDefault();
       setErrors(v.errors);
-      const first = e.currentTarget.querySelector<HTMLElement>(`[name="${Object.keys(v.errors)[0]}"]`);
-      first?.focus();
+      const first = Object.keys(v.errors)[0];
+      e.currentTarget.querySelector<HTMLElement>(`[name="${first}"], #${CSS.escape(`${id}-${first}`)}`)?.focus();
     } else setErrors({});
   };
   const linked = folders.some((f) => f.id === subjectId) ? subjectId : "";
   const serverError = delState?.error ?? state?.error;
-  const err = (k: keyof ClassErrors) => (errors[k] ? `${id}-${k}-err` : undefined);
+  const folderOptions = [{ value: "", label: copy.fields.noFolder }, ...folders.map((f) => ({ value: f.id, label: f.name }))];
 
   return (
-    <Dialog title={editing ? copy.editClass : copy.addClass} onClose={onClose}>
-      <form action={save} onSubmit={onSubmit} noValidate className="flex min-h-0 flex-col gap-5">
-        {entry && <input type="hidden" name="id" value={entry.id} />}
-        <div className="-mx-1 flex max-h-[calc(100dvh-13rem)] flex-col gap-4 overflow-y-auto px-1 pb-1">
-          <Field label={copy.fields.title} htmlFor={`${id}-title`} error={errors.title}>
-            <input
-              id={`${id}-title`}
-              name="title"
-              defaultValue={entry?.title}
-              maxLength={TITLE_MAX}
-              required
-              autoComplete="off"
-              placeholder={copy.fields.titlePlaceholder}
-              aria-invalid={!!errors.title}
-              aria-describedby={err("title")}
-              className={inputClass}
-            />
-          </Field>
-          <Field label={copy.fields.day} htmlFor={`${id}-day`} error={errors.weekday}>
-            <select id={`${id}-day`} name="weekday" defaultValue={entry?.weekday ?? defaultWeekday} className={selectClass}>
-              {copy.days.map((d, i) => (
-                <option key={d} value={i + 1}>
-                  {d}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label={copy.fields.starts} htmlFor={`${id}-starts`} error={errors.startsAt}>
-              <input id={`${id}-starts`} name="startsAt" type="time" required defaultValue={entry?.startsAt ?? "09:00"} aria-invalid={!!errors.startsAt} className={cx(inputClass, "tabular-nums")} />
-            </Field>
-            <Field label={copy.fields.ends} htmlFor={`${id}-ends`} error={errors.endsAt}>
-              <input id={`${id}-ends`} name="endsAt" type="time" required defaultValue={entry?.endsAt ?? "10:00"} aria-invalid={!!errors.endsAt} className={cx(inputClass, "tabular-nums")} />
-            </Field>
-          </div>
-          <Field label={copy.fields.location} htmlFor={`${id}-location`} hint={copy.fields.locationHint} error={errors.location}>
-            <input id={`${id}-location`} name="location" defaultValue={entry?.location ?? ""} maxLength={LOCATION_MAX} autoComplete="off" aria-invalid={!!errors.location} className={inputClass} />
-          </Field>
-          <fieldset className="m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0">
-            <legend className="mb-1.5 p-0 text-sm font-medium">{copy.fields.colour}</legend>
-            <div className="flex flex-wrap gap-2">
-              {colors.map((c) => (
-                <label key={c.hex} className="relative flex size-11 cursor-pointer items-center justify-center">
-                  <input type="radio" name="color" value={c.hex} defaultChecked={c.hex === initialColor} aria-label={c.name} className="peer absolute inset-0 m-0 cursor-pointer opacity-0" />
-                  <span
-                    aria-hidden="true"
-                    className="size-9 rounded-full shadow-[inset_0_0_0_1px_rgb(27_26_31/0.08)] transition-[box-shadow] duration-150 peer-checked:shadow-[0_0_0_2px_var(--color-card),0_0_0_4px_var(--color-ink)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-ink"
-                    style={{ background: c.hex }}
-                  />
-                </label>
-              ))}
-            </div>
-            {errors.color && (
-              <p role="alert" className="m-0 text-[13px] text-margin-ink">
-                {errors.color}
-              </p>
-            )}
-          </fieldset>
-          <Field label={copy.fields.folder} htmlFor={`${id}-folder`} hint={copy.fields.folderHint}>
-            <select id={`${id}-folder`} name="subjectId" value={linked} onChange={(e) => setSubjectId(e.target.value)} className={selectClass}>
-              <option value="">{copy.fields.noFolder}</option>
-              {folders.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.name}
-                </option>
-              ))}
-            </select>
-          </Field>
-        </div>
-        {serverError && (
-          <p role="alert" className="m-0 text-[13px] text-margin-ink">
-            {serverError}
-          </p>
-        )}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            {editing && (
-              <Button variant="danger" type="submit" form={`${id}-delete`} disabled={deleting || saving}>
-                {deleting ? copy.deleting : copy.delete}
-              </Button>
-            )}
-            {editing && entry?.subjectId && linked === entry.subjectId && (
-              <Link href={`/app/s/${entry.subjectId}`} className={buttonClass("ghost", "md")}>
-                {copy.openNotes}
-              </Link>
-            )}
-          </div>
-          <Button type="submit" disabled={saving || deleting} className="ml-auto">
-            {saving ? copy.saving : editing ? copy.save : copy.addClass}
-          </Button>
-        </div>
+    <Dialog title={editing ? copy.editClass : copy.addClass} onClose={onClose} purpose="form">
+      {/* Astryx has no form component and VStack as="form" does not type `action`, so a plain form wraps the stack. */}
+      <form action={save} onSubmit={onSubmit} noValidate>
+        <VStack gap={4}>
+          {entry && <input type="hidden" name="id" value={entry.id} />}
+          <TextInput
+            label={copy.fields.title}
+            htmlName="title"
+            value={title}
+            onChange={setTitle}
+            {...maxLength(TITLE_MAX)}
+           
+            autoComplete="off"
+            placeholder={copy.fields.titlePlaceholder}
+            status={error(errors.title)}
+          />
+          <Selector label={copy.fields.day} htmlName="weekday" options={dayOptions} value={weekday} onChange={(v) => setWeekday(v ?? weekday)} size="lg" status={error(errors.weekday)} />
+          <Grid columns={2} gap={3}>
+            <TimeInput id={`${id}-startsAt`} label={copy.fields.starts} value={asTime(startsAt)} onChange={(v) => setStartsAt(v ?? "")} size="lg" hourFormat="24h" status={error(errors.startsAt)} />
+            <TimeInput id={`${id}-endsAt`} label={copy.fields.ends} value={asTime(endsAt)} onChange={(v) => setEndsAt(v ?? "")} size="lg" hourFormat="24h" status={error(errors.endsAt)} />
+          </Grid>
+          <input type="hidden" name="startsAt" value={startsAt} />
+          <input type="hidden" name="endsAt" value={endsAt} />
+          <TextInput
+            label={copy.fields.location}
+            htmlName="location"
+            value={location}
+            onChange={setLocation}
+            size="lg"
+            description={copy.fields.locationHint}
+            {...maxLength(LOCATION_MAX)}
+            autoComplete="off"
+            status={error(errors.location)}
+          />
+          <RadioList label={copy.fields.colour} htmlName="color" value={color} onChange={setColor} orientation="horizontal" controlClassName={styles.colours} status={error(errors.color)}>
+            {colors.map((c) => (
+              <RadioListItem
+                key={c.hex}
+                value={c.hex}
+                label={c.name}
+                // A decorative dot in the colour's hue; the label names the colour.
+                startContent={<span aria-hidden="true" className={styles.swatch} style={{ background: subjectHueToken(c.hex) }} />}
+              />
+            ))}
+          </RadioList>
+          <Selector label={copy.fields.folder} htmlName="subjectId" options={folderOptions} value={linked} onChange={(v) => setSubjectId(v ?? "")} size="lg" description={copy.fields.folderHint} />
+          {serverError && <Banner status="error" title={serverError} role="alert" />}
+          <HStack wrap="wrap" align="center" justify="between" gap={2}>
+            <HStack wrap="wrap" align="center" gap={2}>
+              {editing && (
+                <Button variant="danger" type="submit" form={`${id}-delete`} disabled={deleting || saving}>
+                  {deleting ? copy.deleting : copy.delete}
+                </Button>
+              )}
+              {editing && entry?.subjectId && linked === entry.subjectId && (
+                <ButtonLink href={`/app/s/${entry.subjectId}`} variant="ghost">
+                  {copy.openNotes}
+                </ButtonLink>
+              )}
+            </HStack>
+            <Button type="submit" disabled={saving || deleting}>
+              {saving ? copy.saving : editing ? copy.save : copy.addClass}
+            </Button>
+          </HStack>
+        </VStack>
       </form>
       {editing && (
         <form id={`${id}-delete`} action={remove} hidden>

@@ -1,24 +1,29 @@
 import type { ButtonHTMLAttributes, Ref } from "react";
+import { Children } from "react";
+import { Button as AstryxButton } from "@astryxdesign/core/Button";
 import { Icon, type IconName } from "./icons";
-
-const cx = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(" ");
+import styles from "./Button.module.css";
 
 type PillProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "dark" | "light"; icon?: IconName };
 
-export function PillButton({ variant = "dark", icon, className, children, type = "button", ...rest }: PillProps) {
+/** Text button: dark is Astryx's primary, light its secondary. */
+export function PillButton({ variant = "dark", icon, children, type = "button", disabled, className, ...rest }: PillProps) {
+  const label = Children.toArray(children)
+    .map((c) => (typeof c === "string" || typeof c === "number" ? String(c) : ""))
+    .join("");
   return (
-    <button
-      type={type}
+    <AstryxButton
       {...rest}
-      className={cx(
-        "inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-control px-4 text-sm font-medium transition-[background-color,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-50",
-        variant === "dark" ? "bg-ink text-white hover:bg-night" : "bg-card text-ink shadow-[inset_0_0_0_1px_var(--color-hairline)] hover:bg-paper",
-        className,
-      )}
+      type={type}
+      variant={variant === "dark" ? "primary" : "secondary"}
+      size="lg"
+      className={[styles.pill, className].filter(Boolean).join(" ")}
+      label={label || rest["aria-label"] || ""}
+      isDisabled={disabled}
+      icon={icon && <Icon name={icon} size={16} />}
     >
-      {icon && <Icon name={icon} size={16} />}
       {children}
-    </button>
+    </AstryxButton>
   );
 }
 
@@ -27,26 +32,25 @@ type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label
   label: string;
   active?: boolean;
   size?: 44 | 52;
-  /** Resting background: white card (default) or the beige panel, for use on cards. */
+  /** Resting look: a bordered button (default) or the quiet ghost one, for use on cards. */
   tone?: "card" | "panel";
   ref?: Ref<HTMLButtonElement>;
 };
 
-export function IconButton({ icon, label, active, size = 44, tone = "card", className, type = "button", ...rest }: IconButtonProps) {
+/** Icon-only button named by `label`. `active` is a pressed toggle and shows the primary fill. */
+export function IconButton({ icon, label, active, size = 44, tone = "card", type = "button", disabled, className, ...rest }: IconButtonProps) {
   return (
-    <button
-      type={type}
+    <AstryxButton
       {...rest}
-      aria-label={label}
+      isIconOnly
+      type={type}
+      label={label}
       aria-pressed={active === undefined ? undefined : active}
-      className={cx(
-        "inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full disabled:cursor-not-allowed disabled:opacity-50",
-        size === 52 ? "size-[52px]" : "size-11",
-        active ? "bg-ink text-white" : tone === "panel" ? "bg-panel text-ink" : "bg-card text-ink",
-        className,
-      )}
-    >
-      <Icon name={icon} size={size === 52 ? 22 : 20} />
-    </button>
+      variant={active ? "primary" : tone === "panel" ? "ghost" : "secondary"}
+      size="lg"
+      className={[size === 52 ? styles.icon52 : styles.icon44, className].filter(Boolean).join(" ")}
+      isDisabled={disabled}
+      icon={<Icon name={icon} size={size === 52 ? 22 : 20} />}
+    />
   );
 }

@@ -1,72 +1,41 @@
-@import "tailwindcss";
+@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
+@import "@astryxdesign/theme-neutral/fonts.css";
+@import "@astryxdesign/core/reset.css";
+@import "@astryxdesign/core/astryx.css";
+@import "@astryxdesign/theme-neutral/theme.css";
 
 :root {
-  /* Light-only for now: opt out of UA dark styling so panels and swatches keep their contrast. */
+  /*
+   * The phone bottom bar's height: its top border and padding, a 44px button row and its bottom padding (or the home indicator).
+   * Both the content's end padding (ShellFrame) and the layer inset (Providers) read it, so they stay in step with AppRail.
+   */
+  --app-bar-block-size: calc(var(--border-width) + var(--spacing-2) + var(--spacing-11) + max(var(--spacing-2), env(safe-area-inset-bottom)));
+  --app-bar-inset: var(--app-bar-block-size);
+  /* Light-only for now: opt out of UA dark styling so surfaces keep their contrast. */
   color-scheme: light;
-  --background: #f6f2ee;
-  --foreground: #1b1a1f;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: "DM Sans Variable", system-ui, sans-serif;
+/* From 48em the bar is a side nav: nothing floats over the bottom edge. */
+@media (min-width: 48em) {
+  :root {
+    --app-bar-inset: calc(var(--spacing-1) * 0);
+  }
 }
 
-@theme {
-  --color-ground: #f6f2ee;
-  --color-panel: #efe7e0;
-  --color-card: #ffffff;
-  --color-ink: #1b1a1f;
-  --color-muted: #5f5a66;
-  --color-pink: #f6cfcf;
-  --color-peach: #f9dfc0;
-  --color-lavender: #dcd6fa;
-  --color-mint: #c9eedb;
-  --color-sky: #cfe3f7;
-  --color-butter: #f4ebb5;
-  --color-today: #f4d35e;
-  --color-saved: #2f9e6b;
-  --color-hairline: #e8e1da;
-  --color-dashed-line: #cfc6be;
-  --color-night: #3a3740;
-  --color-night-muted: #b8b3be;
-  /* Sign-in previews and fields */
-  --color-paper: #fbf9f7;
-  --color-ink-soft: #3d3943;
-  /* 3.2:1 against --color-field (WCAG 1.4.11 non-text contrast) */
-  --color-field-line: #948a80;
-  --color-field: #fcfaf8;
-  --color-divider: #ede6df;
-  --color-dot: #ddd5cd;
-  --color-pen-blue: #2563eb;
-  --color-now: #dc2626;
-  --font-hand: "Caveat", cursive;
-
-  /* Revamp (direction: a student's desk; paper, ink, index cards).
-   * Signature: the red margin rule of ruled paper. It marks "now" in the timetable, the current card or question,
-   * and the edge of index cards. Used as a line only; text in that red uses --color-margin-ink (5:1 on white). */
-  --color-margin: #d9453a;
-  --color-margin-ink: #b3342a;
-  --color-rule: #e9e3dc; /* the blue-grey-free ruled line on paper */
-  --color-ink-faint: #8a8490;
-  /* One radius per nesting level: controls, cards, panels. */
-  --radius-control: 12px;
-  --radius-card: 16px;
-  --radius-panel: 24px;
-  --ease-out-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --shadow-card: 0 1px 2px rgb(27 26 31 / 0.04), 0 6px 20px rgb(27 26 31 / 0.05);
-  --shadow-lift: 0 2px 4px rgb(27 26 31 / 0.06), 0 16px 40px rgb(27 26 31 / 0.10);
+/* Touch: Astryx's large text fields and selectors are 36px tall; every tappable control is at least 44px. */
+:where(.astryx-text-input, .astryx-selector, .astryx-text-area) {
+  min-block-size: var(--spacing-11);
 }
 
-/* Hairline figures sit on white cards in ink. */
-:root {
-  --hairline-plate: #ffffff;
-  --hairline-hi: #1b1a1f;
-  --hairline-edge: #3d3943;
-  --hairline-mid: #948a80;
-  --hairline-lo: #ddd5cd;
-  --hairline-stroke: 0.9;
+/*
+ * Touch: Astryx's anchored menu rows are 32px; rows get the 44px minimum on a coarse pointer (phones show the menu as a
+ * taller bottom sheet; this covers a touch tablet, where it stays anchored). The menu is drawn in a top-layer popover
+ * outside its component, so the row class is reached globally, like the field floor above.
+ */
+@media (pointer: coarse) {
+  :where(.astryx-dropdown-menu-item) {
+    min-block-size: var(--spacing-11);
+  }
 }
 
 html,
@@ -84,32 +53,10 @@ body {
   }
 }
 
-/* Ruled index-card paper with the red margin rule (flashcards, notes previews). */
-.paper-ruled {
-  background-color: var(--color-paper);
-  background-image:
-    linear-gradient(90deg, transparent 31px, var(--color-margin) 31px, var(--color-margin) 32px, transparent 32px),
-    repeating-linear-gradient(180deg, transparent 0, transparent 27px, var(--color-rule) 27px, var(--color-rule) 28px);
-}
-
-@keyframes rise-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-.rise-in {
-  animation: rise-in 360ms var(--ease-out-soft) both;
-}
-
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans);
+  background: var(--color-background-body);
+  color: var(--color-text-primary);
+  font-family: var(--font-family-body);
   /* viewport-fit=cover: keep content clear of notches, rounded corners and the home indicator */
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
     env(safe-area-inset-left);

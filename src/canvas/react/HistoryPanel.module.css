@@ -1,0 +1,23 @@
+/*
+ * The panel hangs in the right of the drawing box, below the top bar (its top is computed in code). It is not an
+ * Astryx Drawer: a drawer is full height and flush with the viewport top, so it would cover the bar's own buttons
+ * (undo, redo and this panel's toggle), and its portal layer would sit over the drawing surface.
+ */
+.historyPanel {
+  position: absolute;
+  inset-block-end: var(--spacing-3);
+  inset-inline-end: var(--spacing-3);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  inline-size: 20rem;
+  max-inline-size: calc(100% - var(--spacing-6));
+  overflow: hidden;
+  touch-action: manipulation;
+}
+
+.historyBody {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+}

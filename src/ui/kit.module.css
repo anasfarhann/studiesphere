@@ -1,0 +1,22 @@
+/* The Hairline figure in an empty state: a bounded, centred picture above the title. */
+.figure {
+  inline-size: 100%;
+  max-inline-size: 17.5rem;
+  margin-inline: auto;
+}
+
+/* Meta text may be truncated by its caller: let the wrapper shrink inside a flex row. */
+.meta {
+  min-inline-size: 0;
+}
+
+/*
+ * Control heights, kept at the sizes the app already had so every tappable control stays at least 44px (md, lg) and
+ * Astryx's own height is smaller; a min size from the spacing tokens lifts it.
+ */
+.md {
+  min-block-size: var(--spacing-11);
+}
+.lg {
+  min-block-size: var(--spacing-12);
+}

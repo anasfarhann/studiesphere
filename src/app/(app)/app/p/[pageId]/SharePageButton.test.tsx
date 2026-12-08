@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { act } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PreviewTarget } from "@/canvas/preview/page-preview";
@@ -32,7 +32,7 @@ describe("SharePageButton", () => {
   it("is a 44 px button that shares the page", () => {
     render(<SharePageButton pageId="p1" title="Cells" />);
     const b = screen.getByRole("button", { name: "Share page as PDF" });
-    expect(b.className).toMatch(/size-11/);
+    expect(b.className).toMatch(/icon44/);
     fireEvent.click(b);
     expect(m.share).toHaveBeenCalledTimes(1);
   });
@@ -51,13 +51,25 @@ describe("SharePageButton", () => {
     expect(m.args.at(-1)![1]).toBe(live);
   });
 
-  it("is disabled with a busy label while working, and shows errors in an alert inside the viewport", () => {
+  it("is disabled with a busy label while working, and shows errors in a notice inside the viewport", () => {
     m.state = { busy: true, error: "Couldn't make the PDF. Please try again.", ready: false };
     render(<SharePageButton pageId="p1" title="Cells" />);
-    expect((screen.getByRole("button", { name: "Making PDF…" }) as HTMLButtonElement).disabled).toBe(true);
-    const alert = screen.getByRole("alert");
-    expect(alert.textContent).toMatch(/Couldn't make the PDF/);
-    expect(alert.className).toMatch(/max-w-\[calc\(100vw-/);
+    expect(screen.getByRole("button", { name: "Making PDF…" })).toHaveAttribute("aria-disabled", "true");
+    const notice = screen.getByText(/Couldn't make the PDF/).closest('[class*="notice"]') as HTMLElement;
+    expect(notice).not.toBeNull(); // positioned under the pill and capped to the viewport width by the module
+  });
+
+  it("announces the error once: our notice has no alert role, only Astryx's assertive region carries it", async () => {
+    m.state = { busy: false, error: "Couldn't make the PDF. Please try again.", ready: false };
+    const { container } = render(<SharePageButton pageId="p1" title="Cells" />);
+    const message = /Couldn't make the PDF/;
+    const visible = screen.getByText(message);
+    expect(visible.closest('[role="alert"], [aria-live="assertive"]')).toBeNull();
+    // Every live source that carries the message, anywhere in the document.
+    const sources = () => [...document.querySelectorAll('[role="alert"], [aria-live="assertive"]')].filter((el) => message.test(el.textContent ?? ""));
+    await waitFor(() => expect(sources()).toHaveLength(1));
+    expect(sources()[0].hasAttribute("data-astryx-live-region")).toBe(true);
+    expect(container.querySelector('[role="alert"]')).toBeNull();
   });
 
   it("offers a Share button once the PDF is ready but needs a fresh tap", () => {
@@ -84,7 +96,7 @@ describe("SharePageButton", () => {
   it("clears the error on a press outside it, but not inside it, and never stops the event", () => {
     m.state = { busy: false, error: "Couldn't make the PDF. Please try again.", ready: false };
     render(<SharePageButton pageId="p1" title="Cells" />);
-    fireEvent.pointerDown(screen.getByRole("alert"));
+    fireEvent.pointerDown(screen.getByText(/Couldn't make the PDF/));
     expect(m.clearError).not.toHaveBeenCalled();
     const ev = new Event("pointerdown", { bubbles: true, cancelable: true });
     document.body.dispatchEvent(ev);
@@ -96,7 +108,7 @@ describe("SharePageButton", () => {
     m.state = { busy: false, error: null, ready: true };
     render(<SharePageButton pageId="p1" title="Cells" />);
     const close = screen.getByRole("button", { name: "Dismiss" });
-    expect(close.className).toMatch(/size-11/);
+    expect(close.className).toMatch(/icon44/);
     fireEvent.click(close);
     expect(m.dismissReady).toHaveBeenCalledTimes(1);
   });

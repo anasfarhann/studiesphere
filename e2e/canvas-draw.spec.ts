@@ -147,11 +147,15 @@ for (const [w, h] of [[834, 1194], [390, 844]] as const) {
     await expect(pen).toHaveAttribute("aria-expanded", "true");
     const slider = page.getByRole("slider", { name: "Pen size" });
     await expect(slider).toBeVisible();
-    await slider.fill("12");
+    // Astryx's slider is a div[role=slider], not an input: set the size with the arrow keys (3 -> 12).
+    await slider.focus();
+    for (let i = 0; i < 9; i++) await page.keyboard.press("ArrowRight");
     await expect(page.getByText("12 px")).toBeVisible();
 
     // Every control in the panel sits inside the viewport and is at least 44px tall.
-    const controls = page.locator("#tool-options").getByRole("slider").or(page.locator("#tool-options button"));
+    // The Astryx slider's thumb is a 20px knob inside a 44px-tall field (its touch hit area is larger on a finger),
+    // so the field stands in for the old range input.
+    const controls = page.locator("#tool-options .astryx-slider-control").or(page.locator("#tool-options button"));
     const n = await controls.count();
     expect(n).toBeGreaterThan(1);
     for (let i = 0; i < n; i++) {

@@ -1,0 +1,49 @@
+/* The colour picker's own surfaces: a hue ring and a saturation/value square, positioned from computed geometry. */
+.stage {
+  position: relative;
+  flex-shrink: 0;
+}
+
+/* The full hue spectrum in equal steps (the ring is masked into a band in ColorWheel.tsx). */
+.ring {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-full);
+  background: conic-gradient(
+    from 0deg,
+    hsl(0 100% 50%),
+    hsl(60 100% 50%),
+    hsl(120 100% 50%),
+    hsl(180 100% 50%),
+    hsl(240 100% 50%),
+    hsl(300 100% 50%),
+    hsl(360 100% 50%)
+  );
+}
+
+/* Saturation grows left to right toward the hue (--hue, set inline), brightness bottom to top. */
+.square {
+  position: absolute;
+  border-radius: var(--radius-element);
+  background:
+    linear-gradient(to top, black, transparent),
+    linear-gradient(to right, white, var(--hue));
+}
+
+.ring:focus-visible,
+.square:focus-visible {
+  outline: var(--focus-outline-width) var(--focus-outline-style) var(--focus-outline-color);
+  outline-offset: var(--focus-outline-offset);
+}
+
+/* The handles: a ring of white then the text colour, readable on any hue. */
+.point {
+  position: absolute;
+  inline-size: 1.375rem;
+  block-size: 1.375rem;
+  translate: -50% -50%;
+  pointer-events: none;
+  border: calc(var(--spacing-0-5) + var(--border-width)) solid white;
+  border-radius: var(--radius-full);
+  box-shadow: 0 0 0 var(--spacing-0-5) var(--color-text-primary);
+}

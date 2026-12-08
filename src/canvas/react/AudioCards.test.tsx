@@ -59,8 +59,8 @@ describe("AudioCards", () => {
     render(<AudioCards editor={editor} resolveUrl={async (p) => `https://x/${p}`} forgetUrl={() => {}} />);
     await flush();
     const [a, b] = screen.getAllByTestId("audio-play");
-    expect(a.className).toContain("pointer-events-none");
-    expect(b.className).not.toContain("pointer-events-none");
+    expect(getComputedStyle(a).pointerEvents).toBe("none");
+    expect(getComputedStyle(b).pointerEvents).not.toBe("none");
   });
 
   it("pause stops playback", async () => {

@@ -49,7 +49,7 @@ describe("ImagePreview", () => {
     const img = (await screen.findByRole("img", { name: "Photo preview" })) as HTMLImageElement;
     const frame = screen.getByTestId("image-preview-frame");
     const toggle = screen.getByRole("button", { name: "Show whole photo" });
-    expect(toggle.className).toMatch(/\bh-11\b/);
+    expect(toggle.className).toMatch(/\b(md|lg)\b/); // the kit's 44px-tall sizes
     fireEvent.click(toggle);
     expect(img.style.width).toBe("100%");
     expect(img.style.left).toBe("0%");
@@ -81,17 +81,18 @@ describe("BackgroundStatus", () => {
     expect(chip.textContent).toContain("Removing background… 40%");
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(onCancel).toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Cancel" }).className).toMatch(/\bh-11\b/);
+    expect(screen.getByRole("button", { name: "Cancel" }).className).toMatch(/\b(md|lg)\b/); // the kit's 44px-tall sizes
 
     rerender(<BackgroundStatus status={{ kind: "working", id: "img", percent: 75 }} onCancel={onCancel} onDismiss={onDismiss} />);
     expect(chip.textContent).toContain("Removing background… 75%");
 
     rerender(<BackgroundStatus status={{ kind: "error", message: "Couldn't remove the background. The photo is unchanged." }} onCancel={onCancel} onDismiss={onDismiss} />);
-    expect(screen.getByRole("status").textContent).toContain("The photo is unchanged");
+    // Astryx's Button keeps its own empty live region, so the status is found by name.
+    expect(screen.getByRole("status", { name: "Background removal status" }).textContent).toContain("The photo is unchanged");
     fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
     expect(onDismiss).toHaveBeenCalled();
 
     rerender(<BackgroundStatus status={{ kind: "idle" }} onCancel={onCancel} onDismiss={onDismiss} />);
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByRole("status", { name: "Background removal status" })).toBeNull();
   });
 });

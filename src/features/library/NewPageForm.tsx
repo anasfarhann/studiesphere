@@ -1,12 +1,17 @@
 "use client";
 
-import { useActionState, useState, useSyncExternalStore } from "react";
+import { useActionState, useRef, type RefObject, useState, useSyncExternalStore } from "react";
 import { useFormStatus } from "react-dom";
 import { t } from "@/i18n/en";
-import { PillButton } from "@/ui/Button";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Button } from "@astryxdesign/core/Button";
+import { Popover } from "@astryxdesign/core/Popover";
+import { VStack } from "@astryxdesign/core/VStack";
+import { IconButton, PillButton } from "@/ui/Button";
 import { Icon } from "@/ui/icons";
 import { createFolderPageAction, createQuickPageAction } from "./actions";
 import type { FormState } from "./form-error";
+import styles from "./NewPageForm.module.css";
 
 function Submit({ variant, className }: { variant: "pill" | "rail"; className?: string }) {
   const { pending } = useFormStatus();
@@ -18,9 +23,16 @@ function Submit({ variant, className }: { variant: "pill" | "rail"; className?: 
     );
   }
   return (
-    <button type="submit" aria-label={t("navNewPage")} title={t("navNewPage")} disabled={pending} className={className}>
-      <Icon name="plus" />
-    </button>
+    <Button
+      type="submit"
+      isIconOnly
+      variant="primary"
+      size="lg"
+      label={t("navNewPage")}
+      icon={<Icon name="plus" size={20} />}
+      isDisabled={pending}
+      className={className}
+    />
   );
 }
 
@@ -30,52 +42,79 @@ const serverZone = () => "";
 
 /**
  * One-tap "New page". The button disables while the action runs, so a double tap submits once. A failure is
- * shown inline (pill: on its own line in the row; rail: a small dismissible popover beside the button).
+ * shown inline (pill: a banner under the button; rail: a small dismissible popover above the phone bar's button).
  * With `folderId` the page goes into that folder, otherwise into Quick notes.
  */
-export function NewPageForm({ variant, className, folderId }: { variant: "pill" | "rail"; className?: string; folderId?: string }) {
+export function NewPageForm({
+  variant,
+  className,
+  folderId,
+}: {
+  variant: "pill" | "rail";
+  className?: string;
+  folderId?: string;
+}) {
   const tz = useSyncExternalStore(noSubscribe, browserZone, serverZone);
-  const [state, action] = useActionState(folderId ? createFolderPageAction.bind(null, folderId) : createQuickPageAction, null);
+  const [state, action] = useActionState(
+    folderId ? createFolderPageAction.bind(null, folderId) : createQuickPageAction,
+    null,
+  );
   // Each failed submit returns a fresh object, so dismissing hides only that one.
   const [dismissed, setDismissed] = useState<FormState>(null);
   const error = state && state !== dismissed ? t("quickPageError") : null;
+  const isPill = variant === "pill";
+  const anchor = useRef<HTMLFormElement>(null);
   const form = (
-    <form action={action} className="contents">
+    // Wraps the button only so it can submit the hidden time zone; `contents` keeps the form out of the layout.
+    <form ref={anchor} action={action} className={isPill ? styles.form : styles.anchor}>
       <input type="hidden" name="tz" value={tz} />
       <Submit variant={variant} className={className} />
     </form>
   );
-  if (variant === "pill") {
+  if (isPill) {
     return (
-      <>
+      <VStack gap={2} hAlign="start">
         {form}
-        {error ? (
-          <p role="alert" className="order-last basis-full text-sm text-red-700">
-            {error}
-          </p>
-        ) : null}
-      </>
+        {error ? <Banner status="error" title={error} role="alert" /> : null}
+      </VStack>
     );
   }
+  // Rail (the phone bar): the error floats above the button in a popover that opens only on failure.
   return (
-    <div className="relative">
+    <>
       {form}
-      {error ? (
-        <div
-          role="alert"
-          className="absolute bottom-full left-0 z-40 mb-2 flex w-60 max-w-[calc(100vw-1rem)] items-center gap-2 rounded-3xl bg-card py-1 pr-1 pl-4 text-sm text-red-700 shadow-[0_8px_28px_rgba(27,26,31,0.12)] md:top-0 md:bottom-auto md:left-full md:mb-0 md:ml-3"
-        >
-          <span className="min-w-0 flex-1">{error}</span>
-          <button
-            type="button"
-            aria-label={t("quickPageErrorDismiss")}
-            onClick={() => setDismissed(state)}
-            className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink"
-          >
-            <Icon name="close" size={16} />
-          </button>
-        </div>
-      ) : null}
-    </div>
+      <Popover
+        isOpen={error !== null}
+        onOpenChange={(open) => {
+          if (!open) setDismissed(state);
+        }}
+        isEnabled={false}
+        label={t("quickPageError")}
+        role="none"
+        isModal={false}
+        hasAutoFocus={false}
+        hasCloseButton={false}
+        placement="above"
+        alignment="start"
+        padding={0}
+        width="15rem"
+        anchorRef={anchor as RefObject<HTMLElement>}
+        content={
+          <Banner
+            status="error"
+            title={error ?? ""}
+            role="alert"
+            endContent={
+              <IconButton
+                icon="close"
+                label={t("quickPageErrorDismiss")}
+                tone="panel"
+                onClick={() => setDismissed(state)}
+              />
+            }
+          />
+        }
+      />
+    </>
   );
 }

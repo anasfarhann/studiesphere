@@ -1,0 +1,438 @@
+/*
+ * Landing layout, tokens only. Astryx components carry type, colour and controls; this module places them: a centred
+ * container, the column splits, the product frames and the sample views' small geometry.
+ */
+
+.page {
+  --gap-section: calc(var(--spacing-12) * 2);
+  --gap-block: var(--spacing-10);
+  --container: 80rem;
+
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100dvh;
+  background: var(--color-background-body);
+  color: var(--color-text-primary);
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--gap-section);
+  padding-block: var(--spacing-6) var(--gap-section);
+}
+
+@media (max-width: 40rem) {
+  .page {
+    --gap-section: calc(var(--spacing-12) + var(--spacing-4));
+  }
+}
+
+.container {
+  inline-size: 100%;
+  max-inline-size: var(--container);
+  margin-inline: auto;
+  padding-inline: var(--spacing-6);
+  box-sizing: border-box;
+}
+
+@media (max-width: 40rem) {
+  .container {
+    padding-inline: var(--spacing-4);
+  }
+}
+
+/* The top bar: the wordmark link is a 44px target. */
+
+.home {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--spacing-11);
+  padding-inline: var(--spacing-1);
+  border-radius: var(--radius-element);
+  color: inherit;
+  text-decoration: none;
+}
+
+.home:focus-visible {
+  outline: calc(var(--border-width) * 2) solid var(--color-accent);
+  outline-offset: var(--spacing-0-5);
+}
+
+@media (max-width: 40rem) {
+  .tour {
+    display: none;
+  }
+}
+
+/* Unequal column splits (ratios at a breakpoint, which Astryx Grid does not express). One column on a phone. */
+
+.splitHero,
+.splitNarrowHead,
+.splitWideHead {
+  display: grid;
+  gap: var(--spacing-8);
+  min-inline-size: 0;
+}
+
+@media (min-width: 60rem) {
+  .splitHero {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: var(--spacing-12);
+    align-items: center;
+  }
+  .splitNarrowHead {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: var(--spacing-10);
+  }
+  .splitWideHead {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: var(--spacing-12);
+    align-items: center;
+  }
+  .headLast {
+    order: 2;
+  }
+}
+
+.hero {
+  padding-block: var(--spacing-4) 0;
+}
+
+@media (min-width: 60rem) {
+  .hero {
+    min-block-size: calc(100dvh - var(--spacing-12) * 2);
+    display: grid;
+    align-items: center;
+  }
+}
+
+.anchor {
+  scroll-margin-block-start: var(--spacing-12);
+}
+
+/* Product pictures: captures and built views share one frame. */
+
+.frame {
+  position: relative;
+  margin: 0;
+  min-inline-size: 0;
+  overflow: hidden;
+  border-radius: var(--radius-container);
+  border: var(--border-width) solid var(--color-border);
+  background: var(--color-background-card);
+}
+
+.frame > img,
+.shot {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.mutedFrame {
+  background: var(--color-background-muted);
+  padding: var(--spacing-4);
+}
+
+@media (min-width: 40rem) {
+  .mutedFrame {
+    padding: var(--spacing-8);
+  }
+}
+
+/* On a phone the whole home screen is too small to read: crop to the folders row, at a readable size. */
+
+@media (max-width: 40rem) {
+  .shot {
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    object-position: 0% 100%;
+  }
+}
+
+/* The map: two lanes of nodes joined by labelled links. */
+
+/* The map lanes: five tracks (node, link, node, link, node) from 60rem, a column below: not an equal grid. */
+.lane {
+  display: grid;
+  gap: var(--spacing-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.node {
+  min-inline-size: 0;
+}
+
+.chip {
+  min-block-size: calc(var(--spacing-12) + var(--spacing-4));
+  padding: var(--spacing-2) var(--spacing-3);
+  border-radius: var(--radius-element);
+  background: var(--color-background-muted);
+}
+
+.edge {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.edge::before,
+.edge::after {
+  content: "";
+  flex: 1 1 var(--spacing-4);
+  min-inline-size: var(--spacing-4);
+  border-block-start: var(--border-width) dashed var(--color-border-emphasized);
+}
+
+@media (min-width: 60rem) {
+  .lane {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--spacing-2);
+  }
+  .edge {
+    min-inline-size: calc(var(--spacing-12) * 2 + var(--spacing-4));
+  }
+}
+
+@media (max-width: 59.99rem) {
+  .edge {
+    flex-direction: column;
+    align-items: flex-start;
+    padding-inline-start: var(--spacing-6);
+    min-block-size: calc(var(--spacing-12) + var(--spacing-4));
+  }
+  .edge::before,
+  .edge::after {
+    flex: 1 1 var(--spacing-3);
+    min-inline-size: 0;
+    min-block-size: var(--spacing-3);
+    border-block-start: 0;
+    border-inline-start: var(--border-width) dashed var(--color-border-emphasized);
+  }
+}
+
+/* Subject colours, from the Astryx tinted backgrounds. */
+
+.pink {
+  background: var(--color-background-pink);
+}
+
+.peach {
+  background: var(--color-background-orange);
+}
+
+.lavender {
+  background: var(--color-background-purple);
+}
+
+.mint {
+  background: var(--color-background-green);
+}
+
+.sky {
+  background: var(--color-background-blue);
+}
+
+.butter {
+  background: var(--color-background-yellow);
+}
+
+/* The week grid. */
+
+.weekScroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.weekScroll:focus-visible {
+  outline: var(--border-width) solid var(--color-accent);
+  outline-offset: calc(var(--spacing-1) * -1);
+}
+
+.week {
+  --row: var(--spacing-7);
+
+  display: grid;
+  grid-template-columns: calc(var(--spacing-12) + var(--spacing-1)) repeat(5, minmax(0, 1fr));
+  grid-template-rows: var(--spacing-10) repeat(16, var(--row));
+  min-inline-size: calc(var(--spacing-12) * 12.5);
+  column-gap: var(--spacing-2);
+  padding: var(--spacing-6);
+}
+
+.dayHead {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: start;
+  padding-block: var(--spacing-1-5);
+  border-block-end: calc(var(--border-width) * 2) solid transparent;
+}
+
+.today {
+  border-block-end-color: var(--color-text-primary);
+}
+
+.hour {
+  transform: translateY(calc(var(--spacing-2) * -1));
+}
+
+.weekCol {
+  border-inline-start: var(--border-width) solid var(--color-border);
+  background-image: repeating-linear-gradient(to bottom, var(--color-border) 0 var(--border-width), transparent var(--border-width) calc(var(--row) * 2));
+}
+
+.block {
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  margin: var(--spacing-0-5);
+  padding: var(--spacing-1) var(--spacing-2);
+  overflow: hidden;
+  border-radius: var(--radius-element);
+}
+
+.nowBlock {
+  box-shadow: inset 0 0 0 calc(var(--border-width) * 2) var(--color-text-primary);
+}
+
+.nowCol {
+  position: relative;
+}
+
+.nowLine {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 2;
+  block-size: calc(var(--border-width) * 2);
+  background: var(--color-error);
+}
+
+.nowLine::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: calc(var(--spacing-2) * -1);
+  inset-block-start: 50%;
+  inline-size: var(--spacing-2);
+  block-size: var(--spacing-2);
+  border-radius: var(--radius-full);
+  background: var(--color-error);
+  transform: translateY(-50%);
+}
+
+/* The quiz lobby: an 8/4 split (a ratio, as above) inside the product frame. */
+
+.lobby {
+  display: grid;
+  gap: var(--spacing-10);
+  padding: var(--spacing-6);
+}
+
+@media (min-width: 40rem) {
+  .lobby {
+    padding: var(--spacing-10);
+  }
+}
+
+@media (min-width: 60rem) {
+  .lobby {
+    grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+    align-items: center;
+    gap: var(--spacing-12);
+    padding: var(--spacing-12);
+  }
+}
+
+/* One code character: a tile in the Grid's six equal columns. */
+.cell {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 5;
+  border-radius: var(--radius-element);
+  background: var(--color-background-muted);
+  border: var(--border-width) solid var(--color-border);
+  font-size: var(--text-display-3-size);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.player {
+  min-block-size: var(--spacing-12);
+  border-block-start: var(--border-width) solid var(--color-border);
+}
+
+/* Questions as rows. */
+
+/* Questions: the term and its answer split 5/7 from 60rem (a ratio, which Astryx Grid does not express). */
+.rows {
+  margin: 0;
+  padding: 0;
+}
+
+.rows > div {
+  display: grid;
+  gap: var(--spacing-2);
+  padding-block: var(--spacing-6);
+  border-block-start: var(--border-width) solid var(--color-border);
+}
+
+.rows > div:last-child {
+  border-block-end: var(--border-width) solid var(--color-border);
+}
+
+.rows dd {
+  margin: 0;
+}
+
+@media (min-width: 60rem) {
+  .rows > div {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: var(--spacing-8);
+    align-items: baseline;
+  }
+}
+
+.footer {
+  padding-block-end: var(--spacing-12);
+}
+
+/* The study card. */
+
+.cardFace {
+  min-block-size: calc(var(--spacing-12) * 5);
+}
+
+@media (min-width: 40rem) {
+  .cardFace {
+    min-block-size: calc(var(--spacing-12) * 6);
+  }
+}
+
+.answer {
+  transition:
+    opacity var(--duration-medium) var(--ease-entrance),
+    transform var(--duration-medium) var(--ease-entrance);
+}
+
+@starting-style {
+  .answer {
+    opacity: 0;
+    transform: translateY(var(--spacing-1));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .answer {
+    transition: none;
+  }
+}
+
+/* The polite announcement of the answer: read by screen readers, not drawn. */

@@ -7,6 +7,7 @@ import { DeckView } from "@/features/flashcards/DeckView";
 import { DecksView } from "@/features/flashcards/DecksView";
 import { StudySession } from "@/features/flashcards/StudySession";
 import type { Card, DeckDetail, DeckSummary, Folder, StudyCard } from "@/features/flashcards/types";
+import { DECK_COLORS } from "./fixture-colors";
 
 export type FixtureView = "decks" | "deck" | "study" | "empty";
 
@@ -29,9 +30,9 @@ const folders: Folder[] = [
 ];
 
 const decks: DeckSummary[] = [
-  { id: "d1", title: "Cell biology", folderId: "f1", folderName: "Biology", color: "#F6CFCF", cards: 8, due: 5 },
-  { id: "d2", title: "Organic chemistry: functional groups and reactions", folderId: "f2", folderName: "Chemistry", color: "#F9DFC0", cards: 24, due: 0 },
-  { id: "d3", title: "French verbs", folderId: "f3", folderName: "French", color: "#CFE3F7", cards: 41, due: 12 },
+  { id: "d1", title: "Cell biology", folderId: "f1", folderName: "Biology", color: DECK_COLORS.pink, cards: 8, due: 5 },
+  { id: "d2", title: "Organic chemistry: functional groups and reactions", folderId: "f2", folderName: "Chemistry", color: DECK_COLORS.peach, cards: 24, due: 0 },
+  { id: "d3", title: "French verbs", folderId: "f3", folderName: "French", color: DECK_COLORS.sky, cards: 41, due: 12 },
   { id: "d4", title: "World War I dates", folderId: null, folderName: null, color: null, cards: 15, due: 3 },
 ];
 

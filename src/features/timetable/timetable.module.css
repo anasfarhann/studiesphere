@@ -1,0 +1,347 @@
+/*
+ * Timetable geometry, tokens only. Astryx components carry type, colour and controls; this module places what they
+ * cannot: classes positioned by time on the week grid, the now line, and the rows' time column and colour stripe.
+ */
+
+/* The week grid: a column per day, blocks placed by time inside it (content geometry). One hour is 4rem. */
+
+.week {
+  --hour: calc(var(--spacing-12) + var(--spacing-4));
+}
+
+.cols {
+  display: grid;
+  grid-template-columns: var(--spacing-12) repeat(var(--days), minmax(0, 1fr));
+}
+
+.headRow {
+  border-block-end: var(--border-width) solid var(--color-border);
+}
+
+.dayHead {
+  display: flex;
+  gap: var(--spacing-1-5);
+  min-inline-size: 0;
+  min-block-size: var(--spacing-11);
+  padding-inline: var(--spacing-3);
+  align-items: center;
+  border-inline-start: var(--border-width) solid var(--color-border);
+}
+
+.dayCol {
+  position: relative;
+  min-inline-size: 0;
+  border-inline-start: var(--border-width) solid var(--color-border);
+}
+
+.todayCol {
+  background: var(--color-background-muted);
+}
+
+.track {
+  position: relative;
+  block-size: calc(var(--hours) * var(--hour));
+}
+
+.hourLabel {
+  position: absolute;
+  inset-inline-end: var(--spacing-2);
+  transform: translateY(var(--spacing-1-5));
+}
+
+.hourRule {
+  position: absolute;
+  inset-inline: 0;
+  block-size: var(--border-width);
+  background: var(--color-border);
+}
+
+.classes {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A class cell: placed by time and lane; a size container so narrow (overlapping) blocks can drop detail. */
+.cell {
+  position: absolute;
+  container-type: inline-size;
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  inline-size: 100%;
+  block-size: 100%;
+  min-inline-size: 0;
+  padding: var(--spacing-1-5) var(--spacing-2);
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-element);
+  color: var(--color-text-primary);
+  text-align: start;
+  cursor: pointer;
+  transition: box-shadow var(--duration-medium) var(--ease-entrance);
+}
+
+.blockShort {
+  padding-block: var(--spacing-1);
+}
+
+@media (hover: hover) {
+  .block:hover {
+    box-shadow: var(--shadow-low);
+  }
+}
+
+.block:focus-visible,
+.rowMain:focus-visible {
+  outline: var(--focus-outline-width) var(--focus-outline-style) var(--focus-outline-color);
+  outline-offset: var(--focus-outline-offset);
+}
+
+.line {
+  display: block;
+  inline-size: 100%;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.padEnd {
+  padding-inline-end: var(--spacing-6);
+}
+
+.notes {
+  position: absolute;
+  inset-inline-end: var(--spacing-1);
+}
+
+.notesLow {
+  inset-block-end: var(--spacing-1);
+}
+
+.notesHigh {
+  inset-block-start: var(--spacing-1);
+}
+
+@container (max-inline-size: 6rem) {
+  .block {
+    padding-inline: var(--spacing-1);
+    padding-block: var(--spacing-1);
+  }
+
+  /* Overlapping blocks are narrow: wrap the title onto two lines and keep only the start time. */
+  .line {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    hyphens: auto;
+    padding-inline-end: 0;
+  }
+
+  .detail,
+  .notes {
+    display: none;
+  }
+}
+
+/* The now line: a line in the error colour with a dot at its start. */
+
+.nowLine {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.nowDot {
+  flex: none;
+  inline-size: var(--spacing-2);
+  block-size: var(--spacing-2);
+  margin-inline-start: calc(var(--spacing-1) * -1);
+  border-radius: var(--radius-full);
+  background: var(--color-error);
+}
+
+.nowRule {
+  flex: 1;
+  min-inline-size: 0;
+  block-size: calc(var(--border-width) * 2);
+  background: var(--color-error);
+}
+
+.nowInline {
+  position: static;
+  transform: none;
+  margin-block: var(--spacing-0-5);
+}
+
+.nowInline .nowDot {
+  margin-inline-start: 0;
+}
+
+.nowTime {
+  flex: none;
+  padding-inline-start: var(--spacing-2);
+  color: var(--color-text-error);
+}
+
+/* Day list rows. */
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ended {
+  opacity: 0.6;
+}
+
+/* The row's button: a time column, a colour stripe and two lines of text, which one Astryx Button label cannot hold. */
+.rowMain {
+  display: flex;
+  flex: 1;
+  align-items: stretch;
+  gap: var(--spacing-3);
+  min-inline-size: 0;
+  min-block-size: var(--spacing-12);
+  padding: var(--spacing-2) var(--spacing-3);
+  border: 0;
+  border-radius: var(--radius-container);
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .rowMain:hover {
+    background: var(--color-background-muted);
+  }
+}
+
+/* A read-only row takes the width the notes link leaves. */
+.grow {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.times {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  inline-size: var(--spacing-12);
+}
+
+.stripe {
+  flex: none;
+  align-self: stretch;
+  inline-size: var(--spacing-1);
+  border-radius: var(--radius-full);
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.notesLink {
+  flex: none;
+  min-inline-size: var(--spacing-11);
+  min-block-size: var(--spacing-11);
+}
+
+/* Phone day picker: seven equal days, each a 44px target; the dot shows the day has classes. */
+
+/* Seven 44px days need nearly the full phone width: on the narrowest phones the strip bleeds edge to edge through the 2 x 8px page padding. */
+@media (max-width: 24em) {
+  .dayStrip {
+    margin-inline: calc(-1 * var(--spacing-4));
+  }
+}
+
+.day {
+  min-inline-size: 0;
+  min-block-size: var(--spacing-11);
+  padding-inline: 0;
+}
+
+.dayDot {
+  display: block;
+  inline-size: var(--spacing-1);
+  block-size: var(--spacing-1);
+  border-radius: var(--radius-full);
+  background: transparent;
+}
+
+.hasClasses {
+  background: currentcolor;
+  opacity: 0.5;
+}
+
+/* The week grid shows from 48em, the day list below it. */
+
+.phoneOnly {
+  min-inline-size: 0;
+}
+
+@media (max-width: 47.99em) {
+  .weekOnly {
+    display: none;
+  }
+}
+
+@media (min-width: 48em) {
+  .phoneOnly {
+    display: none;
+  }
+}
+
+/* The page's own column. */
+
+.main {
+  min-inline-size: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .block {
+    transition: none;
+  }
+}
+
+/* The grid's card clips the blocks and the now dot to its rounded corners. */
+.clip {
+  overflow: hidden;
+}
+
+/* The colour dot beside a colour's name in the class form. */
+.swatch {
+  display: block;
+  inline-size: var(--spacing-5);
+  block-size: var(--spacing-5);
+  border-radius: var(--radius-full);
+  box-shadow: inset 0 0 0 var(--border-width) var(--color-border-control);
+}
+
+/* Six colour choices in two columns, so each label has room and each row is a 44px target. */
+.colours {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-1) var(--spacing-3);
+}
+
+.colours > * {
+  min-block-size: var(--spacing-11);
+}

@@ -70,3 +70,35 @@ test("empty view: figure and New deck", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "No decks yet" })).toBeVisible();
   await expect(page.getByRole("button", { name: "New deck" })).toBeVisible();
 });
+
+test("study controls are at least 44px tall at 390", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/dev/flashcards?view=study");
+  await flip(page);
+  for (const name of [/^Again, next in/, /^Hard, next in/, /^Good, next in/, /^Easy, next in/]) {
+    const box = await page.getByRole("button", { name }).boundingBox();
+    expect(box!.width, String(name)).toBeGreaterThanOrEqual(44);
+    expect(box!.height, String(name)).toBeGreaterThanOrEqual(44);
+  }
+  const back = await page.getByRole("link", { name: "Back to deck" }).boundingBox();
+  expect(back!.height).toBeGreaterThanOrEqual(44);
+});
+
+test("decks list: deck cards link to the deck and Study is at least 44px", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/dev/flashcards");
+  await expect(page.getByRole("link", { name: "Cell biology", exact: true })).toHaveAttribute("href", /\/app\/flashcards\/d1$/);
+  const study = await page.getByRole("link", { name: "Study Cell biology" }).boundingBox();
+  expect(study!.height).toBeGreaterThanOrEqual(44);
+});
+
+test("reduced motion: the card does not turn, it swaps faces", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/dev/flashcards?view=study");
+  const card = page.getByRole("button", { name: /mitochondrion/ });
+  await expect(card).toBeVisible();
+  await flip(page);
+  await expect(page.getByText("Makes most of the cell's ATP through aerobic respiration.")).toBeVisible();
+  expect(await card.evaluate((el) => getComputedStyle(el).transform)).toBe("none");
+});

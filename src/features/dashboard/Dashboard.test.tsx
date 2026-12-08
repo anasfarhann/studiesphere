@@ -54,7 +54,11 @@ describe("Dashboard", () => {
     fireEvent.click(move);
     const dlg = within(screen.getByRole("dialog", { name: "Move to folder" }));
     expect(dlg.getByRole("button", { name: "Chemistry" })).toBeTruthy();
-    expect((dlg.getByRole("button", { name: "Biology (current)" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(dlg.getByRole("button", { name: "Biology (current)" })).toHaveAttribute("aria-disabled", "true");
+  });
+  it("a recent card's link is named by title, folder and edited time", () => {
+    render(<Dashboard name="Anas" folders={folders} recent={recent} today={today} />);
+    expect(screen.getByRole("link", { name: "Cell walls, Biology, edited today" })).toBeTruthy();
   });
   it("lists Your folders, each card linking to its folder with its page count", () => {
     render(<Dashboard name="Anas" folders={folders} recent={recent} today={today} />);
@@ -154,7 +158,7 @@ describe("Dashboard", () => {
     expect(screen.getAllByText("Nothing matches your search.").length).toBe(2);
   });
 
-  it("truncates long names so cards keep their size", () => {
+  it("long names: cards keep the full text for the tooltip, chips use the Astryx label structure", () => {
     const long = "L".repeat(60);
     render(
       <Dashboard
@@ -164,19 +168,28 @@ describe("Dashboard", () => {
         today={today}
       />,
     );
+    const chip = within(screen.getByRole("group", { name: "Filter folders" })).getByRole("button", { name: long });
     for (const el of screen.getAllByText(long)) {
-      expect(el.className).toMatch(/truncate/);
+      if (chip.contains(el)) {
+        // Structure only (jsdom has no layout): the clipping itself is asserted in e2e/touch-targets.spec.ts at 320px.
+        expect(el.parentElement?.querySelector(':scope > [aria-hidden="true"]')?.textContent).toBe(long);
+        expect(el.closest(".astryx-button")).toBe(chip);
+      } else {
+        // The clipping (ellipsis) is Astryx Text's maxLines; it is asserted in e2e/dashboard.spec.ts at 320px.
+        expect(el.closest("[data-pressable-container]")?.querySelector("a")?.getAttribute("href")).toMatch(/^\/app\/[ps]\//);
+      }
     }
   });
 
   it("a recent card shows the page's real preview when it has one, a blank tint otherwise or when it fails (no made-up scribble)", () => {
     const withPreview = [{ ...recent[0], previewUrl: "https://s/p1.jpg?v=1" }, recent[1]];
     render(<Dashboard name="Anas" folders={folders} recent={withPreview} today={today} />);
-    const card = (id: string) => document.querySelector(`a[href="/app/p/${id}"]`)!;
+    // The Astryx card's link is a stretched overlay beside the card's content: the card is its parent.
+    const card = (id: string) => document.querySelector(`a[href="/app/p/${id}"]`)!.parentElement!;
     const img = card("p1").querySelector("img")!;
     expect(img.getAttribute("src")).toBe("https://s/p1.jpg?v=1");
     expect(img.getAttribute("alt")).toBe("");
-    expect(img.className).toMatch(/object-cover/);
+    expect(img.className).toMatch(/\bimg\b/); // PagePreview.module.css: cover, anchored top-left
     expect(card("p1").querySelector("svg")).toBeNull();
     expect(card("p2").querySelector("img")).toBeNull();
     expect(card("p2").querySelector("svg")).toBeNull();

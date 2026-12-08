@@ -1,3 +1,8 @@
+"use client";
+
+import { Icon as AstryxIcon, type IconType } from "@astryxdesign/core/Icon";
+import type { SVGProps } from "react";
+
 export type IconName =
   | "home" | "book" | "calendar" | "cards" | "trophy" | "settings" | "search" | "plus"
   | "folder" | "chevronLeft" | "chevronRight" | "bell" | "pen" | "highlighter" | "eraser" | "lasso" | "text"
@@ -44,23 +49,37 @@ const P: Record<IconName, React.ReactNode> = {
   dots: (<><circle cx="6" cy="12" r="1.2" /><circle cx="12" cy="12" r="1.2" /><circle cx="18" cy="12" r="1.2" /></>),
 };
 
-/** Stroke icon from the design's set. Decorative: always aria-hidden. */
-export function Icon({ name, size = 22, className }: { name: IconName; size?: number; className?: string }) {
+/** The design's stroke glyph as an SVG component, so Astryx's Icon can size, colour and hide it. */
+function glyph(name: IconName): IconType {
   const filled = name === "play";
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill={filled ? "currentColor" : "none"}
-      stroke={filled ? "none" : "currentColor"}
-      strokeWidth={name === "plus" ? 2.2 : name === "arrowRight" ? 2 : 1.8}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className={className}
-    >
-      {P[name]}
-    </svg>
-  );
+  const strokeWidth = name === "plus" ? 2.2 : name === "arrowRight" ? 2 : 1.8;
+  function Glyph(props: SVGProps<SVGSVGElement>) {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        fill={filled ? "currentColor" : "none"}
+        stroke={filled ? "none" : "currentColor"}
+        strokeWidth={strokeWidth}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...props}
+      >
+        {P[name]}
+      </svg>
+    );
+  }
+  Glyph.displayName = `Glyph(${name})`;
+  return Glyph;
+}
+
+const glyphs = Object.fromEntries((Object.keys(P) as IconName[]).map((n) => [n, glyph(n)])) as Record<IconName, IconType>;
+
+/** Astryx icon sizes are 12, 16, 20 and 24; the kit's pixel sizes land on the nearest one. */
+function astryxSize(px: number) {
+  return px <= 14 ? "xsm" : px <= 17 ? "sm" : px <= 20 ? "md" : "lg";
+}
+
+/** Stroke icon from the design's set, drawn by Astryx's Icon. Decorative: always aria-hidden. */
+export function Icon({ name, size = 22, className }: { name: IconName; size?: number; className?: string }) {
+  return <AstryxIcon icon={glyphs[name]} size={astryxSize(size)} className={className} />;
 }

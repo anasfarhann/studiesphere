@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Text } from "@astryxdesign/core/Text";
 import { t } from "@/i18n/en";
+import { Card } from "@/ui/kit";
 import type { Editor } from "../editor";
 import { overlapsAny } from "../tools/selection-scale";
 import { CARD_H, CARD_W, FILE_ICON_SIZE, FILE_ICON_X } from "../model/bounds";
+import styles from "./CardOverlays.module.css";
 
 export interface FileCardsProps {
   editor: Editor;
@@ -207,22 +210,23 @@ export function FileCards({ editor, resolveUrl, forgetUrl }: FileCardsProps) {
               alt={t("filePreview", { name: s.name })}
               draggable={false}
               onError={() => thumbFailed(s.thumbPath as string)}
-              className="pointer-events-none absolute z-10 rounded-lg border border-[#cbd5e1] bg-white object-cover object-top"
+              className={styles.cardThumb}
               style={{ left: s.tx, top: s.ty, width: s.tw, height: s.th }}
             />
           ) : null}
+          {/* An invisible tap target over a card the canvas draws: no Astryx control is drawn without a face. */}
           <button
             type="button"
             data-testid="file-open"
             aria-label={t("fileOpen", { name: s.name })}
             onClick={() => open(s)}
-            className={`absolute z-10 touch-manipulation rounded-lg bg-transparent ${s.under ? "pointer-events-none" : ""}`}
-            style={{ left: s.cx - s.size / 2, top: s.cy - s.size / 2, width: s.size, height: s.size, touchAction: "manipulation" }}
+            className={s.under ? `${styles.cardOpen} ${styles.cardUnder}` : styles.cardOpen}
+            style={{ left: s.cx - s.size / 2, top: s.cy - s.size / 2, width: s.size, height: s.size }}
           />
           {notice === s.id ? (
-            <div role="status" className="absolute z-10 rounded-full bg-card px-3 py-1 text-xs text-ink shadow-[0_8px_28px_rgba(27,26,31,0.12)]" style={{ left: s.cx - s.size / 2, top: s.cy + s.size / 2 + 4 }}>
-              {t("filePreparing")}
-            </div>
+            <Card role="status" elevation="med" padding={1.5} className={styles.cardNotice} style={{ left: s.cx - s.size / 2, top: s.cy + s.size / 2 + 4 }}>
+              <Text type="supporting">{t("filePreparing")}</Text>
+            </Card>
           ) : null}
         </div>
       ))}

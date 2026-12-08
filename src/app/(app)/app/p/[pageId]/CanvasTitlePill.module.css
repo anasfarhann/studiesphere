@@ -1,0 +1,26 @@
+/* The pill is the positioning context for the Share notices that hang below it. */
+.pill {
+  position: relative;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  border-radius: var(--radius-full);
+}
+
+@media (min-width: 40em) {
+  .pill {
+    max-inline-size: 24rem;
+  }
+}
+
+/* The back button is a 44px round control on the ground colour. */
+.back {
+  flex-shrink: 0;
+  min-block-size: var(--spacing-11);
+  min-inline-size: var(--spacing-11);
+}
+
+/* Let the title and folder shrink and truncate inside the pill. */
+.names {
+  min-inline-size: 0;
+  flex: 1;
+}

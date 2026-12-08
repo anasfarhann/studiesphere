@@ -1,0 +1,40 @@
+/* The folder's colour tab above its name. */
+.tab {
+  display: block;
+  inline-size: calc(var(--spacing-8) * 2);
+  block-size: var(--spacing-2);
+  border-radius: var(--radius-full);
+}
+
+/* A page tile: the card link, with the actions button laid over its bottom corner. */
+.tile {
+  position: relative;
+  min-inline-size: 0;
+}
+
+.menu {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-end: 0;
+}
+
+/* The page's "paper": the preview picture, or a blank sheet when there is none. */
+.paper {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-inner);
+  background: var(--color-background-surface);
+  box-shadow: inset 0 0 0 var(--border-width) var(--color-border-control);
+}
+
+/* The Recording badge sits on the paper's bottom-left corner. */
+.badge {
+  position: absolute;
+  inset-inline-start: var(--spacing-2);
+  inset-block-end: var(--spacing-2);
+}
+
+/* The title row is as tall as the actions button beside it. */
+.title {
+  min-block-size: var(--spacing-11);
+}

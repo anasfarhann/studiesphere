@@ -26,7 +26,7 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
         recent={recent}
         panels={
           <>
-            <Card className="p-5">
+            <Card>
               <TodayClasses entries={timetable.entries} />
             </Card>
             <DueCards summary={due} />

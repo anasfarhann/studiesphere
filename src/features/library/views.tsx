@@ -1,25 +1,24 @@
-import Link from "next/link";
+import { ClickableCard } from "@astryxdesign/core/ClickableCard";
+import { AspectRatio } from "@astryxdesign/core/AspectRatio";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Divider } from "@astryxdesign/core/Divider";
+import { Grid } from "@astryxdesign/core/Grid";
+import { Heading } from "@astryxdesign/core/Heading";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Text } from "@astryxdesign/core/Text";
+import { VStack } from "@astryxdesign/core/VStack";
 import { t } from "@/i18n/en";
+import { ButtonLink, EmptyState } from "@/ui/kit";
+import { Figure } from "@/ui/Figure";
 import { Icon } from "@/ui/icons";
-import { toPastel } from "@/ui/pastel";
+import { subjectHueToken } from "./colors";
 import { FolderActions } from "./FolderActions";
 import { NewPageForm } from "./NewPageForm";
 import { PageActionsMenu } from "./PageActionsMenu";
 import { PagePreview } from "./PagePreview";
+import styles from "./views.module.css";
 
 const count = (n: number, one: string, many: string) => (n === 1 ? one : many.replace("{n}", String(n)));
-
-function BackPill({ href, children }: { href: string; children: React.ReactNode }) {
-  return (
-    <Link
-      href={href}
-      className="flex h-11 max-w-full items-center gap-2 self-start rounded-full bg-card pr-[18px] pl-3 text-sm font-medium text-ink no-underline"
-    >
-      <Icon name="chevronLeft" size={18} className="shrink-0" />
-      <span className="truncate">{children}</span>
-    </Link>
-  );
-}
 
 /** A folder: every page in it (across its notebooks, newest first), New page, Rename and Delete. */
 export function FolderView({
@@ -37,52 +36,74 @@ export function FolderView({
   /** Signed preview URL by page id; a page without one shows the placeholder. */
   previewUrls?: Record<string, string>;
 }) {
-  const tint = toPastel(folder.color);
   return (
-    <main className="flex min-w-0 flex-col gap-6 px-2 py-3">
-      <BackPill href="/app">{t("backHome")}</BackPill>
+    <VStack as="main" gap={6} padding={3} paddingBlockStart={2} minHeight={0}>
+      <HStack>
+        <ButtonLink href="/app" variant="secondary" icon="chevronLeft">
+          {t("backHome")}
+        </ButtonLink>
+      </HStack>
 
-      <section aria-labelledby="folder-h" className="flex flex-wrap items-end justify-between gap-5 border-b border-hairline pb-6">
-        <div className="flex min-w-0 max-w-full flex-col gap-3">
-          {/* The folder's colour sits on its tab, as on the dashboard. */}
-          <span aria-hidden="true" className="h-2.5 w-16 rounded-full" style={{ background: tint }} />
-          <h1 id="folder-h" className="truncate text-[36px] leading-[1.05] font-medium tracking-[-0.03em] md:text-[48px]">
-            {folder.name}
-          </h1>
-          <p className="m-0 text-[15px] text-muted tabular-nums">{count(pages.length, t("dashPageOne"), t("dashPageMany"))}</p>
-          <FolderActions folder={folder} pageCount={pages.length} />
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <NewPageForm variant="pill" folderId={folder.id} className="h-11" />
-        </div>
-      </section>
+      <VStack as="section" aria-labelledby="folder-h" gap={5}>
+        <HStack wrap="wrap" justify="between" align="end" gap={5}>
+          <VStack gap={3}>
+            {/* The folder's colour sits on its tab, as on the dashboard: no Astryx component is a bare colour tab. */}
+            <span aria-hidden="true" className={styles.tab} style={{ background: subjectHueToken(folder.color) }} />
+            <Heading level={1} id="folder-h" type="display-3" maxLines={1}>
+              {folder.name}
+            </Heading>
+            <Text type="supporting" hasTabularNumbers>
+              {count(pages.length, t("dashPageOne"), t("dashPageMany"))}
+            </Text>
+          </VStack>
+          <HStack wrap="wrap" align="center" gap={3}>
+            <FolderActions folder={folder} pageCount={pages.length} />
+            <NewPageForm variant="pill" folderId={folder.id} />
+          </HStack>
+        </HStack>
+        <Divider />
+      </VStack>
 
       {pages.length === 0 ? (
-        <p className="text-[15px] text-muted">{t("noPages")}</p>
+        <EmptyState figure={<Figure name="drawer" label={t("folderEmptyFigure")} />} title={t("noPages")} />
       ) : (
-        <section aria-label={t("pagesLabel")} className="grid grid-cols-[repeat(auto-fill,minmax(min(200px,100%),1fr))] gap-4">
-          {pages.map((p) => (
-            <div key={p.id} className="relative flex min-w-0 flex-col">
-            <Link href={`/app/p/${p.id}`} className="flex min-w-0 flex-col gap-2.5 text-ink no-underline">
-              <div className="relative aspect-[3/4] overflow-hidden rounded-card bg-card shadow-[inset_0_0_0_1px_var(--color-hairline),var(--shadow-card)]">
-                <PagePreview
-                  src={previewUrls?.[p.id]}
-                  fallback={null}
+        <VStack as="section" aria-label={t("pagesLabel")}>
+          <Grid columns={{ minWidth: 160, repeat: "fill" }} gap={4}>
+            {pages.map((p) => (
+              // The card is a link, so the actions button cannot sit inside it: it is laid over the card's corner.
+              <div key={p.id} className={styles.tile}>
+                <ClickableCard href={`/app/p/${p.id}`} label={p.title || t("untitledPage")} padding={2}>
+                  <VStack gap={2}>
+                    {/* The paper: the page's real preview, or a blank sheet; no Astryx component paints a bordered sheet. */}
+                    <div className={styles.paper}>
+                      <AspectRatio ratio={3 / 4}>
+                        <PagePreview src={previewUrls?.[p.id]} fallback={null} />
+                      </AspectRatio>
+                      {audioPageIds.has(p.id) && (
+                        // The badge is laid over the paper's corner.
+                        <span className={styles.badge}>
+                          <Badge variant="purple" label={t("recordingBadge")} icon={<Icon name="mic" size={12} />} />
+                        </span>
+                      )}
+                    </div>
+                    <VStack vAlign="center" paddingInlineEnd={10} className={styles.title}>
+                      <Text type="body" weight="medium" maxLines={1}>
+                        {p.title || t("untitledPage")}
+                      </Text>
+                    </VStack>
+                  </VStack>
+                </ClickableCard>
+                <PageActionsMenu
+                  page={{ id: p.id, title: p.title, folderId: folder.id }}
+                  folders={folders}
+                  className={styles.menu}
+                  direction="down"
                 />
-                {audioPageIds.has(p.id) && (
-                  <span className="absolute bottom-2.5 left-2.5 flex items-center gap-1.5 rounded-full bg-lavender px-2.5 py-[5px] text-xs font-medium">
-                    <Icon name="mic" size={12} />
-                    {t("recordingBadge")}
-                  </span>
-                )}
               </div>
-              <span className="flex min-h-11 items-center px-1.5 pr-12"><span className="truncate text-base font-medium">{p.title || t("untitledPage")}</span></span>
-            </Link>
-            <PageActionsMenu page={{ id: p.id, title: p.title, folderId: folder.id }} folders={folders} className="absolute right-0 bottom-0" direction="down" />
-            </div>
-          ))}
-        </section>
+            ))}
+          </Grid>
+        </VStack>
       )}
-    </main>
+    </VStack>
   );
 }

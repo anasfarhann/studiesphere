@@ -1,10 +1,14 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { FieldStatus } from "@astryxdesign/core/Field";
+import { HStack } from "@astryxdesign/core/HStack";
 import { t } from "@/i18n/en";
 import { useLivePageTarget } from "@/canvas/react/live-page-target";
 import { useSharePdf } from "@/features/share/useSharePdf";
 import { IconButton, PillButton } from "@/ui/Button";
+import { Card } from "@/ui/kit";
+import styles from "./SharePageButton.module.css";
 
 /** The error popover goes away by itself after this long. */
 export const ERROR_DISMISS_MS = 6000;
@@ -18,7 +22,7 @@ export const ERROR_DISMISS_MS = 6000;
 export function SharePageButton({ pageId, title }: { pageId: string; title: string }) {
   const live = useLivePageTarget();
   const { busy, error, ready, share, shareReady, clearError, dismissReady } = useSharePdf({ id: pageId, title }, live);
-  const errorRef = useRef<HTMLParagraphElement>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
 
   // The error leaves after a few seconds or on a press outside it. The press listener is passive and never stops
   // the event, so a pen stroke started elsewhere still draws.
@@ -42,20 +46,23 @@ export function SharePageButton({ pageId, title }: { pageId: string; title: stri
         aria-busy={busy}
         disabled={busy}
         onClick={() => void share()}
-        className={busy ? "animate-pulse" : undefined}
+        className={busy ? styles.busy : undefined}
       />
       {error ? (
-        <p ref={errorRef} role="alert" className="pointer-events-auto absolute top-full left-0 z-30 mt-2 w-72 max-w-[calc(100vw-1.5rem)] rounded-2xl bg-card p-3 text-sm text-red-700 shadow-[0_8px_28px_rgba(27,26,31,0.12)]">
-          {error}
-        </p>
+        <Card ref={errorRef} elevation="med" padding={3} className={`${styles.notice} ${styles.error}`}>
+          {/* FieldStatus announces through Astryx's own persistent assertive region; a role here would announce it twice. */}
+          <FieldStatus type="error" message={error} variant="detached" />
+        </Card>
       ) : null}
       {ready && !error ? (
-        <div className="pointer-events-auto absolute top-full left-0 z-30 mt-2 flex max-w-[calc(100vw-1.5rem)] items-center gap-1 rounded-3xl bg-card p-2 shadow-[0_8px_28px_rgba(27,26,31,0.12)]">
-          <PillButton icon="share" onClick={() => void shareReady()}>
-            {t("sharePdfReady")}
-          </PillButton>
-          <IconButton icon="close" label={t("sharePdfDismiss")} onClick={dismissReady} />
-        </div>
+        <Card elevation="med" padding={2} className={styles.notice}>
+          <HStack align="center" gap={1}>
+            <PillButton icon="share" onClick={() => void shareReady()}>
+              {t("sharePdfReady")}
+            </PillButton>
+            <IconButton icon="close" label={t("sharePdfDismiss")} onClick={dismissReady} />
+          </HStack>
+        </Card>
       ) : null}
     </>
   );

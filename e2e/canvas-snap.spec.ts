@@ -11,9 +11,9 @@ test("with snap on, a rough rectangle held still for 700 ms becomes a clean rect
   await page.getByRole("button", { name: "Pen", exact: true }).click(); // already active -> opens its options
   const opts = page.getByRole("group", { name: "Pen options" });
   const snap = opts.getByRole("switch", { name: "Snap to shape" });
-  await expect(snap).toHaveAttribute("aria-checked", "false");
+  await expect(snap).not.toBeChecked();
   await snap.click();
-  await expect(snap).toHaveAttribute("aria-checked", "true");
+  await expect(snap).toBeChecked();
   await page.keyboard.press("Escape");
   await expect(opts).toBeHidden();
 

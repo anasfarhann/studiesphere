@@ -1,0 +1,97 @@
+/*
+ * Flashcards, tokens only. Astryx components carry type, colour and controls; this module holds what they cannot:
+ * the deck's colour spine, the flip card's 3D turn and its reduced-motion fallback, and the copy's line breaks.
+ */
+
+/* A deck's colour spine: a bar the height of its card or header, painted inline with the folder's hue. */
+.spine {
+  flex-shrink: 0;
+  inline-size: var(--spacing-2);
+  border-radius: var(--radius-full);
+}
+
+/* The tile's title is clamped to two lines. */
+.tileTitle {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+/* Card text keeps the author's line breaks and wraps anywhere, so one long word cannot widen the card. */
+.copy {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  min-inline-size: 0;
+}
+
+/* The flip: both faces share one grid cell, so the card is as tall as its longer side. */
+.scene {
+  perspective: calc(var(--spacing-12) * 40);
+}
+
+/* The flip control is the whole card, so it is a native button with its default chrome removed. */
+.flip {
+  display: grid;
+  grid-template-areas: "card";
+  inline-size: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  border-radius: var(--radius-container);
+  transform-style: preserve-3d;
+  transition: transform var(--duration-slow) var(--ease-standard);
+}
+
+.flip:focus-visible {
+  outline: var(--focus-outline-width) var(--focus-outline-style) var(--focus-outline-color);
+  outline-offset: var(--focus-outline-offset);
+}
+
+.flipped {
+  transform: rotateY(180deg);
+}
+
+.face {
+  display: block;
+  grid-area: card;
+  min-inline-size: 0;
+  backface-visibility: hidden;
+  transition: opacity var(--duration-medium) var(--ease-standard);
+}
+
+.back {
+  transform: rotateY(180deg);
+}
+
+/* Each face's inside is at least this tall (a card is a little taller on wider screens). */
+.faceBody {
+  min-block-size: calc(var(--spacing-12) * 5);
+}
+
+@media (min-width: 40rem) {
+  .faceBody {
+    min-block-size: calc(var(--spacing-12) * 6);
+  }
+}
+
+/* Reduced motion: no turn. The two faces sit on top of each other and the hidden one fades out. */
+@media (prefers-reduced-motion: reduce) {
+  .flip {
+    transform: none;
+    transition: none;
+  }
+
+  .back {
+    transform: none;
+  }
+
+  .hidden {
+    opacity: 0;
+  }
+}

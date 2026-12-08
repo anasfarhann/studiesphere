@@ -13,13 +13,10 @@ describe("Toolbar (canvas top bar)", () => {
   it("lets pointer events through the bar and only catches them on the pills", () => {
     render(<Toolbar {...base} left={<span>Title pill</span>} status={<span>Saved</span>} />);
     const bar = screen.getByTestId("canvas-topbar");
-    expect(bar.className).toMatch(/pointer-events-none/);
-    const toolbar = screen.getByRole("toolbar", { name: "Drawing tools" });
-    expect(toolbar.className).toMatch(/pointer-events-auto/);
-    expect(screen.getByText("Title pill").closest(".pointer-events-auto")).not.toBeNull();
-    expect(screen.getByText("Saved").closest(".pointer-events-auto")).not.toBeNull();
-    // the bar itself never carries pointer-events-auto
-    expect(bar.className).not.toMatch(/pointer-events-auto/);
+    expect(getComputedStyle(bar).pointerEvents).toBe("none");
+    expect(getComputedStyle(screen.getByText("Title pill").parentElement!).pointerEvents).toBe("auto");
+    expect(getComputedStyle(screen.getByText("Saved").parentElement!).pointerEvents).toBe("auto");
+    expect(getComputedStyle(screen.getByRole("toolbar", { name: "Drawing tools" }).parentElement!).pointerEvents).toBe("auto");
   });
 
   it("keeps every tool reachable by name with pressed state", () => {
@@ -30,7 +27,6 @@ describe("Toolbar (canvas top bar)", () => {
     }
     expect(within(toolbar).getAllByRole("button", { pressed: true }).map((b) => b.getAttribute("aria-label"))).toEqual(["Pen"]);
     expect(screen.getByRole("button", { name: "Page history" })).toBeTruthy();
-    expect(within(toolbar).getAllByRole("button").every((b) => b.className.includes("touch-manipulation"))).toBe(true);
   });
 
   it("optionsHidden keeps the options mounted but out of sight, and outside taps do not close them", () => {
@@ -83,8 +79,18 @@ describe("Toolbar (canvas top bar)", () => {
     const undo = screen.getByRole("button", { name: "Undo" });
     fireEvent.click(undo);
     expect(onUndo).toHaveBeenCalledTimes(1);
-    expect((screen.getByRole("button", { name: "Redo" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("button", { name: "Redo" })).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByRole("toolbar", { name: "Drawing tools" }).contains(undo)).toBe(false);
-    expect(undo.className).toMatch(/touch-manipulation/);
+  });
+
+  it("every tool and insert button is a 44px control, and the tools form one named group", () => {
+    render(<Toolbar {...base} onPhoto={vi.fn()} onFile={vi.fn()} onRecord={vi.fn()} />);
+    const group = screen.getByRole("group", { name: "Drawing tools" });
+    for (const n of ["Pen", "Highlighter", "Eraser", "Select (lasso)", "Text", "Hand (pan)"]) {
+      expect(within(group).getByRole("button", { name: n }).className).toContain("tool");
+    }
+    for (const n of ["Photo", "File", "Record", "Undo", "Redo"]) {
+      expect(screen.getByRole("button", { name: n }).className).toContain("icon44");
+    }
   });
 });

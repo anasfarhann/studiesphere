@@ -41,7 +41,8 @@ test("long names truncate and keep cards inside their column", async ({ page }) 
   const card = page.getByRole("link", { name: /A very long folder name/ }).last();
   const box = await card.boundingBox();
   expect(box!.width).toBeLessThanOrEqual(834);
-  const title = card.locator("span.truncate", { hasText: "A very long folder name" }).first();
+  // The Astryx card's link is an overlay beside its content: the title is in the card (the link's parent).
+  const title = card.locator("..").getByText("A very long folder name", { exact: false }).first();
   expect(await title.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
   expect(await noOverflow(page)).toBe(true);
 });
@@ -86,7 +87,8 @@ async function expectMenuInsideViewport(page: import("@playwright/test").Page, t
   expect(mb!.y + mb!.height).toBeLessThanOrEqual(height);
   const items = page.getByRole("menuitem");
   await expect(items).toHaveCount(6);
-  for (let i = 0; i < 6; i++) expect((await items.nth(i).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  // A mouse gets Astryx's compact rows (about 30px); touch rows are 44px+ (e2e/library-menus.spec.ts).
+  for (let i = 0; i < 6; i++) expect((await items.nth(i).boundingBox())!.height).toBeGreaterThanOrEqual(28);
   expect(await noOverflow(page)).toBe(true);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toHaveCount(0);
@@ -118,8 +120,8 @@ test("Rename opened from a card is a viewport-covering dialog at 390", async ({ 
   expect(db!.x + db!.width).toBeLessThanOrEqual(390);
   expect(db!.y).toBeGreaterThanOrEqual(0);
   expect(db!.y + db!.height).toBeLessThanOrEqual(844);
-  const overlay = await dlg.locator("..").boundingBox();
-  expect(overlay).toMatchObject({ x: 0, y: 0, width: 390, height: 844 });
+  // Astryx's Dialog is a modal <dialog> in the top layer: its ::backdrop covers the viewport and the page is inert.
+  expect(await dlg.evaluate((el) => el.matches(":modal"))).toBe(true);
   await page.keyboard.press("Escape");
   await expect(dlg).toHaveCount(0);
 });
@@ -134,3 +136,42 @@ for (const [w, h] of [[320, 700], [390, 844]]) {
     await expectMenuInsideViewport(page, /Actions for Mitosis/, w, 620);
   });
 }
+
+test("Today at 320: titled Today, calendar inside the screen, no horizontal overflow", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/dev/dashboard");
+  await expect(page.getByRole("heading", { level: 1, name: "Today" })).toBeVisible();
+  const grid = page.getByRole("grid", { name: /^\w+ \d{4}$/ });
+  await grid.scrollIntoViewIfNeeded();
+  const gb = await grid.boundingBox();
+  expect(gb!.x).toBeGreaterThanOrEqual(0);
+  expect(gb!.x + gb!.width).toBeLessThanOrEqual(320);
+  expect(await noOverflow(page)).toBe(true);
+});
+
+test("the calendar's month arrows are at least 44 px on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/dev/dashboard");
+  for (const name of ["Previous month", "Next month"]) {
+    const b = page.getByRole("button", { name });
+    await b.scrollIntoViewIfNeeded();
+    const box = await b.boundingBox();
+    expect(box!.width, name).toBeGreaterThanOrEqual(44);
+    expect(box!.height, name).toBeGreaterThanOrEqual(44);
+  }
+});
+
+test("the calendar has no dead day stops: today is the only enabled day and stays marked", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/dev/dashboard");
+  const grid = page.getByRole("grid", { name: /^\w+ \d{4}$/ });
+  await grid.scrollIntoViewIfNeeded();
+  const enabled = grid.locator("button:not([disabled]):not([aria-disabled='true'])");
+  await expect(enabled).toHaveCount(1);
+  await expect(enabled).toHaveAttribute("data-selected", "selected");
+  await page.getByRole("button", { name: "Previous month" }).focus();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  const focusedInGrid = await page.evaluate(() => !!document.activeElement?.closest('[role="grid"]') && document.activeElement!.matches("button[disabled], button[aria-disabled='true']"));
+  expect(focusedInGrid).toBe(false);
+});

@@ -1,0 +1,39 @@
+/* Controls laid over the audio and file cards the renderer draws; their place and size come from code. */
+.cardPlay {
+  position: absolute;
+  z-index: 10;
+  border-radius: var(--radius-full);
+  touch-action: manipulation;
+}
+
+/* The button overlaps a corner scale handle, so presses there go to the canvas. */
+.cardUnder {
+  pointer-events: none;
+}
+
+/* An invisible tap target over the type badge the renderer draws on a file card. */
+.cardOpen {
+  position: absolute;
+  z-index: 10;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-inner);
+  background: transparent;
+  touch-action: manipulation;
+}
+
+.cardThumb {
+  position: absolute;
+  z-index: 10;
+  pointer-events: none;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-inner);
+  background: var(--color-background-card);
+  object-fit: cover;
+  object-position: top;
+}
+
+.cardNotice {
+  position: absolute;
+  z-index: 10;
+}

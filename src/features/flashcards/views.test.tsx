@@ -13,6 +13,7 @@ import { DecksView } from "./DecksView";
 import { DueCards } from "./DueCards";
 import { StudySession, frontSize } from "./StudySession";
 import type { DeckDetail, StudyCard } from "./types";
+import { BACK_MAX, FRONT_MAX } from "./validate";
 
 afterEach(cleanup);
 
@@ -138,9 +139,24 @@ describe("StudySession", () => {
   });
 
   it("sets short fronts large and long ones smaller", () => {
-    expect(frontSize("Osmosis")).toMatchObject({ centred: true });
-    expect(frontSize("x".repeat(100))).toMatchObject({ centred: false });
-    expect(frontSize("x".repeat(300)).text).toContain("text-[18px]");
+    expect(frontSize("Osmosis")).toEqual({ size: "4xl", centred: true });
+    expect(frontSize("x".repeat(100))).toEqual({ size: "2xl", centred: false });
+    expect(frontSize("x".repeat(300))).toEqual({ size: "lg", centred: false });
+  });
+
+  it("shows progress as a labelled progress bar that advances with each rating", () => {
+    session(actions());
+    expect(screen.getByRole("progressbar", { name: copy.progress })).toHaveAttribute("aria-valuenow", "0");
+    fireEvent.keyDown(document.body, { key: " " });
+    fireEvent.keyDown(document.body, { key: "3" });
+    expect(screen.getByRole("progressbar", { name: copy.progress })).toHaveAttribute("aria-valuenow", "1");
+  });
+
+  it("the card is one button that flips, named by its text, and the answer is announced politely", async () => {
+    session(actions());
+    const flip = screen.getByRole("button", { name: /Front 1/ });
+    await userEvent.click(flip);
+    expect(screen.getByText("Back 1").closest("[aria-live='polite']")).not.toBeNull();
   });
 });
 
@@ -150,6 +166,8 @@ describe("AddCardForm", () => {
     render(<AddCardForm deckId="d1" action={a.createCard} />);
     const front = screen.getByLabelText(copy.front);
     const back = screen.getByLabelText(copy.back);
+    expect(front).toHaveAttribute("maxlength", String(FRONT_MAX));
+    expect(back).toHaveAttribute("maxlength", String(BACK_MAX));
     await userEvent.type(front, "Osmosis");
     await userEvent.type(back, "Water moves");
     fireEvent.keyDown(back, { key: "Enter", metaKey: true });
@@ -189,7 +207,7 @@ describe("DeckView", () => {
   const NOW = "2026-12-07T09:00:00.000Z";
   it("enables Host a quiz only with two different backs", () => {
     const { unmount } = render(<DeckView deck={deck(["a", "a"])} now={NOW} actions={actions()} />);
-    expect(screen.getByRole("button", { name: copy.hostQuiz })).toBeDisabled();
+    expect(screen.getByRole("button", { name: copy.hostQuiz })).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByText(copy.hostQuizHint)).toBeInTheDocument();
     unmount();
     render(<DeckView deck={deck(["a", "b"])} now={NOW} actions={actions()} />);
@@ -225,7 +243,8 @@ describe("DecksView", () => {
     render(<DecksView decks={[]} folders={[]} actions={actions()} />);
     expect(screen.getByRole("heading", { level: 1, name: copy.title })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: copy.emptyTitle })).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: copy.figureLabel })).toBeInTheDocument();
+    // Astryx EmptyState draws its icon slot as decorative (aria-hidden), so the figure is found with hidden.
+    expect(screen.getByRole("img", { name: copy.figureLabel, hidden: true })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: copy.studyDue })).toBeNull();
   });
 
@@ -241,12 +260,16 @@ describe("DecksView", () => {
     expect(screen.getByText("5 cards due today")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: copy.studyDue })).toHaveAttribute("href", "/app/flashcards/study");
     expect(screen.getByRole("link", { name: "Study Cell biology" })).toHaveAttribute("href", "/app/flashcards/d1/study");
+    // The deck's card is the link that opens it.
+    expect(screen.getByRole("link", { name: "Cell biology" })).toHaveAttribute("href", "/app/flashcards/d1");
     await userEvent.click(screen.getByRole("button", { name: copy.newDeck }));
     await userEvent.click(screen.getByRole("button", { name: copy.createDeck }));
     expect(await screen.findByText(copy.titleRequired)).toBeInTheDocument();
     expect(a.createDeck).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(copy.deckTitle)).toHaveAttribute("maxlength", "80");
     await userEvent.type(screen.getByLabelText(copy.deckTitle), "Dates");
-    await userEvent.selectOptions(screen.getByLabelText(copy.folder), "f1");
+    await userEvent.click(screen.getByRole("combobox", { name: copy.folder }));
+    await userEvent.click(screen.getByRole("option", { name: "Biology" }));
     await userEvent.click(screen.getByRole("button", { name: copy.createDeck }));
     await waitFor(() => expect(a.createDeck).toHaveBeenCalled());
     const form = (a.createDeck as ReturnType<typeof vi.fn>).mock.calls[0][1] as FormData;
@@ -269,6 +292,7 @@ describe("DueCards", () => {
         }}
       />,
     );
+    expect(screen.getByRole("heading", { level: 2, name: copy.dashTitle })).toBeInTheDocument();
     expect(screen.getByText("14")).toBeInTheDocument();
     expect(screen.getAllByRole("listitem")).toHaveLength(3);
     expect(screen.getByRole("link", { name: copy.studyNow })).toHaveAttribute("href", "/app/flashcards/study");

@@ -53,8 +53,10 @@ for (const w of [390, 1280]) {
     await page.getByRole("button", { name: "Add class" }).click();
     const dlg = page.getByRole("dialog", { name: "Add class" });
     await expect(dlg).toBeVisible();
-    for (const label of ["Title", "Day", "Starts", "Ends", "Location", "Folder"]) await expect(dlg.getByLabel(label, { exact: true })).toBeVisible();
-    await expect(dlg.getByRole("group", { name: "Colour" }).getByRole("radio")).toHaveCount(6);
+    for (const label of ["Title", "Starts", "Ends", "Location"]) await expect(dlg.getByLabel(label, { exact: true })).toBeVisible();
+    // Astryx Selector: the trigger is the labelled combobox (its list carries the same label).
+    for (const label of ["Day", "Folder"]) await expect(dlg.getByRole("combobox", { name: label, exact: true })).toBeVisible();
+    await expect(dlg.getByRole("radiogroup", { name: "Colour" }).getByRole("radio")).toHaveCount(6);
     const box = await dlg.boundingBox();
     expect(box!.x).toBeGreaterThanOrEqual(0);
     expect(box!.x + box!.width).toBeLessThanOrEqual(w);
@@ -73,4 +75,55 @@ test("clicking a class opens it for editing with Delete and Open notes", async (
   await expect(dlg.getByLabel("Title")).toHaveValue("History");
   await expect(dlg.getByRole("button", { name: "Delete" })).toBeVisible();
   await expect(dlg.getByRole("link", { name: "Open notes" })).toHaveAttribute("href", "/app/s/s3");
+});
+
+test("phone: Add class is a 44px target and the dialog keeps unsaved text when the backdrop is tapped", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(url);
+  const add = page.getByRole("button", { name: "Add class" });
+  const box = await add.boundingBox();
+  expect(box!.height).toBeGreaterThanOrEqual(44);
+  expect(box!.width).toBeGreaterThanOrEqual(44);
+  await add.click();
+  const dlg = page.getByRole("dialog", { name: "Add class" });
+  await page.waitForTimeout(500); // the dialog scales in; measure it at rest
+  // Each colour option (a direct child of the radio group) is a 44px row.
+  for (const o of await dlg.getByRole("radiogroup", { name: "Colour" }).locator(":scope > *").all()) {
+    expect((await o.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  await dlg.getByLabel("Title").fill("Drama");
+  // A form dialog does not close from a backdrop tap (purpose="form"), so typed text is not lost.
+  await page.mouse.click(2, 2);
+  await expect(dlg).toBeVisible();
+  await expect(dlg.getByLabel("Title")).toHaveValue("Drama");
+});
+
+test("the now line is the Astryx error red", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 820 });
+  await page.goto(url);
+  const line = page.getByTestId("week-grid").locator("[data-now-line]");
+  await expect(line).toHaveCount(1);
+  const [lineColour, errorColour] = await line.evaluate((el) => {
+    // The probe sits inside the page's themed tree, where --color-error resolves as it does for the line.
+    const probe = document.createElement("span");
+    probe.style.color = "var(--color-error)";
+    el.append(probe);
+    const error = getComputedStyle(probe).color;
+    probe.remove();
+    const painted = [el, ...el.querySelectorAll("*")].map((n) => getComputedStyle(n).backgroundColor);
+    return [painted.find((c) => c === error) ?? painted.join("|"), error];
+  });
+  expect(lineColour).toBe(errorColour);
+});
+
+test("touch targets on the phone day list: rows and notes links are 44px", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(url);
+  const list = page.getByTestId("day-list").getByRole("list", { name: "Wednesday" });
+  for (const el of await list.getByRole("button").all()) expect((await el.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  for (const el of await list.getByRole("link").all()) {
+    const b = (await el.boundingBox())!;
+    expect(b.height).toBeGreaterThanOrEqual(44);
+    expect(b.width).toBeGreaterThanOrEqual(44);
+  }
 });

@@ -28,8 +28,8 @@ describe("FileCards under scale handles", () => {
     render(<FileCards editor={fakeEditor(els, () => els, [{ minX: -22, minY: 178, maxX: 22, maxY: 222 }])} resolveUrl={async (p) => `https://x/${p}`} forgetUrl={() => {}} />);
     await flush();
     const [a, b] = screen.getAllByTestId("file-open");
-    expect(a.className).toContain("pointer-events-none");
-    expect(b.className).not.toContain("pointer-events-none");
+    expect(getComputedStyle(a).pointerEvents).toBe("none");
+    expect(getComputedStyle(b).pointerEvents).not.toBe("none");
   });
 });
 
@@ -40,8 +40,8 @@ describe("FileCards thumbnail", () => {
     await flush();
     const img = screen.getByTestId("file-thumb") as HTMLImageElement;
     expect(img.src).toBe("https://x/p/a.thumb.jpg");
-    expect(img.className).toContain("object-cover");
-    expect(img.className).toContain("object-top");
+    expect(getComputedStyle(img).objectFit).toBe("cover");
+    expect(getComputedStyle(img).pointerEvents).toBe("none");
     expect(asked).toContain("p/a.thumb.jpg");
   });
 

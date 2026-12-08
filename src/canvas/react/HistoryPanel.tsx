@@ -1,10 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Heading } from "@astryxdesign/core/Heading";
+import { HStack } from "@astryxdesign/core/HStack";
+import { List, ListItem } from "@astryxdesign/core/List";
+import { Text } from "@astryxdesign/core/Text";
+import { VStack } from "@astryxdesign/core/VStack";
 import { t } from "@/i18n/en";
+import { Button, Card } from "@/ui/kit";
 import type { Editor } from "../editor";
 import type { SnapshotMeta, SnapshotStore } from "../persistence/snapshot-store";
 import { restoreSnapshot } from "../persistence/snapshots";
+import styles from "./HistoryPanel.module.css";
 
 type List = { status: "loading" } | { status: "error" } | { status: "ready"; items: SnapshotMeta[] };
 
@@ -55,65 +63,63 @@ export function HistoryPanel({ store, pageId, editor, onClose, top = 0 }: Histor
   };
 
   return (
-    <aside
-      aria-label={t("historyTitle")}
-      className="absolute bottom-3 right-3 z-20 flex w-80 max-w-[calc(100%-1.5rem)] touch-manipulation flex-col overflow-hidden rounded-3xl bg-card text-ink shadow-[0_8px_28px_rgba(27,26,31,0.14)]"
-      style={{ top }}
-    >
-      <div className="flex items-center justify-between gap-2 px-5 py-2">
-        <h2 className="text-base font-semibold">{t("historyTitle")}</h2>
-        <button type="button" onClick={onClose} className="inline-flex h-11 min-w-11 cursor-pointer items-center justify-center rounded-full bg-ground px-4 text-sm font-medium">
+    <Card role="complementary" aria-label={t("historyTitle")} elevation="med" padding={0} className={styles.historyPanel} style={{ top }}>
+      <HStack align="center" justify="between" gap={2} paddingInline={4} paddingBlock={2}>
+        <Heading level={2}>{t("historyTitle")}</Heading>
+        <Button variant="secondary" onClick={onClose}>
           {t("historyClose")}
-        </button>
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 text-sm">
-        {restoreFailed ? (
-          <p role="alert" className="mb-2 text-red-700">
-            {t("historyRestoreError")}
-          </p>
+        </Button>
+      </HStack>
+      <VStack gap={2} paddingInline={4} paddingBlockEnd={4} className={styles.historyBody}>
+        {restoreFailed ? <Banner status="error" role="alert" title={t("historyRestoreError")} /> : null}
+        {list.status === "loading" ? (
+          <Text as="p" role="status">
+            {t("historyLoading")}
+          </Text>
         ) : null}
-        {list.status === "loading" ? <p role="status">{t("historyLoading")}</p> : null}
         {list.status === "error" ? (
-          <div role="alert" className="flex flex-col items-start gap-2">
-            <p>{t("historyError")}</p>
-            <button
-              type="button"
-              className="min-h-11 cursor-pointer rounded-full bg-ink px-5 font-medium text-white"
-              onClick={() => {
-                setList({ status: "loading" });
-                setAttempt((n) => n + 1);
-              }}
-            >
-              {t("tryAgain")}
-            </button>
-          </div>
+          <Banner
+            status="error"
+            role="alert"
+            title={t("historyError")}
+            endContent={
+              <Button
+                variant="primary"
+                onClick={() => {
+                  setList({ status: "loading" });
+                  setAttempt((n) => n + 1);
+                }}
+              >
+                {t("tryAgain")}
+              </Button>
+            }
+          />
         ) : null}
-        {list.status === "ready" && list.items.length === 0 ? <p>{t("historyEmpty")}</p> : null}
+        {list.status === "ready" && list.items.length === 0 ? <Text as="p">{t("historyEmpty")}</Text> : null}
         {list.status === "ready" && list.items.length > 0 ? (
-          <ul className="flex flex-col gap-2">
+          <List hasDividers>
             {list.items.map((s) => (
-              <li key={s.id} className="flex items-center justify-between gap-2 rounded-2xl bg-ground px-4 py-2">
-                <div>
-                  <time dateTime={new Date(s.createdAt).toISOString()} className="block">
-                    {new Date(s.createdAt).toLocaleString()}
-                  </time>
-                  <span className="text-muted">
+              <ListItem
+                key={s.id}
+                label={
+                  // A machine-readable date for the version's time: no Astryx text element renders <time>.
+                  <time dateTime={new Date(s.createdAt).toISOString()}>{new Date(s.createdAt).toLocaleString()}</time>
+                }
+                description={
+                  <Text type="supporting">
                     {s.elementCount === 1 ? t("historyElementsOne") : t("historyElementsMany").replace("{n}", String(s.elementCount))}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  disabled={restoring !== null}
-                  onClick={() => void restore(s.id)}
-                  className="min-h-11 min-w-11 cursor-pointer rounded-full bg-lavender px-4 font-medium disabled:opacity-40"
-                >
-                  {restoring === s.id ? t("historyRestoring") : t("historyRestore")}
-                </button>
-              </li>
+                  </Text>
+                }
+                endContent={
+                  <Button variant="secondary" disabled={restoring !== null} onClick={() => void restore(s.id)}>
+                    {restoring === s.id ? t("historyRestoring") : t("historyRestore")}
+                  </Button>
+                }
+              />
             ))}
-          </ul>
+          </List>
         ) : null}
-      </div>
-    </aside>
+      </VStack>
+    </Card>
   );
 }

@@ -1,25 +1,30 @@
 import type { ButtonHTMLAttributes } from "react";
+import { Children } from "react";
+import { ToggleButton } from "@astryxdesign/core/ToggleButton";
+import styles from "./Chip.module.css";
 
-/** Filter chip with a colour dot; `selected` shows the dark state. */
+/** Filter chip with a colour dot; `selected` shows the pressed state. */
 export function Chip({
   dot,
   selected,
-  className,
   children,
-  type = "button",
+  disabled,
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { dot?: string; selected?: boolean }) {
+}: Omit<ButtonHTMLAttributes<HTMLButtonElement>, "value"> & { dot?: string; selected?: boolean }) {
+  const label = Children.toArray(children)
+    .map((c) => (typeof c === "string" || typeof c === "number" ? String(c) : ""))
+    .join("");
   return (
-    <button
-      type={type}
-      aria-pressed={!!selected}
+    <ToggleButton
       {...rest}
-      className={`inline-flex h-10 max-w-full cursor-pointer items-center gap-2 rounded-full pr-4 pl-3.5 text-sm font-medium transition-[background-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
-        selected ? "bg-ink text-white" : "bg-card text-ink shadow-[inset_0_0_0_1px_var(--color-hairline)] hover:bg-paper"
-      } ${className ?? ""}`}
+      label={label}
+      size="lg"
+      className={styles.chip}
+      isPressed={!!selected}
+      isDisabled={disabled}
+      icon={dot ? <span className={styles.dot} style={{ background: dot }} /> : undefined}
     >
-      {dot && <span className="size-2.5 shrink-0 rounded-full" style={{ background: dot }} />}
-      <span className="truncate">{children}</span>
-    </button>
+      {children}
+    </ToggleButton>
   );
 }

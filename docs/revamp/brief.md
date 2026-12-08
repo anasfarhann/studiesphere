@@ -1,3 +1,5 @@
+> Note: Astryx (Neutral theme) superseded the look described in this brief; it is kept as history.
+
 # StudySphere revamp brief (shared by every builder)
 
 ## Product

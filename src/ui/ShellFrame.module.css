@@ -1,0 +1,37 @@
+/* The app frame: the nav beside the content on wide screens; on phones the content gets room above the bottom bar. */
+.root {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.frame {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--spacing-5);
+  padding: var(--spacing-5);
+  /* Room for the fixed bottom bar (see --app-bar-block-size in globals.css) plus the frame gap. */
+  padding-block-end: calc(var(--app-bar-block-size) + var(--spacing-5));
+}
+
+.content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+@media (min-width: 48em) {
+  .frame {
+    flex-direction: row;
+    padding-block-end: var(--spacing-5);
+  }
+}
+
+/* Narrow phones: tighter side padding so seven 44px day buttons fit across 320px. */
+@media (max-width: 24em) {
+  .frame {
+    padding-inline: var(--spacing-2);
+  }
+}

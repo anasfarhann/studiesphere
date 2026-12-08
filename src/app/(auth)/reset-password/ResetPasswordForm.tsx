@@ -1,11 +1,15 @@
 "use client";
 
+import { Card } from "@astryxdesign/core/Card";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Text } from "@astryxdesign/core/Text";
+import { VStack } from "@astryxdesign/core/VStack";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { authErrorMessage } from "@/lib/auth-errors";
 import { createBrowserClient } from "@/lib/supabase/client";
 import { t } from "@/i18n/en";
-import { formClass } from "../AuthShell";
+import { Button } from "@/ui/kit";
 import { FormHeading, FormMessages, PasswordField, SubmitButton } from "../fields";
 import { clearRecoveryCookie } from "./actions";
 
@@ -30,9 +34,9 @@ export function ResetPasswordForm({ email = null }: { email?: string | null }) {
     }
   }
 
-  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+  async function onSubmit(e: FormEvent<HTMLElement>) {
     e.preventDefault();
-    const form = new FormData(e.currentTarget);
+    const form = new FormData(e.currentTarget as HTMLFormElement);
     const password = String(form.get("password"));
     if (password !== String(form.get("confirm"))) {
       setError(t("passwordsDontMatch"));
@@ -59,25 +63,24 @@ export function ResetPasswordForm({ email = null }: { email?: string | null }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className={formClass}>
+    <VStack as="form" gap={4} onSubmit={onSubmit}>
       <FormHeading title={t("resetTitle")} subtitle={t("resetSubtitle")} />
       {email && (
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl bg-ground py-1 pr-2 pl-4">
-          <p className="m-0 min-w-0 py-2 text-[15px] break-words text-ink">{t("resetForAccount", { email })}</p>
-          <button
-            type="button"
-            onClick={onNotYou}
-            disabled={busy}
-            className="flex min-h-11 min-w-11 cursor-pointer items-center rounded-xl border-0 bg-transparent px-2 text-[13px] font-semibold text-muted underline-offset-2 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-ink disabled:cursor-default disabled:opacity-60"
-          >
-            {t("notYouSignOut")}
-          </button>
-        </div>
+        <Card variant="muted" padding={2}>
+          <HStack wrap="wrap" align="center" justify="between" gap={2}>
+            <Text as="p" wordBreak="break-word">
+              {t("resetForAccount", { email })}
+            </Text>
+            <Button variant="ghost" onClick={onNotYou} disabled={busy}>
+              {t("notYouSignOut")}
+            </Button>
+          </HStack>
+        </Card>
       )}
       <PasswordField id="new-password" name="password" label={t("newPassword")} minLength={8} autoComplete="new-password" placeholder={t("newPasswordPlaceholder")} />
       <PasswordField id="confirm-password" name="confirm" label={t("confirmPassword")} minLength={8} autoComplete="new-password" placeholder={t("confirmPasswordPlaceholder")} />
       <FormMessages error={error} notice={null} />
       <SubmitButton busy={busy}>{t("updatePassword")}</SubmitButton>
-    </form>
+    </VStack>
   );
 }

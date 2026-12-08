@@ -72,7 +72,7 @@ describe("ResetPasswordForm", () => {
     render(<ResetPasswordForm email="someone@else.com" />);
     const notYou = screen.getByRole("button", { name: en.notYouSignOut });
     expect(notYou).toHaveAttribute("type", "button");
-    expect(notYou.className).toMatch(/min-h-11/);
+    expect(notYou).toHaveClass("md");
     await userEvent.click(notYou);
     expect(signOut).toHaveBeenCalledWith({ scope: "local" });
     expect(updateUser).not.toHaveBeenCalled();

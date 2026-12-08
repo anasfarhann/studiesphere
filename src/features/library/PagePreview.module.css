@@ -1,0 +1,10 @@
+/* The preview picture fills the card's paper area and shows the top-left of the page. */
+.img {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+  object-position: left top;
+}

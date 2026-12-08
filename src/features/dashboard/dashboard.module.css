@@ -1,0 +1,60 @@
+/* Main column and side column: side by side on wide screens, the side column drops below when they do not fit. */
+.main {
+  flex: 999 1 35rem;
+  min-inline-size: 0;
+}
+
+.aside {
+  flex: 1 1 18.75rem;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+@media (min-width: 48em) {
+  .aside {
+    max-inline-size: 22.5rem;
+  }
+}
+
+/* The search field takes the rest of the header row, and is a comfortable tap target. */
+.search {
+  flex: 1 1 17.5rem;
+  min-inline-size: 0;
+}
+
+.searchControl {
+  min-block-size: var(--spacing-11);
+}
+
+/* A recent page's tile: the card link, with the actions button laid over its bottom corner. */
+.tile {
+  position: relative;
+  min-inline-size: 0;
+}
+
+.menu {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-end: 0;
+}
+
+/* The page's "paper": its preview picture, on the folder's colour when there is none. */
+.paper {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-inner);
+  box-shadow: inset 0 0 0 var(--border-width) var(--color-border-control);
+}
+
+/* The title block leaves room for the actions button beside it. */
+.caption {
+  min-block-size: var(--spacing-11);
+}
+
+/* The folder's tab, in the folder's colour: the one place the colour sits. */
+.tab {
+  display: block;
+  inline-size: calc(var(--spacing-8) * 2);
+  block-size: var(--spacing-2);
+  border-radius: var(--radius-full);
+}

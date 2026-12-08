@@ -6,6 +6,7 @@ import type { QuizFormState } from "@/features/quiz/actions";
 import type { DeckOption, HostedRoom, QuizPlayer } from "@/features/quiz/types";
 import { HostFinished, HostLobby, HostQuestion, HostReveal, PlayerFinished, PlayerLobby, PlayerQuestion, PlayerReveal, RoomShell } from "@/features/quiz/views";
 import { AppRail } from "@/ui/AppRail";
+import { ShellFrame } from "@/ui/ShellFrame";
 
 const CODE = "K7QMXP";
 const TITLE = "Cell biology basics";
@@ -60,12 +61,19 @@ export default async function DevQuizPage({ searchParams }: { searchParams: Prom
   const hostMeta = `${CODE} · ${c.playersCount(players.length)}`;
   const playerMeta = c.playersCount(players.length);
 
+  // ?players=N pads the lobby with generated players, to check a full room keeps Start on screen.
+  const extra = Math.min(Math.max(Number(one(params.players)) || 0, 0), 200);
+  const lobbyPlayers = [
+    ...players.map((p) => ({ userId: p.user_id, name: p.display_name })),
+    ...Array.from({ length: Math.max(extra - players.length, 0) }, (_, i) => ({ userId: `x${i}`, name: `Player ${i + players.length + 1}` })),
+  ];
+
   let content: React.ReactNode;
   switch (view) {
     case "host-lobby":
       content = (
         <RoomShell title={TITLE} meta={hostMeta} onEnd={devEnd}>
-          <HostLobby code={CODE} joinUrl={`http://localhost:3303/app/quiz?code=${CODE}`} players={players.map((p) => ({ userId: p.user_id, name: p.display_name }))} />
+          <HostLobby code={CODE} joinUrl={`http://localhost:3303/app/quiz?code=${CODE}`} players={lobbyPlayers} />
         </RoomShell>
       );
       break;
@@ -132,10 +140,5 @@ export default async function DevQuizPage({ searchParams }: { searchParams: Prom
       );
   }
 
-  return (
-    <div className="flex flex-1 flex-col gap-5 p-5 pb-28 md:flex-row md:pb-5">
-      <AppRail active="quiz" />
-      <div className="flex min-w-0 flex-1 flex-col">{content}</div>
-    </div>
-  );
+  return <ShellFrame rail={<AppRail active="quiz" />}>{content}</ShellFrame>;
 }

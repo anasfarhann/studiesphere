@@ -1,0 +1,19 @@
+/* The menu floats over the drawing; its left and top are computed in code from the selection box (placeMenu). */
+.selectionMenu {
+  position: absolute;
+  z-index: 10;
+  max-inline-size: calc(100% - var(--spacing-4));
+  touch-action: manipulation;
+}
+
+.strokeColors {
+  inline-size: min(17rem, calc(100vw - var(--spacing-8)));
+  padding-block-start: var(--spacing-1);
+}
+
+.textOptionsPanel {
+  inline-size: min(20rem, calc(100vw - var(--spacing-8)));
+  max-block-size: max(9rem, calc(100dvh - 15rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}

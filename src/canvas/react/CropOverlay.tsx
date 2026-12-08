@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useReducer, useRef, type PointerEvent as ReactPointerEvent } from "react";
+import { HStack } from "@astryxdesign/core/HStack";
 import { t } from "@/i18n/en";
+import { Button, Card } from "@/ui/kit";
 import type { Editor } from "../editor";
 import { CROP_HANDLE_HIT_PX, cropToWorld, type CropHandle } from "../tools/image-crop";
+import styles from "./CropOverlay.module.css";
 
 /** Edges first, so a corner (drawn later) wins where hit areas overlap on a small crop. */
 const HANDLES: CropHandle[] = ["n", "s", "e", "w", "ne", "nw", "se", "sw"];
@@ -14,9 +17,6 @@ function place(h: CropHandle, l: number, tp: number, w: number, hh: number): [nu
   const y = h.includes("n") ? tp : h.includes("s") ? tp + hh : tp + hh / 2;
   return [x, y];
 }
-
-const btn =
-  "inline-flex h-11 min-w-11 shrink-0 touch-manipulation cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-5 text-sm font-medium text-ink";
 
 /**
  * Crop mode chrome over the canvas: dimmed outside, crop rectangle with eight handles (44 px hit areas),
@@ -63,14 +63,12 @@ export function CropOverlay({ editor }: { editor: Editor }) {
   const end = (e: ReactPointerEvent<HTMLDivElement>) => editor.cropDragEnd(e.pointerId);
 
   return (
-    <div ref={root} data-testid="crop-overlay" className="pointer-events-none absolute inset-0 z-20">
-      <div className="absolute overflow-hidden" style={{ left: fx0, top: fy0, width: fx1 - fx0, height: fy1 - fy0 }}>
-        <div
-          className="absolute border-2 border-white"
-          style={{ left: cx0 - fx0, top: cy0 - fy0, width: cw, height: ch, boxShadow: "0 0 0 9999px rgba(27,26,31,0.5)" }}
-        />
+    // The crop chrome is geometry computed in code (frame, rectangle, handles), so it is positioned boxes, not Astryx layout.
+    <div ref={root} data-testid="crop-overlay" className={styles.cropOverlay}>
+      <div className={styles.cropFrame} style={{ left: fx0, top: fy0, width: fx1 - fx0, height: fy1 - fy0 }}>
+        <div className={styles.cropCut} style={{ left: cx0 - fx0, top: cy0 - fy0, width: cw, height: ch }} />
       </div>
-      <div data-testid="crop-rect" className="absolute border border-dashed border-ink/70" style={{ left: cx0, top: cy0, width: cw, height: ch }} />
+      <div data-testid="crop-rect" className={styles.cropRect} style={{ left: cx0, top: cy0, width: cw, height: ch }} />
       {HANDLES.map((h) => {
         // Kept inside the view so a handle of an image that extends past the screen stays reachable.
         const [vw, vh] = editor.viewSize();
@@ -85,34 +83,37 @@ export function CropOverlay({ editor }: { editor: Editor }) {
           <div
             key={h}
             data-testid={`crop-handle-${h}`}
-            className="pointer-events-auto absolute flex items-center justify-center"
-            style={{ left: x - CROP_HANDLE_HIT_PX / 2, top: y - CROP_HANDLE_HIT_PX / 2, width: CROP_HANDLE_HIT_PX, height: CROP_HANDLE_HIT_PX, touchAction: "none", cursor: `${h}-resize` }}
+            className={styles.cropHandle}
+            style={{ left: x - CROP_HANDLE_HIT_PX / 2, top: y - CROP_HANDLE_HIT_PX / 2, width: CROP_HANDLE_HIT_PX, height: CROP_HANDLE_HIT_PX, cursor: `${h}-resize` }}
             onPointerDown={down(h)}
             onPointerMove={move}
             onPointerUp={end}
             onPointerCancel={end}
           >
-            <span className="rounded-sm border-2 border-white bg-[#2563eb] shadow" style={{ width: knobW, height: knobH }} />
+            <span className={styles.cropKnob} style={{ width: knobW, height: knobH }} />
           </div>
         );
       })}
-      <div
+      <Card
         role="toolbar"
         aria-label={t("cropControls")}
-        className="pointer-events-auto absolute left-1/2 flex max-w-[calc(100%-1rem)] -translate-x-1/2 gap-1 rounded-3xl bg-card p-1.5 shadow-[0_8px_28px_rgba(27,26,31,0.12)]"
-        style={{ bottom: "calc(1rem + env(safe-area-inset-bottom))" }}
-        onPointerDown={(e) => e.stopPropagation()}
+        elevation="med"
+        padding={1.5}
+        className={styles.cropControls}
+        onPointerDown={(e: ReactPointerEvent) => e.stopPropagation()}
       >
-        <button type="button" className={`${btn} bg-card`} onClick={() => editor.crop.reset()}>
-          {t("cropReset")}
-        </button>
-        <button type="button" className={`${btn} bg-card`} onClick={() => editor.crop.cancel()}>
-          {t("cropCancel")}
-        </button>
-        <button type="button" className={`${btn} bg-ink text-card`} onClick={() => editor.crop.done()}>
-          {t("cropDone")}
-        </button>
-      </div>
+        <HStack gap={1}>
+          <Button variant="secondary" onClick={() => editor.crop.reset()}>
+            {t("cropReset")}
+          </Button>
+          <Button variant="secondary" onClick={() => editor.crop.cancel()}>
+            {t("cropCancel")}
+          </Button>
+          <Button variant="primary" onClick={() => editor.crop.done()}>
+            {t("cropDone")}
+          </Button>
+        </HStack>
+      </Card>
     </div>
   );
 }

@@ -1,9 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Spinner } from "@astryxdesign/core/Spinner";
+import { StatusDot } from "@astryxdesign/core/StatusDot";
+import { Text } from "@astryxdesign/core/Text";
+import { VisuallyHidden } from "@astryxdesign/core/VisuallyHidden";
 import { t } from "@/i18n/en";
+import { Button, Card } from "@/ui/kit";
 import { formatDuration } from "../model/format-duration";
 import type { AudioStatus } from "../tools/record-audio";
+import styles from "./Notices.module.css";
 
 export interface RecordingBarProps {
   status: AudioStatus;
@@ -23,37 +30,35 @@ function Timer({ startedAt }: { startedAt: number }) {
     const id = window.setInterval(() => setNow(Date.now()), 500);
     return () => window.clearInterval(id);
   }, []);
-  return <span data-testid="recording-timer" className="tabular-nums">{formatDuration(now - startedAt)}</span>;
+  return (
+    <Text type="label" hasTabularNumbers data-testid="recording-timer">
+      {formatDuration(now - startedAt)}
+    </Text>
+  );
 }
-
-const action = "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full px-5 text-sm font-medium";
-const primary = `${action} bg-ink text-white`;
-const secondary = `${action} bg-ground text-ink`;
 
 /** Recording controls over the canvas: timer with Stop and Cancel, or the upload / error state. */
 export function RecordingBar({ status, onStop, onCancel, onRetry, onDismiss, onSaveToDevice, onDiscardOversize }: RecordingBarProps) {
   if (status.kind === "idle") return null;
   return (
-    <div
-      role="status"
-      aria-label={t("audioStatusLabel")}
-      data-testid="audio-status"
-      className="pointer-events-auto flex max-w-full touch-manipulation items-center gap-3 rounded-3xl bg-card px-4 py-2 text-sm text-ink shadow-[0_8px_28px_rgba(27,26,31,0.12)]"
-    >
+    <Card role="status" aria-label={t("audioStatusLabel")} data-testid="audio-status" elevation="med" padding={2} className={styles.notice}>
       {status.kind === "recording" ? (
-        <>
-          <span aria-hidden="true" className="size-3 rounded-full bg-red-600" />
-          <span className="sr-only">{t("recordingBarLabel")}</span>
+        <HStack align="center" gap={3} paddingInline={2}>
+          <StatusDot aria-hidden="true" variant="error" label={t("recordingBarLabel")} isPulsing />
+          <VisuallyHidden>{t("recordingBarLabel")}</VisuallyHidden>
           <Timer startedAt={status.startedAt} />
-          <button type="button" aria-label={t("recordingStop")} onClick={onStop} className={primary}>
+          <Button variant="primary" aria-label={t("recordingStop")} onClick={onStop}>
             {t("recordingStop")}
-          </button>
-          <button type="button" aria-label={t("recordingCancel")} onClick={onCancel} className={secondary}>
+          </Button>
+          <Button variant="secondary" aria-label={t("recordingCancel")} onClick={onCancel}>
             {t("recordingCancel")}
-          </button>
-        </>
+          </Button>
+        </HStack>
       ) : status.kind === "uploading" ? (
-        t("audioUploading")
+        <HStack align="center" gap={2} paddingInline={2}>
+          <Spinner size="sm" aria-hidden="true" />
+          <Text type="body">{t("audioUploading")}</Text>
+        </HStack>
       ) : status.kind === "oversize" ? (
         <OversizeActions
           saved={status.saved}
@@ -62,18 +67,20 @@ export function RecordingBar({ status, onStop, onCancel, onRetry, onDismiss, onS
           onDone={() => onDiscardOversize?.()}
         />
       ) : status.kind === "error" ? (
-        <button type="button" className="min-h-11 rounded-full px-3 text-left font-medium underline" onClick={status.retryable ? onRetry : onDismiss}>
+        <Button variant="ghost" onClick={status.retryable ? onRetry : onDismiss}>
           {status.message}
-        </button>
+        </Button>
       ) : (
-        <>
-          <span>{status.message}</span>
-          <button type="button" aria-label={t("dismiss")} onClick={onDismiss} className={secondary}>
+        <HStack align="center" gap={2} paddingInlineStart={2}>
+          <Text type="body" className={styles.noticeMessage}>
+            {status.message}
+          </Text>
+          <Button variant="secondary" aria-label={t("dismiss")} onClick={onDismiss}>
             {t("dismiss")}
-          </button>
-        </>
+          </Button>
+        </HStack>
       )}
-    </div>
+    </Card>
   );
 }
 
@@ -88,26 +95,27 @@ export interface OversizeActionsProps {
 /** Save-to-device offer for a recording too large to upload. Nothing is removed without a tap. */
 export function OversizeActions({ message, saved, onSave, onDone }: OversizeActionsProps) {
   return (
-    <span className="flex flex-wrap items-center gap-2">
-      <span>{saved ? t("recordingSavedCheck") : message}</span>
-      <button type="button" onClick={onSave} className={primary}>
+    <HStack wrap="wrap" align="center" gap={2}>
+      <Text type="body" className={styles.noticeMessage}>
+        {saved ? t("recordingSavedCheck") : message}
+      </Text>
+      <Button variant="primary" onClick={onSave}>
         {t("recordingSaveToDevice")}
-      </button>
+      </Button>
       {saved ? (
-        <button type="button" onClick={onDone} className={secondary}>
+        <Button variant="secondary" onClick={onDone}>
           {t("recordingDone")}
-        </button>
+        </Button>
       ) : (
-        <button
-          type="button"
+        <Button
+          variant="danger"
           onClick={() => {
             if (window.confirm(t("recordingDiscardConfirm"))) onDone();
           }}
-          className={`${action} bg-pink text-ink`}
         >
           {t("recordingDiscard")}
-        </button>
+        </Button>
       )}
-    </span>
+    </HStack>
   );
 }

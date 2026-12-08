@@ -1,6 +1,11 @@
-import Link from "next/link";
+import { Button } from "@astryxdesign/core/Button";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Text } from "@astryxdesign/core/Text";
+import { VStack } from "@astryxdesign/core/VStack";
 import { Icon } from "@/ui/icons";
+import { Card } from "@/ui/kit";
 import { t } from "@/i18n/en";
+import styles from "./CanvasTitlePill.module.css";
 import { SharePageButton } from "./SharePageButton";
 
 export interface CanvasTitlePillProps {
@@ -13,19 +18,19 @@ export interface CanvasTitlePillProps {
 /** Left pill of the canvas top bar: back to the folder, then the page title over its folder ("Page · Folder"), then Share as PDF. */
 export function CanvasTitlePill({ backHref, title, folder, pageId }: CanvasTitlePillProps) {
   return (
-    <div className="relative flex max-w-full min-w-0 items-center gap-2.5 rounded-full bg-card py-1 pr-1 pl-1 shadow-[0_8px_28px_rgba(27,26,31,0.08)] sm:max-w-sm">
-      <Link
-        href={backHref}
-        aria-label={t("backTo", { name: folder })}
-        className="flex size-11 shrink-0 items-center justify-center rounded-full bg-ground text-ink"
-      >
-        <Icon name="chevronLeft" size={18} />
-      </Link>
-      <div className="flex min-w-0 flex-col">
-        <h1 className="truncate text-[15px] leading-tight font-semibold text-ink">{title}</h1>
-        <p className="truncate text-xs leading-tight text-muted">{folder}</p>
-      </div>
-      <SharePageButton pageId={pageId} title={title} />
-    </div>
+    <Card elevation="med" padding={1} className={styles.pill}>
+      <HStack align="center" gap={2}>
+        <Button isIconOnly variant="secondary" size="lg" href={backHref} label={t("backTo", { name: folder })} icon={<Icon name="chevronLeft" size={18} />} className={styles.back} />
+        <VStack className={styles.names}>
+          <Text as="h1" type="label" weight="semibold" maxLines={1}>
+            {title}
+          </Text>
+          <Text as="p" type="supporting" maxLines={1}>
+            {folder}
+          </Text>
+        </VStack>
+        <SharePageButton pageId={pageId} title={title} />
+      </HStack>
+    </Card>
   );
 }

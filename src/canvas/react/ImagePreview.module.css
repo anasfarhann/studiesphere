@@ -1,0 +1,30 @@
+/*
+ * The photo frame: its shape and width are computed in code from the photo (inline aspect-ratio and width), and the
+ * photo inside is placed and scaled in code to show the crop. A faint checkerboard shows through transparent parts
+ * (a removed background).
+ */
+.previewFrame {
+  position: relative;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: var(--radius-container);
+  background-color: var(--color-background-card);
+  background-image: repeating-conic-gradient(color-mix(in srgb, var(--color-text-primary) 6%, transparent) 0 25%, transparent 0 50%);
+  background-size: var(--spacing-5) var(--spacing-5);
+}
+
+.previewImage {
+  position: absolute;
+  max-inline-size: none;
+  user-select: none;
+}
+
+.previewUnavailable {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-4);
+  text-align: center;
+}

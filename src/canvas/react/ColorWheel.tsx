@@ -1,8 +1,12 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { VStack } from "@astryxdesign/core/VStack";
 import { t } from "@/i18n/en";
 import { hexToHsv, hsvToHex, normalizeHex, type Hsv } from "../color/hsv";
+import styles from "./ColorWheel.module.css";
+import { nativeInputProps } from "@/ui/nativeProps";
 
 const SIZE = 248;
 const RING = 44;
@@ -123,12 +127,11 @@ export function ColorWheel({ value, onChange, onCommit }: { value: string; onCha
   const hueY = OUTER - Math.cos(rad) * mid;
   const hex = hsvToHex(hsv.h, hsv.s, hsv.v);
   const pointStyle = (x: number, y: number, fill: string) => ({ left: x, top: y, backgroundColor: fill });
-  const pointCls = "pointer-events-none absolute size-[22px] -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white shadow-[0_0_0_1.5px_#1B1A1F]";
-  const focusCls = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 
   return (
-    <div className="flex flex-col items-center gap-2">
-      <div className="relative shrink-0" style={{ width: SIZE, height: SIZE }}>
+    <VStack align="center" gap={2}>
+      {/* The wheel is drawn from computed geometry, so its box and handles are positioned inline. */}
+      <div className={styles.stage} style={{ width: SIZE, height: SIZE }}>
         <div
           ref={ringRef}
           role="slider"
@@ -143,15 +146,14 @@ export function ColorWheel({ value, onChange, onCommit }: { value: string; onCha
           onPointerCancel={release}
           onKeyDown={ringKey}
           onKeyUp={() => onCommit?.()}
-          className={`absolute inset-0 rounded-full ${focusCls}`}
+          className={styles.ring}
           style={{
             touchAction: "none",
-            background: "conic-gradient(from 0deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)",
-            WebkitMaskImage: `radial-gradient(circle, transparent ${INNER - 1}px, #000 ${INNER}px)`,
-            maskImage: `radial-gradient(circle, transparent ${INNER - 1}px, #000 ${INNER}px)`,
+            WebkitMaskImage: `radial-gradient(circle, transparent ${INNER - 1}px, black ${INNER}px)`,
+            maskImage: `radial-gradient(circle, transparent ${INNER - 1}px, black ${INNER}px)`,
           }}
         />
-        <span aria-hidden className={pointCls} style={pointStyle(hueX, hueY, hsvToHex(hsv.h, 1, 1))} />
+        <span aria-hidden className={styles.point} style={pointStyle(hueX, hueY, hsvToHex(hsv.h, 1, 1))} />
         <div
           ref={squareRef}
           role="slider"
@@ -167,48 +169,44 @@ export function ColorWheel({ value, onChange, onCommit }: { value: string; onCha
           onPointerCancel={release}
           onKeyDown={squareKey}
           onKeyUp={() => onCommit?.()}
-          className={`absolute rounded-lg ${focusCls}`}
-          style={{
-            touchAction: "none",
-            left: (SIZE - SQUARE) / 2,
-            top: (SIZE - SQUARE) / 2,
-            width: SQUARE,
-            height: SQUARE,
-            background: `linear-gradient(to top, #000, rgba(0,0,0,0)), linear-gradient(to right, #fff, ${hsvToHex(hsv.h, 1, 1)})`,
-          }}
+          className={styles.square}
+          style={
+            {
+              touchAction: "none",
+              left: (SIZE - SQUARE) / 2,
+              top: (SIZE - SQUARE) / 2,
+              width: SQUARE,
+              height: SQUARE,
+              "--hue": hsvToHex(hsv.h, 1, 1),
+            } as CSSProperties
+          }
         />
-        <span aria-hidden className={pointCls} style={pointStyle((SIZE - SQUARE) / 2 + hsv.s * SQUARE, (SIZE - SQUARE) / 2 + (1 - hsv.v) * SQUARE, hex)} />
+        <span aria-hidden className={styles.point} style={pointStyle((SIZE - SQUARE) / 2 + hsv.s * SQUARE, (SIZE - SQUARE) / 2 + (1 - hsv.v) * SQUARE, hex)} />
       </div>
-      <label className="flex items-center gap-2 text-sm text-ink">
-        <span>{t("colorHex")}</span>
-        <input
-          type="text"
-          inputMode="text"
-          autoCapitalize="off"
-          autoCorrect="off"
-          spellCheck={false}
-          maxLength={7}
-          value={draft ?? hex}
-          onChange={(e) => {
-            const text = e.currentTarget.value;
-            setDraft(text);
-            // Only a full 6-digit colour applies while typing; #abc waits for blur/Enter.
-            if (/^#?[0-9a-fA-F]{6}$/.test(text.trim())) commitHex(text);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              commitHex(e.currentTarget.value);
-              setDraft(null);
-            }
-          }}
-          onBlur={(e) => {
-            commitHex(e.currentTarget.value);
-            setDraft(null);
-          }}
-          className="h-11 w-28 rounded-xl border border-hairline bg-ground px-3 font-mono text-ink"
-        />
-      </label>
-    </div>
+      <TextInput
+        label={t("colorHex")}
+        size="lg"
+        width="9rem"
+        inputMode="text"
+        autoCapitalize="off"
+        hasAutoCorrect={false}
+        hasSpellCheck={false}
+        {...nativeInputProps({ maxLength: 7 })}
+        value={draft ?? hex}
+        onChange={(text) => {
+          setDraft(text);
+          // Only a full 6-digit colour applies while typing; a 3-digit shorthand waits for blur/Enter.
+          if (/^#?[0-9a-fA-F]{6}$/.test(text.trim())) commitHex(text);
+        }}
+        onEnter={() => {
+          commitHex(draft ?? hex);
+          setDraft(null);
+        }}
+        onBlur={() => {
+          commitHex(draft ?? hex);
+          setDraft(null);
+        }}
+      />
+    </VStack>
   );
 }

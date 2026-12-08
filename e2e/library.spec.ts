@@ -23,7 +23,8 @@ test("create a folder and a page in it, then back to the folder, rename and dele
 
   // An empty folder can be renamed.
   const renamed = `${folder} renamed`;
-  await page.getByRole("button", { name: "Rename" }).click();
+  await page.getByRole("button", { name: "Folder actions" }).click();
+  await page.getByRole("menuitem", { name: "Rename" }).click();
   await page.getByLabel("Folder name").fill(renamed);
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("heading", { level: 1, name: renamed })).toBeVisible();
@@ -37,7 +38,8 @@ test("create a folder and a page in it, then back to the folder, rename and dele
   expect(await page.locator("body").innerText()).not.toMatch(/notebook/i);
 
   // A folder with pages cannot be deleted.
-  await page.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("button", { name: "Folder actions" }).click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
   await expect(page.getByRole("dialog")).toContainText("This folder still has pages.");
   await expect(page.getByRole("button", { name: "Delete folder" })).toHaveCount(0);
 });

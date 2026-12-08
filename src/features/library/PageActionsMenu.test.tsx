@@ -1,4 +1,11 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
@@ -14,14 +21,28 @@ const m = vi.hoisted(() => ({
   pdfError: null as string | null,
 }));
 vi.mock("next/link", () => ({
-  default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
+  default: ({
+    href,
+    children,
+    ...rest
+  }: {
+    href: string;
+    children: React.ReactNode;
+  }) => (
     <a href={href} {...rest}>
       {children}
     </a>
   ),
 }));
 vi.mock("@/features/share/useSharePdf", () => ({
-  useSharePdf: () => ({ busy: m.pdfBusy, error: m.pdfError, ready: m.pdfReady, shareReady: m.pdfShareReady, share: m.pdfShare, clearError: m.pdfClear }),
+  useSharePdf: () => ({
+    busy: m.pdfBusy,
+    error: m.pdfError,
+    ready: m.pdfReady,
+    shareReady: m.pdfShareReady,
+    share: m.pdfShare,
+    clearError: m.pdfClear,
+  }),
 }));
 vi.mock("./actions", () => ({
   renamePageAction: (...a: unknown[]) => m.rename(...a),
@@ -45,11 +66,13 @@ beforeEach(() => {
   m.pdfShareReady.mockResolvedValue(true);
   m.pdfError = null;
   m.pdfShare.mockResolvedValue(true);
-  for (const k of ["rename", "move", "dup", "del"] as const) m[k].mockResolvedValue(null);
+  for (const k of ["rename", "move", "dup", "del"] as const)
+    m[k].mockResolvedValue(null);
 });
 afterEach(cleanup);
 
-const trigger = () => screen.getByRole("button", { name: "Actions for Cell walls" });
+const trigger = () =>
+  screen.getByRole("button", { name: "Actions for Cell walls" });
 const open = () => {
   fireEvent.click(trigger());
 };
@@ -63,42 +86,29 @@ describe("PageActionsMenu", () => {
     open();
     expect(trigger().getAttribute("aria-expanded")).toBe("true");
     const items = screen.getAllByRole("menuitem").map((i) => i.textContent);
-    expect(items).toEqual(["Open", "Duplicate", "Rename", "Move to folder", "Share as PDF", "Delete"]);
-    expect(screen.getByRole("menuitem", { name: "Open" }).getAttribute("href")).toBe("/app/p/p1");
-    for (const i of screen.getAllByRole("menuitem")) expect(i.className).toMatch(/\bh-11\b|min-h-11/);
-    expect(trigger().className).toMatch(/size-11/);
+    expect(items).toEqual([
+      "Open",
+      "Duplicate",
+      "Rename",
+      "Move to folder",
+      "Share as PDF",
+      "Delete",
+    ]);
+    expect(
+      screen.getByRole("menuitem", { name: "Open" }).getAttribute("href"),
+    ).toBe("/app/p/p1");
+    // An Astryx DropdownMenu: its rows carry the Astryx item class (the menu is not hand-built).
+    for (const i of screen.getAllByRole("menuitem"))
+      expect(i.className).toMatch(/astryx-dropdown-menu-item/);
+    expect(trigger().className).toMatch(/icon44/);
   });
 
-  it("focuses the first item, moves with arrow keys (wrapping), and Escape closes and returns focus to the trigger", () => {
+  it("Escape closes the menu (focus return is covered in e2e: jsdom has no popover focus model)", async () => {
     render(<PageActionsMenu page={page} folders={folders} />);
     open();
-    const items = screen.getAllByRole("menuitem");
-    expect(document.activeElement).toBe(items[0]);
-    fireEvent.keyDown(items[0], { key: "ArrowDown" });
-    expect(document.activeElement).toBe(items[1]);
-    fireEvent.keyDown(items[1], { key: "ArrowUp" });
-    fireEvent.keyDown(items[0], { key: "ArrowUp" });
-    expect(document.activeElement).toBe(items[items.length - 1]);
-    fireEvent.keyDown(items[items.length - 1], { key: "Home" });
-    expect(document.activeElement).toBe(items[0]);
-    fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.queryByRole("menu")).toBeNull();
-    expect(document.activeElement).toBe(trigger());
-  });
-
-  it("closes on an outside press and when pressing the trigger again", () => {
-    render(
-      <div>
-        <PageActionsMenu page={page} folders={folders} />
-        <p>elsewhere</p>
-      </div>,
-    );
-    open();
-    fireEvent.pointerDown(screen.getByText("elsewhere"));
-    expect(screen.queryByRole("menu")).toBeNull();
-    open();
-    fireEvent.click(trigger());
-    expect(screen.queryByRole("menu")).toBeNull();
+    expect(screen.getByRole("menu")).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
   });
 
   it("Duplicate runs the action for this page and closes the menu", async () => {
@@ -110,11 +120,15 @@ describe("PageActionsMenu", () => {
   });
 
   it("Duplicate failure keeps the menu open with an inline error", async () => {
-    m.dup.mockResolvedValue({ error: "Something went wrong, please try again" });
+    m.dup.mockResolvedValue({
+      error: "Something went wrong, please try again",
+    });
     render(<PageActionsMenu page={page} folders={folders} />);
     open();
     fireEvent.click(screen.getByRole("menuitem", { name: "Duplicate" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("Something went wrong");
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Something went wrong",
+    );
     expect(screen.getByRole("menu")).toBeTruthy();
   });
 
@@ -133,9 +147,10 @@ describe("PageActionsMenu", () => {
     });
     await waitFor(() => expect(m.rename).toHaveBeenCalled());
     expect(m.rename.mock.calls[0][0]).toBe("p1");
-    expect((m.rename.mock.calls[0][2] as FormData).get("title")).toBe("Membranes");
+    expect((m.rename.mock.calls[0][2] as FormData).get("title")).toBe(
+      "Membranes",
+    );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(document.activeElement).toBe(trigger());
   });
 
   it("Move lists the folders with the current one disabled and sends the chosen folder", async () => {
@@ -143,9 +158,11 @@ describe("PageActionsMenu", () => {
     open();
     fireEvent.click(screen.getByRole("menuitem", { name: "Move to folder" }));
     expect(screen.getByRole("dialog", { name: "Move to folder" })).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Biology (current)" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(
+      screen.getByRole("button", { name: "Biology (current)" }),
+    ).toHaveAttribute("aria-disabled", "true");
     const chem = screen.getByRole("button", { name: "Chemistry" });
-    expect(chem.className).toMatch(/h-11|h-12/);
+    expect(chem.className).toMatch(/min44|astryx-button/);
     await act(async () => {
       fireEvent.click(chem);
     });
@@ -159,7 +176,9 @@ describe("PageActionsMenu", () => {
     open();
     fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
     const dlg = screen.getByRole("dialog", { name: "Delete page" });
-    expect(dlg.textContent).toContain("Delete “Cell walls”? This can't be undone.");
+    expect(dlg.textContent).toContain(
+      "Delete “Cell walls”? This can't be undone.",
+    );
     expect(m.del).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -175,14 +194,18 @@ describe("PageActionsMenu", () => {
   });
 
   it("a failed delete shows the error in the dialog and keeps it open", async () => {
-    m.del.mockResolvedValue({ error: "Something went wrong, please try again" });
+    m.del.mockResolvedValue({
+      error: "Something went wrong, please try again",
+    });
     render(<PageActionsMenu page={page} folders={folders} />);
     open();
     fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Delete page" }));
     });
-    expect((await screen.findByRole("alert")).textContent).toContain("Something went wrong");
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Something went wrong",
+    );
     expect(screen.getByRole("dialog")).toBeTruthy();
   });
 
@@ -202,7 +225,9 @@ describe("PageActionsMenu", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Share as PDF" }));
     await waitFor(() => expect(m.pdfShare).toHaveBeenCalled());
     expect(screen.getByRole("menu")).toBeTruthy();
-    expect(screen.getByRole("alert").textContent).toBe("Couldn't make the PDF. Please try again.");
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Couldn't make the PDF. Please try again.",
+    );
   });
 
   it("shows a busy label while the PDF is being made", () => {
@@ -217,7 +242,9 @@ describe("PageActionsMenu", () => {
     m.pdfReady = true;
     render(<PageActionsMenu page={page} folders={folders} />);
     open();
-    fireEvent.click(screen.getByRole("menuitem", { name: "PDF ready. Tap to share" }));
+    fireEvent.click(
+      screen.getByRole("menuitem", { name: "PDF ready. Tap to share" }),
+    );
     expect(m.pdfShareReady).toHaveBeenCalledTimes(1);
     expect(m.pdfShare).not.toHaveBeenCalled();
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());

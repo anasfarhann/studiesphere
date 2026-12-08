@@ -1,8 +1,12 @@
 "use client";
 
+import { Link } from "@astryxdesign/core/Link";
+import { Text } from "@astryxdesign/core/Text";
+import { VStack } from "@astryxdesign/core/VStack";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { t } from "@/i18n/en";
+import styles from "./RecoveryLanding.module.css";
 
 const RESET = "/reset-password";
 const TIMEOUT_MS = 15_000;
@@ -55,18 +59,21 @@ export function RecoveryLanding() {
   }, [router]);
 
   return (
-    <main className="flex min-h-dvh flex-1 flex-col items-center justify-center gap-3 bg-ground p-4">
-      <p role="status" aria-live="polite" className="m-0 text-[15px] text-muted">
-        {t("checkingLink")}
-      </p>
+    <VStack as="main" align="center" justify="center" gap={3} padding={4} className={styles.page}>
+      {/* The status is the live region itself, so a plain wrapper stays here: Text takes no role. */}
+      <div role="status" aria-live="polite">
+        <Text as="p" color="secondary">
+          {t("checkingLink")}
+        </Text>
+      </div>
       <noscript>
-        <p className="m-0 max-w-sm text-center text-[15px] text-ink">
+        <Text as="p" justify="center">
           {t("noscriptRecovery")}{" "}
-          <a href="/forgot-password" className="font-semibold text-ink underline underline-offset-2">
+          <Link href="/forgot-password" weight="semibold">
             {t("requestNewLink")}
-          </a>
-        </p>
+          </Link>
+        </Text>
       </noscript>
-    </main>
+    </VStack>
   );
 }

@@ -1,29 +1,43 @@
 import type { ReactNode } from "react";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Card } from "@astryxdesign/core/Card";
+import { Text } from "@astryxdesign/core/Text";
+import { VStack } from "@astryxdesign/core/VStack";
 import { t } from "@/i18n/en";
 import { BrandPanel, PhoneBrand } from "@/ui/BrandPanel";
+import styles from "./AuthShell.module.css";
 
 /**
- * A+ layout shared by sign-in, sign-up, forgot and reset password.
- * Laptop (lg+): brand panel with previews | 480 px form card. iPad portrait (md): panel above the card.
- * Phone: wordmark + four tiles, then the card fills the rest; `alt` sits at the card's bottom.
+ * Layout shared by sign-in, sign-up, forgot and reset password.
+ * Laptop (lg+): brand panel with previews | form column. iPad portrait (md): panel above the form.
+ * Phone: wordmark + the list of what is inside, then the form fills the rest; `alt` sits at the form's bottom.
  */
-export function AuthShell({ children, alt }: { children: ReactNode; alt?: ReactNode }) {
+export function AuthShell({
+  children,
+  alt,
+}: {
+  children: ReactNode;
+  alt?: ReactNode;
+}) {
   return (
-    <main className="flex min-h-dvh flex-1 flex-col gap-3.5 bg-ground p-4 md:gap-5 md:p-5 lg:flex-row">
-      <BrandPanel className="hidden md:flex lg:flex-1" />
-      <PhoneBrand className="flex md:hidden" />
-      <section
-        aria-labelledby="auth-heading"
-        className="flex min-w-0 flex-1 flex-col rounded-[28px] bg-card px-[22px] pt-7 pb-[22px] md:rounded-[32px] md:px-12 md:py-10 lg:flex-none lg:basis-[380px] lg:max-xl:px-9 xl:basis-[480px]"
-      >
-        <div className="mx-auto flex w-full max-w-[420px] flex-1 flex-col md:justify-center lg:max-w-none">
-          {children}
-          {alt && <div className="mt-auto pt-6 md:mt-0 md:pt-[22px]">{alt}</div>}
-        </div>
-        <p className="m-0 hidden pt-6 text-center text-[12.5px] text-muted md:block">{t("authSyncFooter")}</p>
+    <VStack as="main" className={styles.shell}>
+      <BrandPanel className={styles.panel} />
+      <PhoneBrand className={styles.phoneBrand} />
+      {/* A real <section> carries the landmark: Astryx Card renders a div. */}
+      <section aria-labelledby="auth-heading" className={styles.form}>
+        <Card padding={0} className={styles.surface}>
+          <VStack gap={4} className={styles.column}>
+            {children}
+            {/* margin-top:auto pins it to the form's bottom on a phone: a stack gap cannot push one child to the end. */}
+            {alt && <VStack className={styles.alt}>{alt}</VStack>}
+          </VStack>
+          <HStack justify="center" className={styles.footer}>
+            <Text as="p" type="supporting" color="secondary">
+              {t("authSyncFooter")}
+            </Text>
+          </HStack>
+        </Card>
       </section>
-    </main>
+    </VStack>
   );
 }
-
-export const formClass = "flex w-full flex-col gap-4 lg:gap-[18px]";

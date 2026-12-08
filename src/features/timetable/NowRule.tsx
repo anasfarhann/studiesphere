@@ -1,25 +1,30 @@
 import type { CSSProperties } from "react";
-import { cx } from "@/ui/kit";
+import { Text } from "@astryxdesign/core/Text";
+import { VisuallyHidden } from "@astryxdesign/core/VisuallyHidden";
 import { copy, fill } from "./copy";
 import { formatTime, minutesOfDay } from "./layout";
+import styles from "./timetable.module.css";
 
 /**
- * The signature: the red margin rule of ruled paper, marking now. A 2px line in --color-margin with a small dot at
- * its left end. `label` shows the time at the right end (day lists); the week grid uses it bare.
+ * The now line: a 2px line in the Astryx error colour with a small dot at its left end. `label` shows the time at the
+ * right end (day lists, drawn in flow); the week grid uses it bare, positioned over today's column by `style`.
  */
-export function NowRule({ now, label = false, className, style }: { now: Date; label?: boolean; className?: string; style?: CSSProperties }) {
+export function NowRule({ now, label = false, style }: { now: Date; label?: boolean; style?: CSSProperties }) {
   const time = formatTime(minutesOfDay(now));
+  // No Astryx component draws a positioned rule with an end dot; the module keeps it to tokens.
   return (
-    <div data-now-line="" className={cx("pointer-events-none flex items-center", className)} style={style}>
-      <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-margin" />
-      <span aria-hidden="true" className="h-[2px] min-w-0 flex-1 bg-margin" />
+    <div data-now-line="" className={label ? `${styles.nowLine} ${styles.nowInline}` : styles.nowLine} style={style}>
+      <span aria-hidden="true" className={styles.nowDot} />
+      <span aria-hidden="true" className={styles.nowRule} />
       {label ? (
-        <span className="shrink-0 pl-2 text-[12px] leading-4 font-medium text-margin-ink tabular-nums">
-          <span className="sr-only">{copy.now}, </span>
-          {time}
+        <span className={styles.nowTime}>
+          <Text type="supporting" weight="medium" color="inherit" hasTabularNumbers>
+            <VisuallyHidden>{copy.now}, </VisuallyHidden>
+            {time}
+          </Text>
         </span>
       ) : (
-        <span className="sr-only">{fill(copy.nowAt, { time })}</span>
+        <VisuallyHidden>{fill(copy.nowAt, { time })}</VisuallyHidden>
       )}
     </div>
   );

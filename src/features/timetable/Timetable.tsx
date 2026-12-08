@@ -1,13 +1,20 @@
 "use client";
 
 import { useState } from "react";
+import { Grid } from "@astryxdesign/core/Grid";
+import { Heading } from "@astryxdesign/core/Heading";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Text } from "@astryxdesign/core/Text";
+import { ToggleButton } from "@astryxdesign/core/ToggleButton";
+import { VStack } from "@astryxdesign/core/VStack";
 import { Figure } from "@/ui/Figure";
-import { Button, EmptyState, PageHeader, cx } from "@/ui/kit";
+import { Button, EmptyState, PageHeader } from "@/ui/kit";
 import { ClassDialog } from "./ClassDialog";
 import { DayList } from "./DayList";
 import { copy, dayName, dayShort, fill } from "./copy";
 import { classesOn, isoWeekday } from "./layout";
 import type { TimetableActions, TimetableEntry, TimetableFolder } from "./types";
+import styles from "./timetable.module.css";
 import { useNow } from "./useNow";
 import { WeekGrid } from "./WeekGrid";
 
@@ -28,44 +35,53 @@ export function PhoneDay({
   const today = now ? isoWeekday(now) : null;
   const list = day ? classesOn(entries, day) : [];
   return (
-    <section aria-label={copy.dayPicker} data-testid="day-list" className="flex min-w-0 flex-col gap-4 md:hidden">
-      <div role="group" aria-label={copy.dayPicker} className="grid grid-cols-7 gap-0.5 rounded-control bg-card p-1 shadow-[inset_0_0_0_1px_var(--color-hairline)]">
+    <VStack as="section" aria-label={copy.dayPicker} data-testid="day-list" gap={4} className={styles.phoneOnly}>
+      <Grid role="group" aria-label={copy.dayPicker} columns={7} gap={0} className={styles.dayStrip}>
         {[1, 2, 3, 4, 5, 6, 7].map((d) => {
           const on = d === day;
           const has = entries.some((e) => e.weekday === d);
           return (
-            <button
+            <ToggleButton
               key={d}
-              type="button"
-              aria-pressed={on}
-              aria-label={dayName(d) + (d === today ? `, ${copy.today}` : "")}
-              onClick={() => onDay(d)}
-              className={cx(
-                "relative flex h-11 min-w-0 cursor-pointer flex-col items-center justify-center rounded-[9px] text-[13px] transition-[background-color,color] duration-150",
-                "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
-                on ? "bg-ink font-medium text-white" : d === today ? "font-medium text-ink hover:bg-paper" : "text-muted hover:bg-paper",
-              )}
+              size="lg"
+              label={dayName(d) + (d === today ? `, ${copy.today}` : "")}
+              isPressed={on}
+              onPressedChange={() => onDay(d)}
+              className={styles.day}
             >
-              <span>{dayShort(d)}</span>
-              <span aria-hidden="true" className={cx("mt-0.5 size-1 rounded-full", has ? (on ? "bg-white" : "bg-ink-faint") : "bg-transparent")} />
-            </button>
+              <VStack align="center" gap={0.5}>
+                <Text type="supporting" weight={d === today ? "semibold" : "medium"} color="inherit">
+                  {dayShort(d)}
+                </Text>
+                {/* A dot under the day when it has classes; decorative. */}
+                <span aria-hidden="true" className={has ? `${styles.dayDot} ${styles.hasClasses}` : styles.dayDot} />
+              </VStack>
+            </ToggleButton>
           );
         })}
-      </div>
+      </Grid>
       {day && (
-        <div className="flex flex-col gap-3">
-          <h2 className="m-0 flex items-baseline gap-2 text-[15px] font-medium text-ink">
-            {dayName(day)}
-            {day === today && <span className="text-[13px] font-normal text-muted">{copy.today}</span>}
-          </h2>
+        <VStack gap={3}>
+          <HStack gap={2} vAlign="center" wrap="wrap">
+            <Heading level={2}>
+              {dayName(day)}
+            </Heading>
+            {day === today && (
+              <Text type="supporting" color="secondary">
+                {copy.today}
+              </Text>
+            )}
+          </HStack>
           {list.length ? (
             <DayList entries={list} now={day === today ? now : null} onEdit={onEdit} label={dayName(day)} />
           ) : (
-            <p className="m-0 text-[15px] text-muted">{fill(copy.noClassesDay, { day: dayName(day) })}</p>
+            <Text as="p" color="secondary">
+              {fill(copy.noClassesDay, { day: dayName(day) })}
+            </Text>
           )}
-        </div>
+        </VStack>
       )}
-    </section>
+    </VStack>
   );
 }
 
@@ -98,7 +114,7 @@ export function Timetable({
   );
 
   return (
-    <main className="flex min-w-0 flex-col gap-6 px-2 py-3">
+    <VStack as="main" gap={6} paddingInline={2} paddingBlock={3} className={styles.main}>
       <PageHeader title={copy.title} description={copy.description} actions={empty ? undefined : addButton} />
       {empty ? (
         <EmptyState
@@ -123,6 +139,6 @@ export function Timetable({
           onClose={() => setDialog(null)}
         />
       )}
-    </main>
+    </VStack>
   );
 }

@@ -1,0 +1,19 @@
+/*
+ * The textarea that edits a text box in place. Its position, size and font come from code (they follow the canvas's
+ * own text layout), so it is a bare positioned box. A dashed accent outline marks the box being edited.
+ */
+.textEditor {
+  position: absolute;
+  z-index: 10;
+  margin: 0;
+  padding: 0;
+  resize: none;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  outline: none;
+}
+
+.textEditorActive {
+  outline: var(--border-width) dashed var(--color-accent);
+}

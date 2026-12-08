@@ -24,15 +24,28 @@ describe("JoinPanel", () => {
     render(<JoinPanel action={noop} initialCode="k7q-mx" initialName="Anas" />);
     const code = screen.getByLabelText(c.codeLabel) as HTMLInputElement;
     expect(code.value).toBe("K7QMX");
-    expect(screen.getByRole("button", { name: c.join })).toBeDisabled();
+    expect(code.name).toBe("code");
+    expect(screen.getByRole("button", { name: c.join })).toHaveAttribute("aria-disabled", "true");
     fireEvent.change(code, { target: { value: "k7 q-m x p" } });
     expect(code.value).toBe("K7QMXP");
     expect((screen.getByLabelText(c.nameLabel) as HTMLInputElement).value).toBe("Anas");
-    expect(screen.getByRole("button", { name: c.join })).toBeEnabled();
+    expect(screen.getByRole("button", { name: c.join })).not.toHaveAttribute("aria-disabled", "true");
   });
-  it("caps the name at 24 characters", () => {
+  it("keeps the code input's native attributes (no autocorrect, characters keyboard, no spellcheck)", () => {
+    render(<JoinPanel action={noop} />);
+    const code = screen.getByLabelText(c.codeLabel);
+    expect(code).toHaveAttribute("autocapitalize", "characters");
+    expect(code).toHaveAttribute("autocomplete", "off");
+    expect(code).toHaveAttribute("spellcheck", "false");
+    expect(code).toHaveAttribute("placeholder", "K7QMXP");
+  });
+  it("caps the name at 24 characters and keeps it required with a native maxlength", () => {
     render(<JoinPanel action={noop} initialName={"x".repeat(40)} />);
-    expect((screen.getByLabelText(c.nameLabel) as HTMLInputElement).value).toHaveLength(24);
+    const name = screen.getByLabelText(c.nameLabel) as HTMLInputElement;
+    expect(name.value).toHaveLength(24);
+    expect(name).toHaveAttribute("maxlength", "24");
+    expect(name).toBeRequired();
+    expect(name).toHaveAttribute("autocomplete", "nickname");
   });
 });
 
@@ -42,21 +55,34 @@ describe("HostPanel", () => {
     { id: "d2", title: "Small deck", cards: 7, distinctBacks: 7 },
     { id: "d3", title: "Tiny deck", cards: 1, distinctBacks: 1 },
   ];
+  const submitted = (container: HTMLElement, name: string) => (container.querySelector(`input[name=${name}]`) as HTMLInputElement).value;
   it("disables decks that are too small, with the reason, and preselects ?deck", () => {
-    render(<HostPanel action={noop} decks={decks} initialDeck="d2" />);
-    const select = screen.getByLabelText(c.deckLabel) as HTMLSelectElement;
-    expect(select.value).toBe("d2");
-    const tiny = within(select).getByRole("option", { name: /Tiny deck/ }) as HTMLOptionElement;
-    expect(tiny.disabled).toBe(true);
+    const { container } = render(<HostPanel action={noop} decks={decks} initialDeck="d2" />);
+    expect(submitted(container, "deck")).toBe("d2");
+    fireEvent.click(screen.getByRole("combobox", { name: /Deck/ }));
+    const tiny = screen.getByRole("option", { name: /Tiny deck/ });
+    expect(tiny).toHaveAttribute("aria-disabled", "true");
     expect(tiny.textContent).toContain(c.deckTooSmall);
-    const counts = within(screen.getByRole("group", { name: c.questionsLabel })).getAllByRole("radio");
-    expect(counts.map((r) => (r as HTMLInputElement).value)).toEqual(["5", "7"]);
+    const counts = within(screen.getByRole("radiogroup", { name: c.questionsLabel })).getAllByRole("radio");
+    expect(counts.map((r) => r.textContent)).toEqual(["5", c.allCards(7)]);
+    expect(submitted(container, "count")).toBe("7");
+    expect(submitted(container, "seconds")).toBe("20");
+  });
+  it("question count and seconds are segmented controls that submit their value", () => {
+    const { container } = render(<HostPanel action={noop} decks={decks} initialDeck="d1" />);
+    fireEvent.click(screen.getByRole("radio", { name: "20" }));
+    expect(screen.getByRole("radio", { name: "20" })).toHaveAttribute("aria-checked", "true");
+    expect(submitted(container, "count")).toBe("20");
+    fireEvent.click(screen.getByRole("radio", { name: c.secondsOption(30) }));
+    expect(submitted(container, "seconds")).toBe("30");
   });
   it("resets the count when the deck changes and the old count is not on offer", () => {
-    render(<HostPanel action={noop} decks={decks} initialDeck="d1" />);
+    const { container } = render(<HostPanel action={noop} decks={decks} initialDeck="d1" />);
     fireEvent.click(screen.getByRole("radio", { name: "20" }));
-    fireEvent.change(screen.getByLabelText(c.deckLabel), { target: { value: "d2" } });
-    expect((screen.getByRole("radio", { name: c.allCards(7) }) as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(screen.getByRole("combobox", { name: /Deck/ }));
+    fireEvent.click(screen.getByRole("option", { name: "Small deck" }));
+    expect(screen.getByRole("radio", { name: c.allCards(7) })).toHaveAttribute("aria-checked", "true");
+    expect(submitted(container, "count")).toBe("7");
   });
   it("links to flashcards when there are no decks", () => {
     render(<HostPanel action={noop} decks={[]} />);
@@ -68,9 +94,9 @@ describe("room views", () => {
   it("host lobby shows the code and keeps Start disabled until someone joins", () => {
     const { rerender } = render(<HostLobby code="K7QMXP" joinUrl="/app/quiz?code=K7QMXP" players={[]} />);
     expect(screen.getByTestId("room-code")).toHaveTextContent("K7QMXP");
-    expect(screen.getByRole("button", { name: c.start })).toBeDisabled();
+    expect(screen.getByRole("button", { name: c.start })).toHaveAttribute("aria-disabled", "true");
     rerender(<HostLobby code="K7QMXP" joinUrl="/app/quiz?code=K7QMXP" players={[{ userId: "u1", name: "Maya" }]} />);
-    expect(screen.getByRole("button", { name: c.start })).toBeEnabled();
+    expect(screen.getByRole("button", { name: c.start })).not.toHaveAttribute("aria-disabled", "true");
     expect(screen.getByText("Maya")).toBeInTheDocument();
   });
 
@@ -83,8 +109,11 @@ describe("room views", () => {
 
   it("host reveal marks the correct answer and shows counts", () => {
     render(<HostReveal index={0} count={2} prompt="Q" choices={choices} correct={1} counts={[1, 3, 0, 0]} board={[]} isLast />);
-    expect(screen.getByText(/Mitochondrion/).textContent).toContain(c.correct);
-    expect(screen.getByRole("img", { name: c.answersFor("B", 3) })).toBeInTheDocument();
+    const tiles = screen.getAllByRole("listitem");
+    expect(tiles[1].textContent).toContain("Mitochondrion");
+    expect(tiles[1].textContent).toContain(c.correct);
+    expect(tiles.filter((t) => t.textContent?.includes(c.correct))).toHaveLength(1);
+    expect(screen.getByRole("progressbar", { name: c.answersFor("B", 3) })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: c.results })).toBeInTheDocument();
   });
 
@@ -97,14 +126,16 @@ describe("room views", () => {
     expect(onAnswer).toHaveBeenCalledWith(2);
     rerender(<PlayerQuestion index={0} count={5} prompt="Q" choices={choices} remaining={10} seconds={20} myChoice={2} onAnswer={onAnswer} />);
     expect(screen.getByText(c.lockedIn)).toBeInTheDocument();
-    screen.getAllByRole("button").forEach((b) => expect(b).toBeDisabled());
+    screen.getAllByRole("button").forEach((b) => expect(b).toHaveAttribute("aria-disabled", "true"));
     expect(screen.getAllByRole("button")[2]).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getAllByRole("button")[0]);
+    expect(onAnswer).toHaveBeenCalledTimes(1);
   });
 
   it("player question says time is up when the clock runs out unanswered", () => {
     render(<PlayerQuestion index={0} count={5} prompt="Q" choices={choices} remaining={0} seconds={20} myChoice={null} />);
     expect(screen.getByText(c.timeUp)).toBeInTheDocument();
-    screen.getAllByRole("button").forEach((b) => expect(b).toBeDisabled());
+    screen.getAllByRole("button").forEach((b) => expect(b).toHaveAttribute("aria-disabled", "true"));
   });
 
   it("player reveal shows the result, points and rank", () => {
@@ -114,11 +145,33 @@ describe("room views", () => {
     expect(screen.getByText(c.rankOf(2, 5))).toBeInTheDocument();
   });
 
+  it("the countdown is a timer named by its seconds, and the error line is a persistent alert", () => {
+    const { rerender } = render(<HostQuestion index={0} count={5} prompt="Q" choices={choices} remaining={3.2} seconds={20} answered={0} total={2} />);
+    expect(screen.getByRole("timer", { name: c.secondsLeft(4) })).toBeInTheDocument();
+    const region = screen.getAllByRole("alert").find((el) => el.textContent === "")!;
+    rerender(<HostQuestion index={0} count={5} prompt="Q" choices={choices} remaining={3.2} seconds={20} answered={0} total={2} error="Nope" />);
+    expect(region).toHaveTextContent("Nope");
+  });
+
+  it("player answer tiles are named by letter and text, with one tile per choice", () => {
+    render(<PlayerQuestion index={0} count={5} prompt="Q" choices={choices} remaining={10} seconds={20} myChoice={null} />);
+    expect(screen.getByRole("button", { name: "C: Golgi apparatus" })).toHaveAttribute("aria-pressed", "false");
+  });
+
   it("leaderboard shows deltas and limits rows", () => {
     const rows = Array.from({ length: 7 }, (_, i) => ({ userId: `u${i}`, name: `P${i}`, score: 700 - i * 100, rank: i + 1, delta: i === 0 ? 900 : 0 }));
     render(<Leaderboard rows={rows} limit={5} deltas label="Board" />);
     const list = screen.getByRole("list", { name: "Board" });
     expect(within(list).getAllByRole("listitem")).toHaveLength(5);
     expect(within(list).getByText("+900")).toBeInTheDocument();
+  });
+
+  it("leaderboard marks the current player", () => {
+    const rows = [
+      { userId: "a", name: "Maya", score: 900, rank: 1 },
+      { userId: "b", name: "Anas", score: 800, rank: 2 },
+    ];
+    render(<Leaderboard rows={rows} meId="b" label="Board" />);
+    expect(screen.getByText(`(${c.you})`)).toBeInTheDocument();
   });
 });
