@@ -91,8 +91,10 @@
   padding-block: var(--spacing-1);
 }
 
-.block:hover {
-  box-shadow: var(--shadow-low);
+@media (hover: hover) {
+  .block:hover {
+    box-shadow: var(--shadow-low);
+  }
 }
 
 .block:focus-visible,
@@ -222,8 +224,10 @@
   cursor: pointer;
 }
 
-.rowMain:hover {
-  background: var(--color-background-muted);
+@media (hover: hover) {
+  .rowMain:hover {
+    background: var(--color-background-muted);
+  }
 }
 
 /* A read-only row takes the width the notes link leaves. */

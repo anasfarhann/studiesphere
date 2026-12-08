@@ -12,11 +12,8 @@
 
 /*
  * Control heights, kept at the sizes the app already had so every tappable control stays at least 44px (md, lg) and
- * small ones are 36px. Astryx's own height is smaller; a min size from the spacing tokens lifts it.
+ * Astryx's own height is smaller; a min size from the spacing tokens lifts it.
  */
-.sm {
-  min-block-size: var(--spacing-9);
-}
 .md {
   min-block-size: var(--spacing-11);
 }

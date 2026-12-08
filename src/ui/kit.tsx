@@ -1,9 +1,8 @@
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "react";
-import { Children, useId } from "react";
+import { Children } from "react";
 import { Button as AstryxButton } from "@astryxdesign/core/Button";
 import { Card as AstryxCard } from "@astryxdesign/core/Card";
 import { EmptyState as AstryxEmptyState } from "@astryxdesign/core/EmptyState";
-import { Field as AstryxField, FieldStatus } from "@astryxdesign/core/Field";
 import { Heading } from "@astryxdesign/core/Heading";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Text } from "@astryxdesign/core/Text";
@@ -17,7 +16,7 @@ import styles from "./kit.module.css";
  */
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
-type Size = "sm" | "md" | "lg";
+type Size = "md" | "lg";
 
 const astryxVariant = { primary: "primary", secondary: "secondary", ghost: "ghost", danger: "destructive" } as const;
 
@@ -40,7 +39,7 @@ export function Button({ variant = "primary", size = "md", icon, children, type 
       className={[styles[size], className].filter(Boolean).join(" ")}
       label={textOf(children) || rest["aria-label"] || ""}
       isDisabled={disabled}
-      icon={icon && <Icon name={icon} size={size === "sm" ? 15 : 17} />}
+      icon={icon && <Icon name={icon} size={17} />}
     >
       {children}
     </AstryxButton>
@@ -59,7 +58,7 @@ export function ButtonLink({ href, variant = "primary", size = "md", icon, child
       size={size}
       className={[styles[size], className].filter(Boolean).join(" ")}
       label={textOf(children) || rest["aria-label"] || ""}
-      icon={icon && <Icon name={icon} size={size === "sm" ? 15 : 17} />}
+      icon={icon && <Icon name={icon} size={17} />}
     >
       {children}
     </AstryxButton>
@@ -110,21 +109,6 @@ export function SectionHeading({ id, children, action }: { id?: string; children
       </Heading>
       {action}
     </HStack>
-  );
-}
-
-/** Label above a control, with an optional hint or error below it. The control keeps its own id; `htmlFor` names it. */
-export function Field({ label, hint, error, children, htmlFor }: { label: string; hint?: string; error?: string | null; children: ReactNode; htmlFor?: string }) {
-  const fallbackId = useId();
-  return (
-    <AstryxField label={label} inputID={htmlFor ?? fallbackId} description={error ? undefined : hint}>
-      {children}
-      {error && (
-        <div role="alert">
-          <FieldStatus type="error" message={error} variant="detached" />
-        </div>
-      )}
-    </AstryxField>
   );
 }
 

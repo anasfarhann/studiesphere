@@ -54,7 +54,7 @@
   border-radius: inherit;
 }
 
-.pill.pill > * > [role="toolbar"] {
+.pill.pill > * > :global(.astryx-toolbar) {
   padding: var(--spacing-1-5);
 }
 

@@ -155,7 +155,7 @@ for (const [w, h] of [[834, 1194], [390, 844]] as const) {
     // Every control in the panel sits inside the viewport and is at least 44px tall.
     // The Astryx slider's thumb is a 20px knob inside a 44px-tall field (its touch hit area is larger on a finger),
     // so the field stands in for the old range input.
-    const controls = page.locator('#tool-options [class*="ToolOptions-module"][class*="size"]').or(page.locator("#tool-options button"));
+    const controls = page.locator("#tool-options .astryx-slider-control").or(page.locator("#tool-options button"));
     const n = await controls.count();
     expect(n).toBeGreaterThan(1);
     for (let i = 0; i < n; i++) {

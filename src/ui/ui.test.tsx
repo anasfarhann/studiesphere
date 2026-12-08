@@ -6,7 +6,7 @@ import { IconButton, PillButton } from "./Button";
 import { AppRail } from "./AppRail";
 import { Chip } from "./Chip";
 import { Dialog } from "./Dialog";
-import { Button, ButtonLink, Card, EmptyState, Field, Meta, PageHeader, SectionHeading } from "./kit";
+import { Button, ButtonLink, Card, EmptyState, Meta, PageHeader, SectionHeading } from "./kit";
 import { Icon } from "./icons";
 
 const renderIn = (ui: React.ReactElement) => render(ui, { wrapper: Providers });
@@ -100,23 +100,6 @@ describe("kit on Astryx", () => {
     const h = screen.getByRole("heading", { level: 2, name: "Recent" });
     expect(h).toHaveAttribute("id", "s");
     expect(screen.getByRole("button", { name: "More" })).toBeInTheDocument();
-  });
-  it("Field labels its control and shows a hint, or an error instead of the hint", () => {
-    const { rerender } = render(
-      <Field label="Name" htmlFor="n" hint="As on your ID">
-        <input id="n" />
-      </Field>,
-      { wrapper: Providers },
-    );
-    expect(screen.getByLabelText("Name")).toHaveAttribute("id", "n");
-    expect(screen.getByText("As on your ID")).toBeInTheDocument();
-    rerender(
-      <Field label="Name" htmlFor="n" hint="As on your ID" error="Required">
-        <input id="n" />
-      </Field>,
-    );
-    expect(screen.getByText("Required").closest('[role="alert"]')).not.toBeNull();
-    expect(screen.queryByText("As on your ID")).toBeNull();
   });
   it("EmptyState shows its title, body and action, with the figure in the icon slot", () => {
     const { container } = renderIn(
