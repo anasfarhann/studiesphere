@@ -26,3 +26,8 @@
 .add {
   flex: none;
 }
+
+/* The updates checkbox: its label is the tap target, lifted to 44px (the whole row grows with it). */
+.check :global(.astryx-checkbox-label) {
+  min-block-size: var(--spacing-11);
+}

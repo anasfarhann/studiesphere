@@ -351,7 +351,6 @@ export const en = {
   settingsAdmin: "Admin",
   settingsEmail: "Email",
   settingsNotSet: "Not set",
-  settingsUpdates: "Send me updates",
   settingsSaveProfile: "Save profile",
   settingsSaving: "Saving",
   settingsProfileSaved: "Profile saved",

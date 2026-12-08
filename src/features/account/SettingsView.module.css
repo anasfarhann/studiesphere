@@ -39,16 +39,6 @@
   margin: 0;
 }
 
-/* Text inputs: Astryx's large control is shorter than 44px. */
-.touch {
-  min-block-size: var(--spacing-11);
-}
-
-/* The updates checkbox: its label is the tap target, lifted to 44px. */
-.check :global(.astryx-checkbox-label) {
-  min-block-size: var(--spacing-11);
-}
-
 /* Each theme choice row is a full-height tap target. */
 .radios > * {
   min-block-size: var(--spacing-11);

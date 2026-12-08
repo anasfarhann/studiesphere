@@ -1,27 +1,23 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useId, useState, useTransition, type FormEvent, type ReactNode } from "react";
+import { useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Card } from "@astryxdesign/core/Card";
-import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Link } from "@astryxdesign/core/Link";
 import { RadioList, RadioListItem } from "@astryxdesign/core/RadioList";
 import { Text } from "@astryxdesign/core/Text";
-import { TextInput } from "@astryxdesign/core/TextInput";
 import { useToast } from "@astryxdesign/core/Toast";
 import { VStack } from "@astryxdesign/core/VStack";
 import { NameField, RoleField } from "@/app/(auth)/signup-fields";
 import { t } from "@/i18n/en";
-import { CONTACT_EMAIL, LIMITS, ROLES, type Role } from "@/lib/site";
+import { CONTACT_EMAIL, ROLES, type Role } from "@/lib/site";
 import { THEME_PREFS, type ThemePref } from "@/lib/theme-pref";
 import { Button, ButtonLink, PageHeader, SectionHeading } from "@/ui/kit";
-import { forwardedAttrs, nativeInputProps } from "@/ui/nativeProps";
-import { LEVEL_SUGGESTIONS, welcomeCopy } from "./copy";
 import type { MyProfile } from "./profile";
-import { HeardFromField, SubjectsField } from "./profile-fields";
+import { HeardFromField, SchoolLevelFields, SubjectsField, UpdatesField } from "./profile-fields";
 import styles from "./SettingsView.module.css";
 
 export type SettingsProfile = Pick<
@@ -149,12 +145,8 @@ function ProfileSection({ profile, save }: { profile: SettingsProfile; save: Set
   const [nameError, setNameError] = useState<string | undefined>();
   const [role, setRole] = useState<Role | "">(ROLES.includes(profile.role as Role) ? (profile.role as Role) : "");
   const [roleError, setRoleError] = useState<string | undefined>();
-  const [school, setSchool] = useState(profile.school ?? "");
-  const [level, setLevel] = useState(profile.level ?? "");
-  const [optIn, setOptIn] = useState(profile.marketing_opt_in);
   const [serverError, setServerError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const levelListId = useId();
 
   function onSubmit(e: FormEvent<HTMLElement>) {
     e.preventDefault();
@@ -166,9 +158,14 @@ function ProfileSection({ profile, save }: { profile: SettingsProfile; save: Set
     const form = new FormData(e.currentTarget as HTMLFormElement);
     setServerError(null);
     startTransition(async () => {
-      const result = await save(form);
-      if (result.error) setServerError(result.error);
-      else showToast({ body: t("settingsProfileSaved"), uniqueID: "settings-profile" });
+      try {
+        const result = await save(form);
+        if (result.error) setServerError(result.error);
+        else showToast({ body: t("settingsProfileSaved"), uniqueID: "settings-profile" });
+      } catch {
+        // A thrown action (e.g. the connection dropped) keeps the edits on screen instead of reaching the error boundary.
+        setServerError(t("settingsSaveFailed"));
+      }
     });
   }
 
@@ -219,36 +216,10 @@ function ProfileSection({ profile, save }: { profile: SettingsProfile; save: Set
           }}
           error={roleError}
         />
-        <TextInput
-          label={welcomeCopy.schoolLabel}
-          htmlName="school"
-          value={school}
-          onChange={setSchool}
-          {...nativeInputProps({ maxLength: LIMITS.school })}
-          autoComplete="organization"
-          size="lg"
-          controlClassName={styles.touch}
-        />
-        <TextInput
-          label={welcomeCopy.levelLabel}
-          htmlName="level"
-          value={level}
-          onChange={setLevel}
-          {...nativeInputProps({ maxLength: LIMITS.level })}
-          {...forwardedAttrs({ list: levelListId })}
-          size="lg"
-          controlClassName={styles.touch}
-        />
-        <datalist id={levelListId}>
-          {LEVEL_SUGGESTIONS.map((s) => (
-            <option key={s} value={s} />
-          ))}
-        </datalist>
+        <SchoolLevelFields initialSchool={profile.school} initialLevel={profile.level} />
         <SubjectsField initial={profile.subjects} />
         <HeardFromField initial={profile.heard_from} />
-        <VStack className={styles.check}>
-          <CheckboxInput label={t("settingsUpdates")} htmlName="marketing_opt_in" value={optIn} onChange={setOptIn} />
-        </VStack>
+        <UpdatesField initial={profile.marketing_opt_in} />
         {serverError && <Banner status="error" title={serverError} role="alert" />}
         <HStack>
           <Button type="submit" size="lg" disabled={pending}>

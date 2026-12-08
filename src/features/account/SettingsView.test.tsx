@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Providers } from "@/app/providers";
 import { en } from "@/i18n/en";
 import type { ThemePref } from "@/lib/theme-pref";
+import { welcomeCopy } from "./copy";
 
 const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
@@ -87,7 +88,7 @@ describe("SettingsView", () => {
     await userEvent.clear(name);
     await userEvent.type(name, "Aisyah R");
     await userEvent.click(within(screen.getByRole("radiogroup", { name: en.roleLabel })).getByRole("radio", { name: en.roleTeacher }));
-    await userEvent.click(screen.getByRole("checkbox", { name: "Send me updates" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: welcomeCopy.updatesLabel }));
     await userEvent.click(screen.getByRole("button", { name: "Save profile" }));
     expect(actions.saveProfile).toHaveBeenCalledTimes(1);
     const sent = actions.saveProfile.mock.calls[0][0];
@@ -112,6 +113,18 @@ describe("SettingsView", () => {
     await userEvent.type(screen.getByLabelText(en.nameLabel), "A");
     await userEvent.click(screen.getByRole("button", { name: "Save profile" }));
     expect(await screen.findByText("Nope")).toBeInTheDocument();
+  });
+
+  it("keeps the edits and shows a message when the save action throws", async () => {
+    const actions = renderView();
+    actions.saveProfile.mockRejectedValueOnce(new Error("Failed to fetch"));
+    const school = screen.getByLabelText(welcomeCopy.schoolLabel);
+    await userEvent.clear(school);
+    await userEvent.type(school, "Kolej Tingkatan Enam");
+    await userEvent.click(screen.getByRole("button", { name: "Save profile" }));
+    expect(await screen.findByText(en.settingsSaveFailed)).toBeInTheDocument();
+    expect(screen.getByLabelText(welcomeCopy.schoolLabel)).toHaveValue("Kolej Tingkatan Enam");
+    expect(await screen.findByRole("button", { name: "Save profile" })).toBeEnabled();
   });
 
   it("offers Light, Dark and Match device with the current one selected, and saves a change", async () => {

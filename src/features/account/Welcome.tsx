@@ -1,22 +1,20 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useTransition, type FormEvent } from "react";
+import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Card } from "@astryxdesign/core/Card";
-import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
-import { TextInput } from "@astryxdesign/core/TextInput";
 import { VStack } from "@astryxdesign/core/VStack";
 import { BirthDateField, RoleField, TermsField, UnderAgeNotice } from "@/app/(auth)/signup-fields";
 import { t } from "@/i18n/en";
-import { LIMITS, type Role } from "@/lib/site";
+import type { Role } from "@/lib/site";
 import { Button } from "@/ui/kit";
-import { forwardedAttrs, nativeInputProps } from "@/ui/nativeProps";
+import { forwardedAttrs } from "@/ui/nativeProps";
 import { isUnder18 } from "./age";
-import { LEVEL_SUGGESTIONS, welcomeCopy as copy } from "./copy";
+import { welcomeCopy as copy } from "./copy";
 import type { MyProfile } from "./profile";
-import { HeardFromField, SubjectsField } from "./profile-fields";
+import { HeardFromField, SchoolLevelFields, SubjectsField, UpdatesField } from "./profile-fields";
 import { birthDateMessage, parseBirthDate, type BirthDateResult } from "./validate";
 import styles from "./Welcome.module.css";
 
@@ -165,12 +163,8 @@ function OptionalPart({
   save: WelcomeActions["saveWelcome"];
   skip: WelcomeActions["skipWelcome"];
 }) {
-  const [school, setSchool] = useState(profile.school ?? "");
-  const [level, setLevel] = useState(profile.level ?? "");
-  const [optIn, setOptIn] = useState(profile.marketing_opt_in);
   const [serverError, setServerError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const levelListId = useId();
 
   function onSubmit(e: FormEvent<HTMLElement>) {
     e.preventDefault();
@@ -197,38 +191,10 @@ function OptionalPart({
   return (
     <VStack as="form" gap={4} className={styles.column} onSubmit={onSubmit}>
       <PartHeading title={copy.welcomeTitle} subtitle={copy.welcomeSubtitle} />
-      <TextInput
-        label={copy.schoolLabel}
-        htmlName="school"
-        value={school}
-        onChange={setSchool}
-        {...nativeInputProps({ maxLength: LIMITS.school })}
-        autoComplete="organization"
-        placeholder={copy.schoolPlaceholder}
-        size="lg"
-        controlClassName={styles.touch}
-      />
-      <TextInput
-        label={copy.levelLabel}
-        htmlName="level"
-        value={level}
-        onChange={setLevel}
-        {...nativeInputProps({ maxLength: LIMITS.level })}
-        {...forwardedAttrs({ list: levelListId })}
-        placeholder={copy.levelPlaceholder}
-        size="lg"
-        controlClassName={styles.touch}
-      />
-      <datalist id={levelListId}>
-        {LEVEL_SUGGESTIONS.map((s) => (
-          <option key={s} value={s} />
-        ))}
-      </datalist>
+      <SchoolLevelFields initialSchool={profile.school} initialLevel={profile.level} withPlaceholders />
       <SubjectsField initial={profile.subjects} />
       <HeardFromField initial={profile.heard_from} />
-      <VStack className={styles.check}>
-        <CheckboxInput label={copy.updatesLabel} htmlName="marketing_opt_in" value={optIn} onChange={setOptIn} />
-      </VStack>
+      <UpdatesField initial={profile.marketing_opt_in} />
       {serverError && <Banner status="error" title={serverError} role="alert" />}
       <VStack gap={2}>
         <Button type="submit" size="lg" disabled={pending}>

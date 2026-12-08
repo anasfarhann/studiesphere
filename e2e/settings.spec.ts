@@ -43,7 +43,7 @@ for (const width of [320, 1280]) {
         m.getByRole("button", { name: "Add", exact: true }),
         ...(await m.getByRole("button", { name: /^Remove / }).all()),
         m.locator('[role="radiogroup"] > *').filter({ has: page.getByRole("radio", { name: "Friend or classmate" }) }),
-        m.locator("label").filter({ hasText: "Send me updates" }),
+        m.locator("label").filter({ hasText: "Email me now and then about new features" }),
         m.getByRole("button", { name: "Save profile" }),
         ...["Light", "Dark", "Match device"].map((n) => theme.locator("> *").filter({ has: page.getByRole("radio", { name: n }) })),
         m.getByRole("link", { name: "Terms of Service" }),
