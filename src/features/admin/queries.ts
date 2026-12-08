@@ -11,18 +11,22 @@ export async function requireAdmin(): Promise<MyProfile> {
   return profile;
 }
 
+const MAX_PAGE = 10000;
+
 const first = (v: string | string[] | undefined): string => (Array.isArray(v) ? (v[0] ?? "") : (v ?? ""));
 
 /** Reads the URL's search, role, plan and page; anything unknown or malformed falls back to "no filter" / page 1. */
 export function parseAdminQuery(sp: Record<string, string | string[] | undefined>): AdminQuery {
   const role = first(sp.role);
   const plan = first(sp.plan);
-  const page = Number.parseInt(first(sp.page), 10);
+  const rawPage = first(sp.page);
+  // Plain digits only, and within the bound: anything else (1e30, 2.5, " 3 ", 99999999999) is page 1.
+  const page = /^\d{1,5}$/.test(rawPage) ? Number(rawPage) : 1;
   return {
     search: first(sp.q).trim().slice(0, SEARCH_MAX).trim(),
     role: (ROLES as readonly string[]).includes(role) ? (role as Role) : null,
     plan: (PLANS as readonly string[]).includes(plan) ? plan : null,
-    page: Number.isFinite(page) && page >= 1 ? page : 1,
+    page: page >= 1 && page <= MAX_PAGE ? page : 1,
   };
 }
 

@@ -58,6 +58,14 @@ for (const width of [320, 1280]) {
       await expect(page).toHaveURL(/q=user11/);
       await expect(page.getByRole("cell", { name: "user11@example.com" })).toBeVisible();
     });
+
+    test("a page past the end offers the first page", async ({ page }) => {
+      await page.goto("/dev/admin?page=9");
+      await expect(page.getByText("No users on this page.")).toBeVisible();
+      await page.getByRole("link", { name: "Go to the first page" }).click();
+      await expect(page).toHaveURL(/\/dev\/admin$/);
+      await expect(page.getByRole("row")).toHaveCount(51);
+    });
   });
 }
 

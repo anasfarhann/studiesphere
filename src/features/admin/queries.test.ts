@@ -41,6 +41,10 @@ describe("parseAdminQuery", () => {
     const q = parseAdminQuery({ role: "teacher", plan: "free", page: "3", q: `  ${"x".repeat(100)}  ` });
     expect(q).toEqual({ search: "x".repeat(80), role: "teacher", plan: "free", page: 3 });
   });
+  it("sends anything but a plain in-range page number to page 1", () => {
+    for (const page of ["99999999999", "1e30", "2.5", " 3 ", "0", "10001", "+2"]) expect(parseAdminQuery({ page }).page).toBe(1);
+    expect(parseAdminQuery({ page: "10000" }).page).toBe(10000);
+  });
   it("treats 'any', repeated and non-numeric values as unset", () => {
     expect(parseAdminQuery({ role: "any", plan: "any", page: "abc" })).toEqual({ search: "", role: null, plan: null, page: 1 });
     expect(parseAdminQuery({ role: ["teacher", "parent"], page: ["2"] })).toMatchObject({ role: "teacher", page: 2 });

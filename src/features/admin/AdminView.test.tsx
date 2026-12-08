@@ -109,4 +109,13 @@ describe("AdminView", () => {
     renderView({ users: [], total: 0 });
     expect(screen.getByText(c.empty)).toBeTruthy();
   });
+
+  it("past the last page: says so, links to page 1 with filters, and has no Previous/Next", () => {
+    renderView({ users: [], total: 0, query: { search: "a", role: "student", plan: null, page: 7 } });
+    expect(screen.getByText(c.emptyPage)).toBeTruthy();
+    expect(screen.queryByText(c.empty)).toBeNull();
+    expect(screen.getByRole("link", { name: c.firstPage }).getAttribute("href")).toBe("/app/settings/admin?q=a&role=student");
+    expect(screen.queryByRole("link", { name: c.previous })).toBeNull();
+    expect(screen.queryByRole("link", { name: c.next })).toBeNull();
+  });
 });

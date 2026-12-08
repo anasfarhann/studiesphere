@@ -32,7 +32,7 @@ export default async function DevAdminPage({ searchParams }: { searchParams: Pro
   const users = matches.slice((query.page - 1) * ADMIN_PAGE_SIZE, query.page * ADMIN_PAGE_SIZE);
   return (
     <ShellFrame rail={<AppRail active="settings" account={{ email: "admin@example.com", signOut: async () => { "use server"; } }} />}>
-      <AdminView users={users} total={matches.length} stats={stats} query={query} basePath="/dev/admin" />
+      <AdminView users={users} total={users.length === 0 ? 0 : matches.length} stats={stats} query={query} basePath="/dev/admin" />
     </ShellFrame>
   );
 }

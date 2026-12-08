@@ -31,6 +31,8 @@ export const adminCopy = {
   noRole: "Not set",
   never: "Never",
   empty: "No users match.",
+  emptyPage: "No users on this page.",
+  firstPage: "Go to the first page",
   summary: "Showing {from} to {to} of {total} users",
   previous: "Previous",
   next: "Next",

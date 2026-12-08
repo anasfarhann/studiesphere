@@ -110,7 +110,8 @@ export function AdminView({
   const from = (query.page - 1) * ADMIN_PAGE_SIZE + 1;
   const to = (query.page - 1) * ADMIN_PAGE_SIZE + users.length;
   const hasNext = query.page * ADMIN_PAGE_SIZE < total;
-  const hasPrev = query.page > 1;
+  const isPastEnd = users.length === 0 && query.page > 1;
+  const hasPrev = query.page > 1 && !isPastEnd;
   const isFiltered = Boolean(query.search || query.role || query.plan);
 
   return (
@@ -158,7 +159,18 @@ export function AdminView({
             </HStack>
           </form>
 
-          <Table data={users.map(toRow)} columns={columns} idKey="id" density="compact" hasHover emptyState={<Text as="p">{c.empty}</Text>} />
+          <Table data={users.map(toRow)} columns={columns} idKey="id" density="compact" hasHover emptyState={
+              isPastEnd ? (
+                <VStack gap={2} align="start">
+                  <Text as="p">{c.emptyPage}</Text>
+                  <ButtonLink href={adminHref(query, 1, basePath)} variant="secondary" size="lg">
+                    {c.firstPage}
+                  </ButtonLink>
+                </VStack>
+              ) : (
+                <Text as="p">{c.empty}</Text>
+              )
+            } />
 
           <HStack justify="between" align="center" gap={3} wrap="wrap">
             <Text type="supporting" hasTabularNumbers>
