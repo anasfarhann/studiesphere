@@ -1,15 +1,26 @@
 import type { Metadata } from "next";
+import { AccountSection } from "@/features/account/AccountSection";
 import { getMyProfile } from "@/features/account/profile";
 import { saveProfile } from "@/features/account/profile-actions";
+import { changeEmail, changePassword, deleteAccount, signOutEverywhere } from "@/features/account/security-actions";
 import { SettingsView } from "@/features/account/SettingsView";
 import { setThemePref } from "@/features/account/theme-actions";
 import { t } from "@/i18n/en";
 import { readThemePref } from "@/lib/read-theme-pref";
+import { createServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: t("settingsMetaTitle") };
 
+/** Quiz rooms the user hosts (deleted with the account, for everyone in them). 0 if the count fails: it only adds a warning. */
+async function countHostedRooms(userId: string): Promise<number> {
+  const supabase = await createServerClient();
+  const { count, error } = await supabase.from("quiz_rooms").select("id", { count: "exact", head: true }).eq("host_id", userId);
+  return error ? 0 : (count ?? 0);
+}
+
 export default async function SettingsPage() {
   const [profile, theme] = await Promise.all([getMyProfile(), readThemePref()]);
+  const hostedRooms = await countHostedRooms(profile.id);
   return (
     <SettingsView
       // Only the fields the page shows go to the client.
@@ -27,6 +38,13 @@ export default async function SettingsPage() {
       theme={theme}
       isAdmin={profile.is_admin}
       actions={{ saveProfile, setThemePref }}
+      accountSection={
+        <AccountSection
+          email={profile.email}
+          hostedRooms={hostedRooms}
+          actions={{ changeEmail, changePassword, signOutEverywhere, deleteAccount }}
+        />
+      }
     />
   );
 }

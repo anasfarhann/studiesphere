@@ -53,8 +53,8 @@ for (const width of [320, 1280]) {
       ]);
       expect(await overflowX(page)).toBeLessThanOrEqual(0);
       // The long email wraps inside its card instead of being cut off.
-      const email = m.getByText("aisyah.abdulrahman.longaddress@example.com");
       const card = m.locator("section").filter({ has: page.getByRole("heading", { name: "Profile" }) });
+      const email = card.getByText("aisyah.abdulrahman.longaddress@example.com");
       const [e, c] = [await email.boundingBox(), await card.boundingBox()];
       expect(e!.x + e!.width).toBeLessThanOrEqual(c!.x + c!.width);
       await expect(theme.getByText("Match device")).toBeVisible();
@@ -66,6 +66,35 @@ for (const width of [320, 1280]) {
       const link = page.getByRole("link", { name: "Settings" }).filter({ visible: true });
       await expect(link).toHaveAttribute("href", "/app/settings");
       await expectTouchTargets([link]);
+    });
+
+    test("account and security: 44px targets, the delete dialog fits and warns about hosted rooms", async ({ page }) => {
+      await page.goto("/dev/settings");
+      const m = main(page);
+      const account = m.locator("section").filter({ has: page.getByRole("heading", { level: 2, name: "Account and security" }) });
+      await expectTouchTargets([
+        account.getByRole("button", { name: "Change email" }),
+        account.getByRole("button", { name: "Change password" }),
+        account.getByRole("button", { name: "Sign out everywhere" }),
+        account.getByRole("link", { name: "Download my data" }),
+        account.getByRole("button", { name: "Delete account" }),
+      ]);
+      await expect(account.getByRole("link", { name: "Download my data" })).toHaveAttribute("download", "");
+      expect(await overflowX(page)).toBeLessThanOrEqual(0);
+
+      await account.getByRole("button", { name: "Delete account" }).click();
+      const dialog = page.getByRole("dialog", { name: "Delete your account" });
+      await expect(dialog.getByText("You host 2 quiz rooms. They will be deleted for everyone who joined them.")).toBeVisible();
+      await expectTouchTargets([
+        dialog.locator(".astryx-text-input").filter({ has: page.getByLabel(/^Type .* to confirm$/) }),
+        dialog.getByRole("button", { name: "Show password" }),
+        dialog.getByRole("button", { name: "Cancel" }),
+        dialog.getByRole("button", { name: "Delete my account" }),
+      ]);
+      const box = await dialog.boundingBox();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+      expect(await overflowX(page)).toBeLessThanOrEqual(0);
     });
   });
 }
