@@ -6,3 +6,16 @@
   border-radius: var(--radius-full);
   box-shadow: inset 0 0 0 var(--border-width) var(--color-border-control);
 }
+
+/* Folder colour choices in a grid: as many columns as fit with each name fully shown (two on a
+   phone, three in the dialog), and each row a 44px target. A plain horizontal RadioList squeezed
+   the rows so the names ran under the next option's dot. */
+.colours {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--spacing-12) * 2.5)), 1fr));
+  gap: var(--spacing-1) var(--spacing-3);
+}
+
+.colours > * {
+  min-block-size: var(--spacing-11);
+}

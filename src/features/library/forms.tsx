@@ -35,7 +35,7 @@ export function FolderForm({ bare = false }: { bare?: boolean }) {
           </Heading>
         )}
         <TextInput label={t("folderName")} htmlName="name" value={name} onChange={setName} {...nativeInputProps({ required: true })} size="lg" />
-        <RadioList label={t("folderColor")} htmlName="color" value={color} onChange={setColor} orientation="horizontal">
+        <RadioList label={t("folderColor")} htmlName="color" value={color} onChange={setColor} orientation="horizontal" controlClassName={styles.colours}>
           {SUBJECT_COLORS.map((c) => (
             <RadioListItem
               key={c.hex}
