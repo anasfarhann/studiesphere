@@ -3,6 +3,23 @@
   min-block-size: var(--spacing-11);
 }
 
+/* The date input's text field and calendar button (a 16px icon) each get a 44px hit area inside the control. */
+.dateControl {
+  min-block-size: var(--spacing-11);
+}
+
+.dateControl input,
+.dateControl button {
+  min-block-size: var(--spacing-11);
+}
+
+.dateControl button {
+  min-inline-size: var(--spacing-11);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 /* Role segments are buttons inside the segmented control; the control hugs them, so each is lifted. */
 .role button[role="radio"] {
   min-block-size: var(--spacing-11);

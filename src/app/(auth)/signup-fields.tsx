@@ -87,7 +87,7 @@ export function BirthDateField({
         }}
         placeholder={t("birthDatePlaceholder")}
         format="date_long"
-        controlClassName={styles.touch}
+        controlClassName={styles.dateControl}
         size="lg"
         status={message ? { type: "error", message } : undefined}
       />

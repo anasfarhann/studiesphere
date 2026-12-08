@@ -15,7 +15,7 @@
 .back {
   display: inline-flex;
   align-items: center;
-  min-block-size: 2.75rem;
+  min-block-size: var(--spacing-11);
 }
 
 .section {
@@ -29,6 +29,6 @@
 .footerLink {
   display: inline-flex;
   align-items: center;
-  min-block-size: 2.75rem;
-  min-inline-size: 2.75rem;
+  min-block-size: var(--spacing-11);
+  min-inline-size: var(--spacing-11);
 }
