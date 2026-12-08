@@ -77,12 +77,12 @@ for (const width of [320, 1280]) {
         account.getByRole("button", { name: "Change password" }),
         account.getByRole("button", { name: "Sign out everywhere" }),
         account.getByRole("link", { name: "Download my data" }),
-        account.getByRole("button", { name: "Delete account" }),
+        account.getByRole("button", { name: "Delete my account" }),
       ]);
       await expect(account.getByRole("link", { name: "Download my data" })).toHaveAttribute("download", "");
       expect(await overflowX(page)).toBeLessThanOrEqual(0);
 
-      await account.getByRole("button", { name: "Delete account" }).click();
+      await account.getByRole("button", { name: "Delete my account" }).click();
       const dialog = page.getByRole("dialog", { name: "Delete your account" });
       await expect(dialog.getByText("You host 2 quiz rooms. They will be deleted for everyone who joined them.")).toBeVisible();
       await expectTouchTargets([

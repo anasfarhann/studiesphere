@@ -6,9 +6,13 @@ import { accountCopy } from "./copy";
 
 const ME = "11111111-1111-4111-8111-111111111111";
 const EMAIL = "Aisyah@Example.com";
+const FRESH = { access_token: "fresh-access", refresh_token: "fresh-refresh" };
+const WRONG = { status: "wrong", error: { code: "invalid_credentials" } };
 
 const h = vi.hoisted(() => ({
-  verify: vi.fn<(email: string, password: string) => Promise<boolean>>(),
+  verify: vi.fn<(email: string, password: string) => Promise<{ status: string; error?: unknown }>>(),
+  changePw: vi.fn<(email: string, current: string, next: string) => Promise<{ status: string; error?: unknown; session?: unknown }>>(),
+  setSession: vi.fn(),
   updateUser: vi.fn(),
   signOut: vi.fn(),
   admin: null as unknown,
@@ -18,9 +22,9 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/auth", () => ({ getUser: vi.fn(async () => ({ id: ME, email: EMAIL })) }));
-vi.mock("@/lib/supabase/server", () => ({ createServerClient: vi.fn(async () => ({ auth: { updateUser: h.updateUser, signOut: h.signOut } })) }));
+vi.mock("@/lib/supabase/server", () => ({ createServerClient: vi.fn(async () => ({ auth: { updateUser: h.updateUser, signOut: h.signOut, setSession: h.setSession } })) }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn(() => h.admin) }));
-vi.mock("./verify-password", () => ({ verifyCurrentPassword: h.verify }));
+vi.mock("./verify-password", () => ({ checkCurrentPassword: h.verify, changePasswordWithCurrent: h.changePw }));
 vi.mock("next/navigation", () => ({ redirect: h.redirect }));
 vi.mock("next/headers", () => ({ headers: vi.fn(async () => new Headers({ origin: "http://evil.example", host: "localhost:3000" })) }));
 
@@ -40,7 +44,9 @@ function adminWith(bucket: ReturnType<typeof fakeBucket>) {
 
 beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://studiesphere.app");
-  h.verify.mockReset().mockResolvedValue(true);
+  h.verify.mockReset().mockResolvedValue({ status: "ok" });
+  h.changePw.mockReset().mockResolvedValue({ status: "ok", session: FRESH });
+  h.setSession.mockReset().mockResolvedValue({ data: {}, error: null });
   h.updateUser.mockReset().mockResolvedValue({ data: {}, error: null });
   h.signOut.mockReset().mockResolvedValue({ error: null });
   h.redirect.mockClear();
@@ -52,8 +58,16 @@ describe("changeEmail", () => {
   const good = { email: " new@example.com ", current_password: "hunter22" };
 
   it("refuses a wrong current password without updating", async () => {
-    h.verify.mockResolvedValue(false);
+    h.verify.mockResolvedValue(WRONG);
     expect(await changeEmail(form(good))).toEqual({ error: "Current password is incorrect" });
+    expect(h.updateUser).not.toHaveBeenCalled();
+  });
+
+  it("says a rate limit or an outage is that, not a wrong password", async () => {
+    h.verify.mockResolvedValueOnce({ status: "rate_limited", error: { status: 429 } });
+    expect(await changeEmail(form(good))).toEqual({ error: en.rateLimited });
+    h.verify.mockResolvedValueOnce({ status: "unavailable", error: new TypeError("fetch failed") });
+    expect(await changeEmail(form(good))).toEqual({ error: en.networkError });
     expect(h.updateUser).not.toHaveBeenCalled();
   });
 
@@ -82,26 +96,42 @@ describe("changeEmail", () => {
 describe("changePassword", () => {
   const good = { current_password: "hunter22", new_password: "correct horse", confirm_password: "correct horse" };
 
-  it("refuses a wrong current password without updating", async () => {
-    h.verify.mockResolvedValue(false);
+  it("refuses a wrong current password", async () => {
+    h.changePw.mockResolvedValue(WRONG);
     expect(await changePassword(form(good))).toEqual({ error: "Current password is incorrect" });
-    expect(h.verify).toHaveBeenCalledWith(EMAIL, "hunter22");
-    expect(h.updateUser).not.toHaveBeenCalled();
+    expect(h.changePw).toHaveBeenCalledWith(EMAIL, "hunter22", "correct horse");
+    expect(h.setSession).not.toHaveBeenCalled();
+  });
+
+  it("says a rate limit or an outage is that, not a wrong password", async () => {
+    h.changePw.mockResolvedValueOnce({ status: "rate_limited", error: { status: 429 } });
+    expect(await changePassword(form(good))).toEqual({ error: en.rateLimited });
+    h.changePw.mockResolvedValueOnce({ status: "unavailable", error: new TypeError("fetch failed") });
+    expect(await changePassword(form(good))).toEqual({ error: en.networkError });
   });
 
   it("needs 8 or more characters, a different password and a matching confirmation", async () => {
     expect(await changePassword(form({ ...good, new_password: "short12", confirm_password: "short12" }))).toEqual({ error: accountCopy.passwordTooShort });
     expect(await changePassword(form({ ...good, new_password: "hunter22", confirm_password: "hunter22" }))).toEqual({ error: en.samePassword });
     expect(await changePassword(form({ ...good, confirm_password: "correct horsf" }))).toEqual({ error: en.passwordsDontMatch });
-    expect(h.updateUser).not.toHaveBeenCalled();
-    expect(h.verify).not.toHaveBeenCalled();
+    expect(h.changePw).not.toHaveBeenCalled();
   });
 
-  it("updates the password and keeps the person signed in", async () => {
+  it("changes the password through the fresh sign-in, never the cookie session, and keeps this browser signed in", async () => {
     expect(await changePassword(form({ ...good, new_password: "12345678", confirm_password: "12345678" }))).toEqual({});
-    expect(h.updateUser).toHaveBeenCalledWith({ password: "12345678" });
+    expect(h.changePw).toHaveBeenCalledWith(EMAIL, "hunter22", "12345678");
+    expect(h.updateUser).not.toHaveBeenCalled();
+    expect(h.setSession).toHaveBeenCalledWith(FRESH);
     expect(h.signOut).not.toHaveBeenCalled();
     expect(h.redirect).not.toHaveBeenCalled();
+  });
+
+  it("explains a re-authentication demand honestly and maps other refusals", async () => {
+    h.changePw.mockResolvedValueOnce({ status: "update_failed", error: { code: "reauthentication_needed" } });
+    expect(await changePassword(form(good))).toEqual({ error: accountCopy.reauthNeeded });
+    h.changePw.mockResolvedValueOnce({ status: "update_failed", error: { code: "same_password" } });
+    expect(await changePassword(form(good))).toEqual({ error: en.samePassword });
+    expect(h.setSession).not.toHaveBeenCalled();
   });
 });
 
@@ -138,11 +168,22 @@ describe("deleteAccount", () => {
   it("refuses a wrong current password and deletes nothing", async () => {
     const bucket = fakeBucket(many());
     const deleteUser = adminWith(bucket);
-    h.verify.mockResolvedValue(false);
+    h.verify.mockResolvedValue(WRONG);
     expect(await deleteAccount(form(good))).toEqual({ error: "Current password is incorrect" });
     expect(h.verify).toHaveBeenCalledWith(EMAIL, "hunter22");
     expect(bucket.list).not.toHaveBeenCalled();
     expect(bucket.remove).not.toHaveBeenCalled();
+    expect(deleteUser).not.toHaveBeenCalled();
+  });
+
+  it("says a rate limit or an outage is that, and deletes nothing", async () => {
+    const bucket = fakeBucket(many());
+    const deleteUser = adminWith(bucket);
+    h.verify.mockResolvedValueOnce({ status: "rate_limited", error: { status: 429 } });
+    expect(await deleteAccount(form(good))).toEqual({ error: en.rateLimited });
+    h.verify.mockResolvedValueOnce({ status: "unavailable", error: new TypeError("fetch failed") });
+    expect(await deleteAccount(form(good))).toEqual({ error: en.networkError });
+    expect(bucket.list).not.toHaveBeenCalled();
     expect(deleteUser).not.toHaveBeenCalled();
   });
 

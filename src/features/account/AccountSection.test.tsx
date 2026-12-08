@@ -18,7 +18,7 @@ function fakes(): { [K in keyof AccountActions]: ReturnType<typeof vi.fn<Account
   };
 }
 
-function renderSection(hostedRooms = 0) {
+function renderSection(hostedRooms: number | null = 0) {
   const actions = fakes();
   render(<AccountSection email={EMAIL} hostedRooms={hostedRooms} actions={actions} />, { wrapper: Wrapper });
   return actions;
@@ -47,6 +47,16 @@ describe("AccountSection", () => {
     const none = await openDelete();
     expect(within(none).queryByText(/quiz room/)).toBeNull();
     expect(within(none).getByText(accountCopy.deleteWarning)).toBeInTheDocument();
+  });
+
+  it("warns in general terms when the hosted-room count is unknown", async () => {
+    renderSection(null);
+    expect(within(await openDelete()).getByText(accountCopy.deleteRoomsWarningUnknown)).toBeInTheDocument();
+  });
+
+  it("labels the delete button as the legal text does", () => {
+    renderSection();
+    expect(screen.getByRole("button", { name: "Delete my account" })).toBeInTheDocument();
   });
 
   it("keeps Delete disabled until the account email is typed, then sends email and password and clears the device clipboard", async () => {

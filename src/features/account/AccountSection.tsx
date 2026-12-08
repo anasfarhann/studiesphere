@@ -38,7 +38,8 @@ const DownloadAnchor = forwardRef<HTMLAnchorElement, AnchorHTMLAttributes<HTMLAn
 });
 
 /** Settings > Account and security: change email or password, sign out everywhere, download data, delete the account. */
-export function AccountSection({ email, hostedRooms, actions }: { email: string; hostedRooms: number; actions: AccountActions }) {
+/** `hostedRooms`: quiz rooms the person hosts, or null when the count failed (the delete dialog then warns in general terms). */
+export function AccountSection({ email, hostedRooms, actions }: { email: string; hostedRooms: number | null; actions: AccountActions }) {
   const [open, setOpen] = useState<Open>(null);
   const [emailNotice, setEmailNotice] = useState(false);
   const close = () => setOpen(null);
@@ -235,11 +236,18 @@ function SessionsDialog({ action, onClose }: { action: AccountActions["signOutEv
   );
 }
 
-function DeleteDialog({ email, hostedRooms, action, onClose }: { email: string; hostedRooms: number; action: AccountActions["deleteAccount"]; onClose: () => void }) {
+function roomsWarning(hostedRooms: number | null): string | null {
+  if (hostedRooms === null) return copy.deleteRoomsWarningUnknown;
+  if (hostedRooms === 0) return null;
+  return hostedRooms === 1 ? copy.deleteRoomsWarningOne : copy.deleteRoomsWarningMany.replace("{count}", String(hostedRooms));
+}
+
+function DeleteDialog({ email, hostedRooms, action, onClose }: { email: string; hostedRooms: number | null; action: AccountActions["deleteAccount"]; onClose: () => void }) {
   const id = useId();
   const [typed, setTyped] = useState("");
   const { error, setError, pending, run } = useSubmit(action);
   const matches = typed.trim().toLowerCase() === email.toLowerCase();
+  const warning = roomsWarning(hostedRooms);
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
@@ -253,12 +261,7 @@ function DeleteDialog({ email, hostedRooms, action, onClose }: { email: string; 
       <form onSubmit={onSubmit} noValidate>
         <VStack gap={4}>
           <Text as="p">{copy.deleteWarning}</Text>
-          {hostedRooms > 0 && (
-            <Banner
-              status="warning"
-              title={hostedRooms === 1 ? copy.deleteRoomsWarningOne : copy.deleteRoomsWarningMany.replace("{count}", String(hostedRooms))}
-            />
-          )}
+          {warning && <Banner status="warning" title={warning} />}
           <TextInput
             type="email"
             label={copy.confirmEmailLabel.replace("{email}", email)}

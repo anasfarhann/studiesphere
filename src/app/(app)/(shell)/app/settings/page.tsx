@@ -11,11 +11,18 @@ import { createServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: t("settingsMetaTitle") };
 
-/** Quiz rooms the user hosts (deleted with the account, for everyone in them). 0 if the count fails: it only adds a warning. */
-async function countHostedRooms(userId: string): Promise<number> {
+/**
+ * Quiz rooms the user hosts (deleted with the account, for everyone in them). Null when the count fails, so the
+ * delete dialog still warns, in general terms, instead of hiding the warning before an irreversible action.
+ */
+async function countHostedRooms(userId: string): Promise<number | null> {
   const supabase = await createServerClient();
   const { count, error } = await supabase.from("quiz_rooms").select("id", { count: "exact", head: true }).eq("host_id", userId);
-  return error ? 0 : (count ?? 0);
+  if (error || count === null) {
+    console.error("Could not count hosted quiz rooms", error?.message);
+    return null;
+  }
+  return count;
 }
 
 export default async function SettingsPage() {
