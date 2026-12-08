@@ -6,6 +6,20 @@
   border-radius: var(--radius-full);
 }
 
+/*
+ * The page tiles: two columns on phones (the Grid's own minimum would leave one at 320px), then as many columns of
+ * at least 9.5rem as fit. Doubled class: the Grid's own rule is more specific than one class.
+ */
+.pages.pages {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 30em) {
+  .pages.pages {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+  }
+}
+
 /* A page tile: the card link, with the actions button laid over its bottom corner. */
 .tile {
   position: relative;
@@ -37,4 +51,10 @@
 /* The title row is as tall as the actions button beside it. */
 .title {
   min-block-size: var(--spacing-11);
+}
+
+/* Two columns leave a phone tile narrow: a long word breaks at a hyphen rather than anywhere. */
+.titleText {
+  -webkit-hyphens: auto;
+  hyphens: auto;
 }

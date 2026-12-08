@@ -9,7 +9,8 @@ import { firstError, friendlyDbError, validateClass, type ClassInput } from "./v
 
 const toRow = (v: ClassInput) => ({
   title: v.title,
-  weekday: v.weekday,
+  weekday: v.weekday, // derived from on_date for a one-off
+  on_date: v.onDate, // null for weekly, so editing a one-off into a weekly class clears its date
   starts_at: v.startsAt,
   ends_at: v.endsAt,
   location: v.location,

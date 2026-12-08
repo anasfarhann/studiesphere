@@ -195,3 +195,63 @@ test("tapping outside closes the tool options", async ({ page }) => {
   await page.mouse.click(200, 700);
   await expect(pen).toHaveAttribute("aria-expanded", "false");
 });
+
+test.describe("tool pill arrangement", () => {
+  const buttons = ["Pen", "Highlighter", "Eraser", "Select (lasso)", "Text", "Hand (pan)", "Photo", "Record", "File"];
+  const boxes = async (page: import("@playwright/test").Page) => {
+    const out = [];
+    for (const name of buttons) {
+      const b = await page.getByRole("button", { name, exact: true }).boundingBox();
+      if (!b) throw new Error(`${name} has no box`);
+      out.push(b);
+    }
+    return out;
+  };
+
+  for (const w of [320, 390]) {
+    test(`at ${w}px: an even grid, inserts under the first three tools, aligned with the undo row`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: 700 });
+      await page.goto("/dev/canvas?demo=title");
+      await expect(page.getByTestId("canvas")).toBeVisible();
+      const b = await boxes(page);
+      for (const x of b) {
+        expect(x.width).toBeGreaterThanOrEqual(44);
+        expect(x.height).toBeGreaterThanOrEqual(44);
+        expect(x.x + x.width).toBeLessThanOrEqual(w);
+      }
+      // Row 1: the six drawing tools at one pitch.
+      const pitch = b[1].x - b[0].x;
+      for (let i = 1; i < 6; i++) {
+        expect(b[i].y).toBeCloseTo(b[0].y, 0);
+        expect(b[i].x - b[i - 1].x).toBeCloseTo(pitch, 0);
+      }
+      // Row 2: Photo, Record, File in the first three columns.
+      for (let i = 0; i < 3; i++) {
+        expect(b[6 + i].y).toBeGreaterThan(b[0].y + b[0].height);
+        expect(b[6 + i].x).toBeCloseTo(b[i].x, 0);
+      }
+      // The undo row shares the pill's left edge and its pitch.
+      const pill = (await page.getByRole("toolbar", { name: "Drawing tools" }).boundingBox())!;
+      const undo = (await page.getByRole("button", { name: "Undo" }).boundingBox())!;
+      const redo = (await page.getByRole("button", { name: "Redo" }).boundingBox())!;
+      expect(undo.x).toBeCloseTo(pill.x, 0);
+      expect(redo.x - undo.x).toBeCloseTo(pitch, 0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    });
+  }
+
+  for (const w of [820, 1180]) {
+    test(`at ${w}px: one row, the inserts after a visible rule`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: 700 });
+      await page.goto("/dev/canvas");
+      await expect(page.getByTestId("canvas")).toBeVisible();
+      const b = await boxes(page);
+      for (const x of b) expect(x.y).toBeCloseTo(b[0].y, 0);
+      const rule = page.getByRole("toolbar", { name: "Drawing tools" }).getByRole("separator").filter({ visible: true });
+      await expect(rule).toHaveCount(1);
+      const r = (await rule.boundingBox())!;
+      expect(r.x).toBeGreaterThan(b[5].x + b[5].width);
+      expect(r.x + r.width).toBeLessThan(b[6].x);
+    });
+  }
+});

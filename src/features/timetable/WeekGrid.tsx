@@ -4,11 +4,13 @@ import { Card } from "@astryxdesign/core/Card";
 import { Text } from "@astryxdesign/core/Text";
 import { subjectHueToken } from "@/features/library/colors";
 import { Icon } from "@/ui/icons";
-import { copy, dayName, dayShort, fill } from "./copy";
-import { axisHours, blockBox, hourRange, isoWeekday, nowPosition, overlapLanes, parseTime, timeRange, toHHMM, visibleWeekdays } from "./layout";
+import { classLabel } from "./classLabel";
+import { copy, fill } from "./copy";
+import { axisHours, blockBox, classesOnDate, hourRange, nowPosition, overlapLanes, parseTime, toHHMM, visibleWeekdays } from "./layout";
 import { NowRule } from "./NowRule";
 import styles from "./timetable.module.css";
 import type { TimetableEntry } from "./types";
+import { formatDayHeader, formatDayLong, weekDates } from "./week";
 
 /** Pixels per hour on the grid (4rem in the module): a 45 minute class still fits its title and times. */
 export const HOUR_PX = 64;
@@ -32,12 +34,18 @@ function Block({ entry, lane, lanes, range, onEdit }: { entry: TimetableEntry; l
       <button
         type="button"
         onClick={() => onEdit(entry)}
-        aria-label={fill(copy.editLabel, { title: entry.title, time: timeRange(entry) })}
+        aria-label={classLabel(entry)}
         className={px >= 40 ? styles.block : `${styles.block} ${styles.blockShort}`}
         style={{ background: subjectHueToken(entry.color) }}
       >
         <span className={linked && !linkLow ? `${styles.line} ${styles.padEnd}` : styles.line}>
-          <Text type="label" wordBreak="break-word">
+          <Text type="label" className={styles.blockTitle}>
+            {/* A one-off's calendar mark; the button's name says "one-off on <date>". */}
+            {entry.onDate && (
+              <span className={styles.onceMark}>
+                <Icon name="calendar" size={10} />
+              </span>
+            )}
             {entry.title}
           </Text>
         </span>
@@ -72,14 +80,28 @@ function Block({ entry, lane, lanes, range, onEdit }: { entry: TimetableEntry; l
 }
 
 /**
- * The week grid (md and up): Monday to Friday plus any weekend day with a class, an hour axis, classes placed by
- * time (overlaps side by side), and the now line across today's column.
+ * The week grid (md and up) for the week starting `monday`: Monday to Friday plus any weekend day with a class that
+ * week, dated headers, an hour axis, classes placed by time (overlaps side by side; one-offs in their date's column),
+ * and, when `today` is in this week, its column highlighted with the now line across it.
  */
-export function WeekGrid({ entries, now, onEdit }: { entries: TimetableEntry[]; now: Date | null; onEdit: (e: TimetableEntry) => void }) {
-  const days = visibleWeekdays(entries);
-  const range = hourRange(entries);
+export function WeekGrid({
+  entries,
+  monday,
+  today,
+  now,
+  onEdit,
+}: {
+  entries: TimetableEntry[];
+  monday: string;
+  /** Today's date ("YYYY-MM-DD") in Kuala Lumpur, or null before the client clock is read. */
+  today: string | null;
+  now: Date | null;
+  onEdit: (e: TimetableEntry) => void;
+}) {
+  const all = weekDates(monday);
+  const days = visibleWeekdays(entries, monday).map((d) => all[d - 1]);
+  const range = hourRange(entries.filter((e) => !e.onDate || all.includes(e.onDate)));
   const hours = axisHours(range);
-  const today = now ? isoWeekday(now) : null;
   const nowTop = now ? nowPosition(now, range) : null;
   const shape = { "--days": days.length, "--hours": range.end - range.start } as CSSProperties;
 
@@ -88,18 +110,22 @@ export function WeekGrid({ entries, now, onEdit }: { entries: TimetableEntry[]; 
       <Card padding={0} className={styles.clip}>
         <div aria-hidden="true" className={`${styles.cols} ${styles.headRow}`}>
           <span />
-          {days.map((d) => (
-            <span key={d} className={d === today ? `${styles.dayHead} ${styles.todayCol}` : styles.dayHead}>
-              <Text type="label" color={d === today ? "primary" : "secondary"} weight={d === today ? "semibold" : "medium"} maxLines={1} hasTruncateTooltip={false}>
-                {dayShort(d)}
-              </Text>
-              {d === today && (
-                <Text type="supporting" maxLines={1} hasTruncateTooltip={false}>
-                  {copy.today}
+          {days.map((date) => {
+            const isToday = date === today;
+            return (
+              <span key={date} className={isToday ? `${styles.dayHead} ${styles.todayCol}` : styles.dayHead}>
+                <Text type="label" color={isToday ? "primary" : "secondary"} weight={isToday ? "semibold" : "medium"} hasTabularNumbers>
+                  {/* A no-break space keeps "14 Dec" together when a narrow column wraps the header. */}
+                  {formatDayHeader(date).replace(/ (\S+)$/, "\u00a0$1")}
                 </Text>
-              )}
-            </span>
-          ))}
+                {isToday && (
+                  <Text type="supporting">
+                    {copy.today}
+                  </Text>
+                )}
+              </span>
+            );
+          })}
         </div>
         <div className={styles.cols}>
           <div aria-hidden="true" className={styles.track}>
@@ -111,22 +137,23 @@ export function WeekGrid({ entries, now, onEdit }: { entries: TimetableEntry[]; 
               </span>
             ))}
           </div>
-          {days.map((d) => {
-            const own = entries.filter((e) => e.weekday === d);
+          {days.map((date) => {
+            const own = classesOnDate(entries, date);
             const lanes = overlapLanes(own);
+            const isToday = date === today;
             return (
-              <div key={d} className={d === today ? `${styles.dayCol} ${styles.todayCol}` : styles.dayCol}>
+              <div key={date} className={isToday ? `${styles.dayCol} ${styles.todayCol}` : styles.dayCol}>
                 <div className={styles.track}>
                   {hours.slice(1).map((h) => (
                     <span key={h} aria-hidden="true" className={styles.hourRule} style={{ top: `calc(${h - range.start} * var(--hour))` }} />
                   ))}
-                  <ul aria-label={dayName(d)} className={styles.classes}>
+                  <ul aria-label={formatDayLong(date)} className={styles.classes}>
                     {own.map((e) => {
                       const l = lanes.get(e.id) ?? { lane: 0, lanes: 1 };
                       return <Block key={e.id} entry={e} lane={l.lane} lanes={l.lanes} range={range} onEdit={onEdit} />;
                     })}
                   </ul>
-                  {d === today && nowTop !== null && now && <NowRule now={now} style={{ top: `${nowTop}%` }} />}
+                  {isToday && nowTop !== null && now && <NowRule now={now} style={{ top: `${nowTop}%` }} />}
                 </div>
               </div>
             );

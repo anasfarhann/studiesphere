@@ -25,9 +25,9 @@ const recent: RecentPage[] = [
 ];
 
 const classes: TimetableEntry[] = [1, 2, 3, 4, 5, 6, 7].flatMap((weekday) => [
-  { id: `m${weekday}`, title: "Maths", weekday, startsAt: "08:30", endsAt: "09:30", location: "Room 12", color: SUBJECT_COLORS[2].hex, subjectId: null },
-  { id: `b${weekday}`, title: "Biology lab", weekday, startsAt: "10:00", endsAt: "11:30", location: "Lab 2", color: SUBJECT_COLORS[3].hex, subjectId: "s1" },
-  { id: `h${weekday}`, title: "History", weekday, startsAt: "13:00", endsAt: "14:00", location: null, color: SUBJECT_COLORS[1].hex, subjectId: null },
+  { id: `m${weekday}`, title: "Maths", weekday, onDate: null, startsAt: "08:30", endsAt: "09:30", location: "Room 12", color: SUBJECT_COLORS[2].hex, subjectId: null },
+  { id: `b${weekday}`, title: "Biology lab", weekday, onDate: null, startsAt: "10:00", endsAt: "11:30", location: "Lab 2", color: SUBJECT_COLORS[3].hex, subjectId: "s1" },
+  { id: `h${weekday}`, title: "History", weekday, onDate: null, startsAt: "13:00", endsAt: "14:00", location: null, color: SUBJECT_COLORS[1].hex, subjectId: null },
 ]);
 const due = { due: 14, decks: [{ id: "d1", title: "Cell biology", due: 8 }, { id: "d2", title: "French verbs", due: 6 }] };
 

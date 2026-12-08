@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { axisHours, hasEnded, blockBox, classesOn, formatTime, hourRange, isoWeekday, nowIndex, nowPosition, overlapLanes, parseTime, textOn, toHHMM, visibleWeekdays } from "./layout";
+import { axisHours, hasEnded, blockBox, classesOn, classesOnDate, dateOf, formatTime, klWallClock, hourRange, isoWeekday, nowIndex, nowPosition, overlapLanes, parseTime, textOn, toHHMM, visibleWeekdays } from "./layout";
 import type { TimetableEntry } from "./types";
 
 const e = (id: string, weekday: number, startsAt: string, endsAt: string, title = id): TimetableEntry => ({
-  id, title, weekday, startsAt, endsAt, location: null, color: "#DCD6FA", subjectId: null,
+  id, title, weekday, onDate: null, startsAt, endsAt, location: null, color: "#DCD6FA", subjectId: null,
 });
 
 describe("time parsing", () => {
@@ -125,5 +125,48 @@ describe("textOn", () => {
     expect(textOn("#1B1A1F")).toBe("white");
     expect(textOn("#2563eb")).toBe("white");
     expect(textOn("bad")).toBe("ink");
+  });
+});
+
+describe("dated days", () => {
+  const once = (id: string, onDate: string, startsAt: string, endsAt: string): TimetableEntry => ({
+    ...e(id, 0, startsAt, endsAt),
+    onDate,
+    weekday: ((new Date(`${onDate}T00:00:00Z`).getUTCDay() + 6) % 7) + 1,
+  });
+
+  it("visible weekdays count a weekend one-off only in its own week", () => {
+    const exam = once("x", "2026-12-12", "09:00", "11:00"); // Saturday
+    expect(visibleWeekdays([exam], "2026-12-07")).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(visibleWeekdays([exam], "2026-12-14")).toEqual([1, 2, 3, 4, 5]);
+    expect(visibleWeekdays([e("a", 7, "09:00", "10:00")], "2026-12-14")).toEqual([1, 2, 3, 4, 5, 7]);
+  });
+
+  it("a date's classes are the weekly ones on its weekday plus the one-offs on that exact date, by start", () => {
+    const list = classesOnDate(
+      [e("w", 6, "10:00", "11:00"), once("x", "2026-12-12", "09:00", "11:00"), once("y", "2026-12-19", "08:00", "09:00"), e("m", 1, "08:00", "09:00")],
+      "2026-12-12",
+    );
+    expect(list.map((c) => c.id)).toEqual(["x", "w"]);
+  });
+
+  it("dateOf is the wall-clock date of a Date", () => {
+    expect(dateOf(new Date(2026, 11, 28, 23, 59))).toBe("2026-12-28");
+    expect(dateOf(new Date(2027, 0, 3, 0, 0))).toBe("2027-01-03");
+  });
+
+  it("klWallClock gives Kuala Lumpur's date and time whatever zone the clock runs in", () => {
+    const tz = process.env.TZ;
+    process.env.TZ = "UTC";
+    try {
+      // 16:30 UTC on Sunday 6 December is 00:30 on Monday 7 December in Kuala Lumpur.
+      const kl = klWallClock(new Date("2026-12-06T16:30:00Z"));
+      expect(dateOf(kl)).toBe("2026-12-07");
+      expect([kl.getHours(), kl.getMinutes()]).toEqual([0, 30]);
+      expect(dateOf(klWallClock(new Date("2026-12-31T16:05:00Z")))).toBe("2027-01-01");
+    } finally {
+      if (tz === undefined) delete process.env.TZ;
+      else process.env.TZ = tz;
+    }
   });
 });

@@ -36,10 +36,6 @@ export default async function SettingsPage() {
         email: profile.email,
         birth_date: profile.birth_date,
         role: profile.role,
-        school: profile.school,
-        level: profile.level,
-        subjects: profile.subjects,
-        heard_from: profile.heard_from,
         marketing_opt_in: profile.marketing_opt_in,
       }}
       theme={theme}

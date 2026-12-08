@@ -137,6 +137,35 @@ for (const [w, h] of [[320, 700], [390, 844]]) {
   });
 }
 
+for (const [w, minCols, maxCols] of [[320, 2, 2], [390, 2, 2], [820, 3, 4], [1280, 4, 8]]) {
+  test(`folder view page cards: a ${minCols}+ column grid of 4:3 previews at ${w}`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: 800 });
+    await page.goto("/dev/folder");
+    const cards = page.getByRole("region", { name: "Pages" }).getByRole("link");
+    await expect(cards).toHaveCount(4);
+    const tops = new Map<number, number>();
+    for (const card of await cards.all()) {
+      const b = (await card.boundingBox())!;
+      tops.set(Math.round(b.y), (tops.get(Math.round(b.y)) ?? 0) + 1);
+    }
+    const perRow = Math.max(...tops.values());
+    expect(perRow).toBeGreaterThanOrEqual(Math.min(minCols, 4));
+    expect(perRow).toBeLessThanOrEqual(maxCols);
+    // The preview keeps the saved preview's 4:3 shape at every width.
+    const paper = page.locator("main img").first().locator("..");
+    const pb = (await paper.boundingBox())!;
+    expect(pb.width / pb.height).toBeCloseTo(4 / 3, 1);
+    // Each title and its actions button stay visible; the button is a full 44 px target.
+    for (const name of ["Cell walls and membranes", "Mitosis", "Photosynthesis"]) {
+      await expect(page.getByRole("region", { name: "Pages" }).getByText(name, { exact: true })).toBeVisible();
+      const menu = (await page.getByRole("button", { name: new RegExp(`Actions for ${name}`) }).boundingBox())!;
+      expect(menu.width).toBeGreaterThanOrEqual(44);
+      expect(menu.height).toBeGreaterThanOrEqual(44);
+    }
+    expect(await noOverflow(page)).toBe(true);
+  });
+}
+
 test("Today at 320: titled Today, calendar inside the screen, no horizontal overflow", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("/dev/dashboard");

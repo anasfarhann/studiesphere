@@ -16,7 +16,7 @@ import { cleanSubjects } from "./validate";
 import styles from "./profile-fields.module.css";
 
 /*
- * Profile questions shared by the welcome step and Settings. All post through a form: `school`, `level`, `subjects`
+ * Profile questions asked once in the welcome step. All post through a form: `school`, `level`, `subjects`
  * (one value per chip), `heard_from` and `heard_from_other` (read back with parseHeardFrom in ./form-values) and
  * `marketing_opt_in` ("on" when ticked).
  */

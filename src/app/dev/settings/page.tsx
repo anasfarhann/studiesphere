@@ -11,10 +11,6 @@ const profile: SettingsProfile = {
   email: "aisyah.abdulrahman.longaddress@example.com",
   birth_date: "2010-04-03",
   role: "student",
-  school: "SMK Taman Melawati",
-  level: "Form 4",
-  subjects: ["Biology", "Additional Mathematics"],
-  heard_from: "Friend or classmate",
   marketing_opt_in: false,
 };
 

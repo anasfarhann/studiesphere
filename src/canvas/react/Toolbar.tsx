@@ -112,41 +112,48 @@ export function Toolbar({ tool, onTool, renderOptions, canUndo, canRedo, onUndo,
             variant="section"
             className={styles.pill}
             startContent={
-              <ToggleButtonGroup
-                label={t("drawingTools")}
-                size="lg"
-                value={tool}
-                onChange={(next) => pick((next as ToolId | null) ?? tool)}
-              >
-                {TOOLS.map((x) => (
-                  <ToggleButton
-                    key={x.id}
-                    ref={tool === x.id ? triggerRef : undefined}
-                    value={x.id}
-                    isIconOnly
-                    label={t(x.label)}
-                    size="lg"
-                    className={styles.tool}
-                    icon={<Icon name={x.icon} size={20} />}
-                    aria-haspopup={hasOptions(x.id) ? "true" : undefined}
-                    aria-expanded={tool === x.id && hasOptions(x.id) ? showOptions : undefined}
-                    aria-controls={tool === x.id && showOptions ? "tool-options" : undefined}
-                  />
-                ))}
-              </ToggleButtonGroup>
-            }
-            endContent={
-              hasInserts ? (
-                <HStack align="center" gap={1}>
-                  <Divider orientation="vertical" />
-                  {onPhoto ? (
-                    // click() runs inside the tap handler: iPad Safari only opens the picker from a user gesture.
-                    <IconButton icon="photo" label={t("toolPhoto")} tone="panel" onClick={() => fileRef.current?.click()} />
-                  ) : null}
-                  {onRecord ? <IconButton icon="mic" label={t("toolRecord")} tone="panel" disabled={recordDisabled} onClick={onRecord} /> : null}
-                  {onFile ? <IconButton icon="paperclip" label={t("toolFile")} tone="panel" onClick={() => anyFileRef.current?.click()} /> : null}
-                </HStack>
-              ) : undefined
+              // One row with the inserts after a vertical divider when it fits; on phones an even six-column grid
+              // (Toolbar.module.css): the drawing tools on the first row, a rule, the inserts under the first columns.
+              <HStack align="center" className={styles.tools}>
+                <ToggleButtonGroup
+                  label={t("drawingTools")}
+                  size="lg"
+                  value={tool}
+                  onChange={(next) => pick((next as ToolId | null) ?? tool)}
+                  className={styles.group}
+                >
+                  {TOOLS.map((x) => (
+                    <ToggleButton
+                      key={x.id}
+                      ref={tool === x.id ? triggerRef : undefined}
+                      value={x.id}
+                      isIconOnly
+                      label={t(x.label)}
+                      size="lg"
+                      className={styles.tool}
+                      icon={<Icon name={x.icon} size={20} />}
+                      aria-haspopup={hasOptions(x.id) ? "true" : undefined}
+                      aria-expanded={tool === x.id && hasOptions(x.id) ? showOptions : undefined}
+                      aria-controls={tool === x.id && showOptions ? "tool-options" : undefined}
+                    />
+                  ))}
+                </ToggleButtonGroup>
+                {hasInserts ? (
+                  <>
+                    {/* Both rules are rendered; the CSS shows the one that fits the layout. */}
+                    <Divider orientation="vertical" variant="strong" className={styles.ruleRow} />
+                    <Divider variant="strong" className={styles.ruleGrid} />
+                    <HStack align="center" className={styles.group}>
+                      {onPhoto ? (
+                        // click() runs inside the tap handler: iPad Safari only opens the picker from a user gesture.
+                        <IconButton icon="photo" label={t("toolPhoto")} tone="panel" className={styles.tool} onClick={() => fileRef.current?.click()} />
+                      ) : null}
+                      {onRecord ? <IconButton icon="mic" label={t("toolRecord")} tone="panel" className={styles.tool} disabled={recordDisabled} onClick={onRecord} /> : null}
+                      {onFile ? <IconButton icon="paperclip" label={t("toolFile")} tone="panel" className={styles.tool} onClick={() => anyFileRef.current?.click()} /> : null}
+                    </HStack>
+                  </>
+                ) : null}
+              </HStack>
             }
           />
           {/* Native pickers, opened by the buttons above; Astryx has no hidden file input. */}
@@ -195,7 +202,7 @@ export function Toolbar({ tool, onTool, renderOptions, canUndo, canRedo, onUndo,
           ) : null}
         </div>
       </HStack>
-      <HStack align="center" gap={2} maxWidth="100%" className={styles.cluster}>
+      <HStack align="center" maxWidth="100%" className={styles.cluster}>
         {/* Each button sits on an opaque base: its own fill is a translucent tint, which in the dark theme would wash
             out over the always-light paper. */}
         <span className={styles.floating}>

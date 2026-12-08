@@ -23,7 +23,9 @@ test("laptop: the week grid shows Monday to Friday with the now line in today's 
   await expect(grid).toBeVisible();
   await expect(page.getByTestId("day-list")).toBeHidden();
   await expect(grid.getByRole("list", { name: "Friday" })).toBeVisible();
-  await expect(grid.getByRole("list", { name: "Saturday" })).toHaveCount(0);
+  // This week's Saturday exam (a one-off) brings in Saturday; no Sunday class, so no Sunday.
+  await expect(grid.getByRole("list", { name: "Saturday 12 December" })).toBeVisible();
+  await expect(grid.getByRole("list", { name: /Sunday/ })).toHaveCount(0);
   await expect(grid.locator("[data-now-line]")).toHaveCount(1);
   // The overlapping Wednesday classes sit side by side.
   const bio = await grid.getByRole("button", { name: /Edit Biology lab/ }).boundingBox();
@@ -37,7 +39,7 @@ test("phone: the day picker preselects today and lists its classes", async ({ pa
   const day = page.getByTestId("day-list");
   await expect(day).toBeVisible();
   await expect(page.getByTestId("week-grid")).toBeHidden();
-  await expect(day.getByRole("button", { name: "Wednesday, Today" })).toHaveAttribute("aria-pressed", "true");
+  await expect(day.getByRole("button", { name: "Wednesday 9 December, Today" })).toHaveAttribute("aria-pressed", "true");
   await expect(day.getByRole("list", { name: "Wednesday" }).getByRole("button")).toHaveCount(3);
   await day.getByRole("button", { name: "Tuesday" }).click();
   await expect(day.getByRole("list", { name: "Tuesday" }).getByRole("button", { name: /Edit History/ })).toBeVisible();
@@ -125,5 +127,92 @@ test("touch targets on the phone day list: rows and notes links are 44px", async
     const b = (await el.boundingBox())!;
     expect(b.height).toBeGreaterThanOrEqual(44);
     expect(b.width).toBeGreaterThanOrEqual(44);
+  }
+});
+
+test.describe("weeks", () => {
+  const nav = (page: Page) => page.getByRole("navigation", { name: "Choose week" });
+
+  test("laptop: next and previous change the dated headers; a one-off shows only in its week", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 820 });
+    await page.goto(url);
+    const grid = page.getByTestId("week-grid");
+    await expect(page.getByTestId("week-range")).toHaveText("7 – 13 Dec 2026");
+    await expect(grid).toContainText("Wed 9 Dec");
+    await expect(nav(page).getByRole("button", { name: "Today" })).toHaveAttribute("aria-disabled", "true");
+    const exam = grid.getByRole("button", { name: /Edit Maths exam, 09:00 to 11:00, one-off on Saturday 12 December/ });
+    await expect(exam).toBeVisible();
+    await expect(grid.locator("[data-now-line]")).toHaveCount(1);
+
+    await nav(page).getByRole("link", { name: "Next week" }).click();
+    await expect(page).toHaveURL(/week=2026-12-14/);
+    await expect(page).toHaveURL(/at=2026-12-09T10%3A40/);
+    await expect(page.getByTestId("week-range")).toHaveText("14 – 20 Dec 2026");
+    await expect(grid).toContainText("Mon 14 Dec");
+    await expect(grid.getByRole("button", { name: /Maths exam/ })).toHaveCount(0);
+    await expect(grid.getByRole("list", { name: /Saturday/ })).toHaveCount(0);
+    await expect(grid.getByRole("list", { name: "Tuesday 15 December" }).getByRole("button", { name: /Extra history.*one-off/ })).toBeVisible();
+    await expect(grid.locator("[data-now-line]")).toHaveCount(0); // not the current week
+    await expect(grid.getByText("Today", { exact: true })).toHaveCount(0);
+
+    await nav(page).getByRole("link", { name: "Previous week" }).click();
+    await expect(page.getByTestId("week-range")).toHaveText("7 – 13 Dec 2026");
+    await nav(page).getByRole("link", { name: "Previous week" }).click();
+    await expect(page.getByTestId("week-range")).toHaveText("30 Nov – 6 Dec 2026");
+    await expect(grid.getByRole("button", { name: /one-off/ })).toHaveCount(0);
+    await nav(page).getByRole("link", { name: "Today" }).click();
+    await expect(page.getByTestId("week-range")).toHaveText("7 – 13 Dec 2026");
+    await expect(page).not.toHaveURL(/week=/);
+  });
+
+  test("the week across the new year shows the right dates", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 820 });
+    await page.goto(`${url}&week=2026-12-31`); // any day snaps to its Monday
+    await expect(page.getByTestId("week-range")).toHaveText("28 Dec 2026 – 3 Jan 2027");
+    const grid = page.getByTestId("week-grid");
+    for (const h of ["Mon 28 Dec", "Thu 31 Dec", "Fri 1 Jan"]) await expect(grid).toContainText(h);
+    await nav(page).getByRole("link", { name: "Next week" }).click();
+    await expect(page.getByTestId("week-range")).toHaveText("4 – 10 Jan 2027");
+  });
+
+  for (const junk of ["banana", "2026-02-30", "99999-01-01", "3026-01-05", "%00", "2026-12-14&week=2027-01-01"]) {
+    test(`?week=${junk} does not crash and shows this week (or the first value)`, async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 820 });
+      const res = await page.goto(`${url}&week=${junk}`);
+      expect(res!.status()).toBe(200);
+      await expect(page.getByTestId("week-range")).toHaveText(junk.startsWith("2026-12-14") ? "14 – 20 Dec 2026" : "7 – 13 Dec 2026");
+    });
+  }
+
+  for (const scheme of ["light", "dark"] as const) {
+    test(`phone 320px ${scheme}: dated day chips, week navigation at 44px, one-off on its date, no overflow`, async ({ page, context, baseURL }) => {
+      await context.addCookies([{ name: "ss-theme", value: scheme, url: baseURL ?? "http://localhost:3100" }]);
+      await page.setViewportSize({ width: 320, height: 800 });
+      await page.goto(url);
+      await expect(page.locator("html")).toHaveAttribute("data-theme", scheme);
+      const day = page.getByTestId("day-list");
+      await expect(day.getByRole("button", { name: "Wednesday 9 December, Today" })).toHaveAttribute("aria-pressed", "true");
+      await day.getByRole("button", { name: "Saturday 12 December" }).click();
+      await expect(day.getByRole("heading", { name: "Saturday 12 December" })).toBeVisible();
+      const list = day.getByRole("list", { name: "Saturday 12 December" });
+      await expect(list.getByRole("button", { name: /Maths exam.*one-off/ })).toBeVisible();
+      await expect(list.getByText("One-off")).toBeVisible();
+      for (const b of await nav(page).locator("a, button").all()) {
+        const box = (await b.boundingBox())!;
+        expect(box.height).toBeGreaterThanOrEqual(44);
+        expect(box.width).toBeGreaterThanOrEqual(44);
+      }
+      for (const b of await day.getByRole("group", { name: "Day" }).getByRole("button").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(await noOverflow(page)).toBe(true);
+      await nav(page).getByRole("link", { name: "Next week" }).click();
+      await expect(page.getByTestId("week-range")).toHaveText("14 – 20 Dec 2026");
+      // The picked weekday is kept: next Saturday has no exam.
+      await expect(day.getByRole("heading", { name: "Saturday 19 December" })).toBeVisible();
+      await expect(day.getByText("No classes on Saturday 19 December")).toBeVisible();
+      expect(await noOverflow(page)).toBe(true);
+      await page.goto(`${url}&week=2026-12-28`);
+      await expect(page.getByTestId("week-range")).toHaveText("28 Dec 2026 – 3 Jan 2027");
+      expect(await noOverflow(page)).toBe(true);
+    });
   }
 });

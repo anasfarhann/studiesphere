@@ -255,6 +255,7 @@ export type Database = {
           subject_id: string | null;
           title: string;
           weekday: number;
+          on_date: string | null;
           starts_at: string;
           ends_at: string;
           location: string | null;
@@ -267,6 +268,7 @@ export type Database = {
           subject_id?: string | null;
           title: string;
           weekday: number;
+          on_date?: string | null;
           starts_at: string;
           ends_at: string;
           location?: string | null;
@@ -279,6 +281,7 @@ export type Database = {
           subject_id?: string | null;
           title?: string;
           weekday?: number;
+          on_date?: string | null;
           starts_at?: string;
           ends_at?: string;
           location?: string | null;

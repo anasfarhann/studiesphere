@@ -1,57 +1,73 @@
 "use client";
 
 import { useState } from "react";
+import { useToast } from "@astryxdesign/core/Toast";
+import { Button as AstryxButton } from "@astryxdesign/core/Button";
 import { Grid } from "@astryxdesign/core/Grid";
 import { Heading } from "@astryxdesign/core/Heading";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Text } from "@astryxdesign/core/Text";
 import { ToggleButton } from "@astryxdesign/core/ToggleButton";
 import { VStack } from "@astryxdesign/core/VStack";
+import { todayInKL } from "@/features/account/age";
 import { Figure } from "@/ui/Figure";
+import { Icon } from "@/ui/icons";
 import { Button, EmptyState, PageHeader } from "@/ui/kit";
 import { ClassDialog } from "./ClassDialog";
 import { DayList } from "./DayList";
-import { copy, dayName, dayShort, fill } from "./copy";
-import { classesOn, isoWeekday } from "./layout";
+import { copy, dayShort, fill } from "./copy";
+import { classesOnDate, dateOf } from "./layout";
 import type { TimetableActions, TimetableEntry, TimetableFolder } from "./types";
 import styles from "./timetable.module.css";
 import { useNow } from "./useNow";
+import { addDays, entriesForWeek, formatDayHeader, formatDayLong, formatWeekRange, isoWeekdayOf, mondayOf, weekDates } from "./week";
 import { WeekGrid } from "./WeekGrid";
 
-/** Phones: a Mon..Sun segmented control and the chosen day's classes. */
+/** Phones: a Mon..Sun segmented control with dates and the chosen day's classes (weekly plus that date's one-offs). */
 export function PhoneDay({
   entries,
+  monday,
+  today,
   now,
   day,
   onDay,
   onEdit,
 }: {
   entries: TimetableEntry[];
+  monday: string;
+  today: string | null;
   now: Date | null;
-  day: number | null;
+  day: number;
   onDay: (d: number) => void;
   onEdit: (e: TimetableEntry) => void;
 }) {
-  const today = now ? isoWeekday(now) : null;
-  const list = day ? classesOn(entries, day) : [];
+  const dates = weekDates(monday);
+  const date = dates[day - 1];
+  const list = classesOnDate(entries, date);
+  const isToday = date === today;
   return (
     <VStack as="section" aria-label={copy.dayPicker} data-testid="day-list" gap={4} className={styles.phoneOnly}>
       <Grid role="group" aria-label={copy.dayPicker} columns={7} gap={0} className={styles.dayStrip}>
-        {[1, 2, 3, 4, 5, 6, 7].map((d) => {
-          const on = d === day;
-          const has = entries.some((e) => e.weekday === d);
+        {dates.map((d, i) => {
+          const wd = i + 1;
+          const on = wd === day;
+          const has = classesOnDate(entries, d).length > 0;
+          const dToday = d === today;
           return (
             <ToggleButton
               key={d}
               size="lg"
-              label={dayName(d) + (d === today ? `, ${copy.today}` : "")}
+              label={formatDayLong(d) + (dToday ? `, ${copy.today}` : "")}
               isPressed={on}
-              onPressedChange={() => onDay(d)}
+              onPressedChange={() => onDay(wd)}
               className={styles.day}
             >
-              <VStack align="center" gap={0.5}>
-                <Text type="supporting" weight={d === today ? "semibold" : "medium"} color="inherit">
-                  {dayShort(d)}
+              <VStack align="center" gap={0}>
+                <Text type="supporting" weight={dToday ? "semibold" : "medium"} color="inherit">
+                  {dayShort(wd)}
+                </Text>
+                <Text type="label" weight={dToday ? "semibold" : "medium"} color="inherit" hasTabularNumbers>
+                  {Number(d.slice(8))}
                 </Text>
                 {/* A dot under the day when it has classes; decorative. */}
                 <span aria-hidden="true" className={has ? `${styles.dayDot} ${styles.hasClasses}` : styles.dayDot} />
@@ -60,51 +76,133 @@ export function PhoneDay({
           );
         })}
       </Grid>
-      {day && (
-        <VStack gap={3}>
-          <HStack gap={2} vAlign="center" wrap="wrap">
-            <Heading level={2}>
-              {dayName(day)}
-            </Heading>
-            {day === today && (
-              <Text type="supporting" color="secondary">
-                {copy.today}
-              </Text>
-            )}
-          </HStack>
-          {list.length ? (
-            <DayList entries={list} now={day === today ? now : null} onEdit={onEdit} label={dayName(day)} />
-          ) : (
-            <Text as="p" color="secondary">
-              {fill(copy.noClassesDay, { day: dayName(day) })}
+      <VStack gap={3}>
+        <HStack gap={2} vAlign="center" wrap="wrap">
+          <Heading level={2}>{formatDayLong(date)}</Heading>
+          {isToday && (
+            <Text type="supporting" color="secondary">
+              {copy.today}
             </Text>
           )}
-        </VStack>
-      )}
+        </HStack>
+        {list.length ? (
+          <DayList entries={list} now={isToday ? now : null} onEdit={onEdit} label={formatDayLong(date)} />
+        ) : (
+          <Text as="p" color="secondary">
+            {fill(copy.noClassesDay, { day: formatDayLong(date) })}
+          </Text>
+        )}
+      </VStack>
     </VStack>
   );
 }
 
+/** `basePath?query&week=monday`; this week drops `week` so its link is the plain page. */
+function weekHref(basePath: string, query: Record<string, string>, monday: string | null): string {
+  const params = new URLSearchParams(query);
+  params.delete("week");
+  if (monday) params.set("week", monday);
+  const qs = params.toString();
+  return qs ? `${basePath}?${qs}` : basePath;
+}
+
+/** Previous week, Today and next week (links that set `?week=`), and the week shown as text. */
+function WeekNav({ monday, thisWeek, basePath, query }: { monday: string; thisWeek: string; basePath: string; query: Record<string, string> }) {
+  const range = formatWeekRange(monday);
+  const href = (m: string) => weekHref(basePath, query, m === thisWeek ? null : m);
+  return (
+    <HStack as="nav" aria-label={copy.weekNav} wrap="wrap" vAlign="center" gap={3}>
+      <HStack gap={1} vAlign="center">
+        <AstryxButton
+          isIconOnly
+          size="lg"
+          variant="secondary"
+          href={href(addDays(monday, -7))}
+          label={copy.previousWeek}
+          tooltip={copy.previousWeek}
+          icon={<Icon name="chevronLeft" size={18} />}
+          className={styles.weekStep}
+        />
+        {/* On this week Today has nowhere to go: a disabled button, so the row keeps its shape. */}
+        <AstryxButton
+          size="lg"
+          variant="secondary"
+          href={monday === thisWeek ? undefined : href(thisWeek)}
+          isDisabled={monday === thisWeek}
+          label={copy.today}
+          className={styles.weekStep}
+        />
+        <AstryxButton
+          isIconOnly
+          size="lg"
+          variant="secondary"
+          href={href(addDays(monday, 7))}
+          label={copy.nextWeek}
+          tooltip={copy.nextWeek}
+          icon={<Icon name="chevronRight" size={18} />}
+          className={styles.weekStep}
+        />
+      </HStack>
+      <Text type="large" weight="semibold" hasTabularNumbers data-testid="week-range" aria-live="polite">
+        {range}
+      </Text>
+    </HStack>
+  );
+}
+
 /**
- * The timetable screen. Takes its data and actions as props so the signed-in page and the dev fixture share it.
+ * The timetable screen for one week. Takes its data and actions as props so the signed-in page and the dev fixture
+ * share it. `entries` may hold one-offs from other weeks; only the shown week's are drawn.
  */
 export function Timetable({
-  entries,
+  entries: allEntries,
   folders,
   actions,
   today: todayOverride,
+  todayIso,
+  weekStart,
+  thisWeek: thisWeekProp,
+  basePath = "/app/timetable",
+  query = {},
 }: {
   entries: TimetableEntry[];
   folders: TimetableFolder[];
   actions: TimetableActions;
-  /** Test/fixture override for the local date and time; normally read on the client. */
+  /** Test/fixture override for the date and time in Kuala Lumpur; normally read on the client. */
   today?: Date;
+  /** Today ("YYYY-MM-DD", Kuala Lumpur) from the server, so the first render opens on today's day before the client clock is read. */
+  todayIso?: string;
+  /** Monday ("YYYY-MM-DD") of the week shown; defaults to this week. */
+  weekStart?: string;
+  /** Monday of this week in Kuala Lumpur, from the server so the navigation renders the same on both sides. */
+  thisWeek?: string;
+  /** Where the week links point, and the query they keep (the dev fixture keeps its clock). */
+  basePath?: string;
+  query?: Record<string, string>;
 }) {
   const now = useNow(todayOverride);
+  const today = now ? dateOf(now) : null;
+  const thisWeek = thisWeekProp ?? mondayOf(todayOverride ? dateOf(todayOverride) : (todayIso ?? todayInKL()));
+  const monday = weekStart ?? thisWeek;
+  const entries = entriesForWeek(allEntries, monday);
   const [dialog, setDialog] = useState<{ entry?: TimetableEntry; key: number } | null>(null);
+  const showToast = useToast();
   const [picked, setPicked] = useState<number | null>(null);
-  const day = picked ?? (now ? isoWeekday(now) : null);
+  // The day being viewed: the one picked on a phone, else today in this week, else the week's Monday.
+  const dayToday = today ?? todayIso ?? null;
+  const day = picked ?? (dayToday && mondayOf(dayToday) === monday ? isoWeekdayOf(dayToday) : 1);
+  const viewedDate = addDays(monday, day - 1);
   const empty = entries.length === 0;
+  // A saved one-off in another week leaves the grid: say where it went and offer the way there.
+  const onSaved = (onDate: string, wasEditing: boolean) => {
+    const m = mondayOf(onDate);
+    if (m === monday) return;
+    showToast({
+      body: fill(wasEditing ? copy.updatedForDate : copy.savedForDate, { date: formatDayHeader(onDate) }),
+      endContent: <AstryxButton size="sm" variant="ghost" href={weekHref(basePath, query, m === thisWeek ? null : m)} label={copy.showWeek} />,
+      uniqueID: "timetable-saved",
+    });
+  };
   const add = () => setDialog({ key: Date.now() });
   const edit = (entry: TimetableEntry) => setDialog({ entry, key: Date.now() });
   const addButton = (
@@ -116,6 +214,7 @@ export function Timetable({
   return (
     <VStack as="main" gap={6} paddingInline={2} paddingBlock={3} className={styles.main}>
       <PageHeader title={copy.title} description={copy.description} actions={empty ? undefined : addButton} />
+      <WeekNav monday={monday} thisWeek={thisWeek} basePath={basePath} query={query} />
       {empty ? (
         <EmptyState
           figure={<Figure name="lockers" label={copy.emptyFigure} />}
@@ -125,8 +224,8 @@ export function Timetable({
         />
       ) : (
         <>
-          <WeekGrid entries={entries} now={now} onEdit={edit} />
-          <PhoneDay entries={entries} now={now} day={day} onDay={setPicked} onEdit={edit} />
+          <WeekGrid entries={entries} monday={monday} today={today} now={now} onEdit={edit} />
+          <PhoneDay entries={entries} monday={monday} today={today} now={now} day={day} onDay={setPicked} onEdit={edit} />
         </>
       )}
       {dialog && (
@@ -134,8 +233,10 @@ export function Timetable({
           key={dialog.key}
           entry={dialog.entry}
           folders={folders}
-          defaultWeekday={picked ?? day ?? 1}
+          defaultWeekday={day}
+          defaultDate={viewedDate}
           actions={actions}
+          onSaved={onSaved}
           onClose={() => setDialog(null)}
         />
       )}

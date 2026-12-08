@@ -37,13 +37,7 @@ for (const width of [320, 1280]) {
       await expectTouchTargets([
         m.locator(".astryx-text-input").filter({ has: page.getByLabel("Name", { exact: true }) }),
         ...["Student", "Teacher", "Parent"].map((n) => role.getByRole("radio", { name: n })),
-        m.locator(".astryx-text-input").filter({ has: page.getByLabel("School, college or university") }),
-        m.locator(".astryx-text-input").filter({ has: page.getByLabel("Level") }),
-        m.locator(".astryx-text-input").filter({ has: page.getByLabel("Add a subject") }),
-        m.getByRole("button", { name: "Add", exact: true }),
-        ...(await m.getByRole("button", { name: /^Remove / }).all()),
-        m.locator('[role="radiogroup"] > *').filter({ has: page.getByRole("radio", { name: "Friend or classmate" }) }),
-        m.locator("label").filter({ hasText: "Email me now and then about new features" }),
+        m.getByRole("checkbox", { name: "Email me now and then about new features" }).locator("xpath=ancestor::*[contains(@class,'astryx-checkbox')][1]"),
         m.getByRole("button", { name: "Save profile" }),
         ...["Light", "Dark", "Match device"].map((n) => theme.locator("> *").filter({ has: page.getByRole("radio", { name: n }) })),
         m.getByRole("link", { name: "Terms of Service" }),
@@ -58,6 +52,10 @@ for (const width of [320, 1280]) {
       const [e, c] = [await email.boundingBox(), await card.boundingBox()];
       expect(e!.x + e!.width).toBeLessThanOrEqual(c!.x + c!.width);
       await expect(theme.getByText("Match device")).toBeVisible();
+      // The other welcome questions are asked once, at sign-up, and not again here; the email-updates opt-in stays so it can be withdrawn.
+      for (const label of ["School, college or university", "Level", "Add a subject"]) await expect(m.getByLabel(label)).toHaveCount(0);
+      await expect(m.getByText("How did you hear about Studiesphere?")).toHaveCount(0);
+      await expect(m.getByRole("checkbox", { name: "Email me now and then about new features" })).toHaveCount(1);
     });
 
     test("the account menu has a 44px Settings link", async ({ page }) => {

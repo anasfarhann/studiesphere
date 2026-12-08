@@ -94,16 +94,17 @@ test("page cards: touch targets, the real preview, a blank card for the rest, lo
   await expect(card("Cell walls and membranes").locator("img")).toHaveCount(0);
   await expect(card("Photosynthesis").getByText("Recording")).toBeVisible();
 
-  // 320px: no sideways scroll, and the long title is clipped, not wrapped past its card.
+  // 320px: no sideways scroll, and the long title is cut off after two lines inside its card, not wrapped past it.
   await page.setViewportSize({ width: 320, height: 700 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   const clip = await card("A very long page title that keeps going and going and going well past the card").evaluate((el) => {
     const full = "A very long page title that keeps going and going and going well past the card";
     const n = [...el.querySelectorAll("*")].find((c) => c.textContent === full && ![...c.children].some((k) => k.textContent === full)) as HTMLElement;
     const cs = getComputedStyle(n);
-    return { textOverflow: cs.textOverflow, whiteSpace: cs.whiteSpace, clipped: n.scrollWidth > n.clientWidth };
+    const [t, c] = [n.getBoundingClientRect(), el.getBoundingClientRect()];
+    return { lines: Math.round(t.height / parseFloat(cs.lineHeight)), clipped: n.scrollHeight > n.clientHeight, inside: t.right <= c.right && t.bottom <= c.bottom };
   });
-  expect(clip).toEqual({ textOverflow: "ellipsis", whiteSpace: "nowrap", clipped: true });
+  expect(clip).toEqual({ lines: 2, clipped: true, inside: true });
 });
 
 test.describe("a touch tablet keeps the anchored menu, with rows of at least 44px", () => {

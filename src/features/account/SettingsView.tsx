@@ -17,13 +17,14 @@ import { CONTACT_EMAIL, ROLES, type Role } from "@/lib/site";
 import { THEME_PREFS, type ThemePref } from "@/lib/theme-pref";
 import { Button, ButtonLink, PageHeader, SectionHeading } from "@/ui/kit";
 import type { MyProfile } from "./profile";
-import { HeardFromField, SchoolLevelFields, SubjectsField, UpdatesField } from "./profile-fields";
+import { UpdatesField } from "./profile-fields";
 import styles from "./SettingsView.module.css";
 
-export type SettingsProfile = Pick<
-  MyProfile,
-  "display_name" | "email" | "birth_date" | "role" | "school" | "level" | "subjects" | "heard_from" | "marketing_opt_in"
->;
+/**
+ * Settings edits name, role and the email-updates opt-in (kept so consent can be withdrawn as easily as it was given);
+ * school, level, subjects and "heard from" are asked once at welcome.
+ */
+export type SettingsProfile = Pick<MyProfile, "display_name" | "email" | "birth_date" | "role" | "marketing_opt_in">;
 
 /** Server actions, injected so the dev fixture can pass fakes. */
 export type SettingsActions = {
@@ -217,9 +218,6 @@ function ProfileSection({ profile, save }: { profile: SettingsProfile; save: Set
           }}
           error={roleError}
         />
-        <SchoolLevelFields initialSchool={profile.school} initialLevel={profile.level} />
-        <SubjectsField initial={profile.subjects} />
-        <HeardFromField initial={profile.heard_from} />
         <UpdatesField initial={profile.marketing_opt_in} />
         {serverError && <Banner status="error" title={serverError} role="alert" />}
         <HStack>

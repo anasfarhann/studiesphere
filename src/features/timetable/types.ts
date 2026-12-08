@@ -1,9 +1,11 @@
-/** One weekly class, as the UI uses it. Times are local wall-clock "HH:MM" (24-hour). */
+/** One class, as the UI uses it: weekly (onDate null) or one-off on a single date. Times are local wall-clock "HH:MM" (24-hour). */
 export type TimetableEntry = {
   id: string;
   title: string;
-  /** ISO weekday: 1 = Monday ... 7 = Sunday. */
+  /** ISO weekday: 1 = Monday ... 7 = Sunday. For a one-off, the weekday of onDate. */
   weekday: number;
+  /** "YYYY-MM-DD" for a one-off class; null for a class that repeats every week. */
+  onDate: string | null;
   startsAt: string;
   endsAt: string;
   location: string | null;
