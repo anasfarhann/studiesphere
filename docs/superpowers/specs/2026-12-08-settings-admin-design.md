@@ -78,7 +78,7 @@ Studiesphere is going to be monetised slowly, with both students (Pro) and teach
 
 **Dark mode**: Appearance choice writes the cookie and updates `<Theme mode>`. The canvas paper stays light in every mode (ink on white stays readable; the drawing engine's colours are untouched); the canvas page's toolbar and chrome follow the theme. The browser `theme-color` meta follows the scheme. Brand: the Orbit S mark keeps its gradient on both schemes.
 
-**Legal pages**: `/terms` and `/privacy` (public), first drafts written plainly for a Malaysian student app (PDPA, under-18 paragraph, what's collected, retention, deletion, contact email), each marked at the top "Draft — to be reviewed". The owner has them checked before payments.
+**Legal pages**: `/terms` and `/privacy` (public), first drafts written plainly for a Malaysian student app (PDPA, under-18 paragraph, what's collected, retention, deletion, contact email anasfarhan00@gmail.com), each marked at the top "Draft — to be reviewed". The owner has them checked before payments.
 
 ## Rules for builders and reviewers
 
@@ -98,6 +98,8 @@ Studiesphere is going to be monetised slowly, with both students (Pro) and teach
 - **Dark-mode cookie** read in the root layout makes routes dynamic; accepted (the app's pages are already dynamic).
 - **Admin tests**: the admin page renders from a dev fixture route (`/dev/admin`, fake data) for e2e; the real page's guard is tested by unit tests of the server check and by an e2e that a normal signed-in user gets 404 (skipped without E2E credentials, like the other auth specs). SQL guards tested by calling the RPCs as a non-admin.
 - **Settings scope**: the Goals list above is the complete first-build list.
+- **Minimum age** (owner, 2026-12-08): none. The birth-date rule stays "after 1900 and not in the future"; anyone under 18 sees the privacy notice at sign-up and in the privacy policy.
+- **Contact email** (owner, 2026-12-08): anasfarhan00@gmail.com, shown in `/terms`, `/privacy` and Settings > Help and legal. Kept in one constant (`src/lib/site.ts`, `CONTACT_EMAIL`).
 
 ## Left to the builder
 
