@@ -22,7 +22,7 @@ import styles from "./timetable.module.css";
 import type { FormState, TimetableActions, TimetableEntry, TimetableFolder } from "./types";
 import { LOCATION_MAX, TITLE_MAX, validateClass, type ClassErrors, type ClassKind } from "./validate";
 import { nativeInputProps } from "@/ui/nativeProps";
-import { isDate, isoWeekdayOf } from "./week";
+import { addDays, isDate, isoWeekdayOf, mondayOf } from "./week";
 
 const DEFAULT_COLOR = SUBJECT_COLORS.find((c) => c.label === "colorLavender")?.hex ?? SUBJECT_COLORS[0].hex;
 const dayOptions = copy.days.map((d, i) => ({ value: String(i + 1), label: d }));
@@ -45,6 +45,7 @@ export function ClassDialog({
   defaultWeekday,
   defaultDate,
   actions,
+  onSaved,
   onClose,
 }: {
   entry?: TimetableEntry;
@@ -53,6 +54,8 @@ export function ClassDialog({
   /** "YYYY-MM-DD" a new one-off starts on; defaults to today in Kuala Lumpur. */
   defaultDate?: string;
   actions: TimetableActions;
+  /** Called after a successful save of a one-off, with its date. */
+  onSaved?: (onDate: string, wasEditing: boolean) => void;
   onClose: () => void;
 }) {
   const id = useId();
@@ -67,12 +70,18 @@ export function ClassDialog({
   const [location, setLocation] = useState(entry?.location ?? "");
   const [color, setColor] = useState(entry?.color ?? DEFAULT_COLOR);
   const [subjectId, setSubjectId] = useState(entry?.subjectId ?? "");
-  const run = (action: TimetableActions["create"]) => async (prev: FormState, form: FormData) => {
+  // Whether the date was chosen (or came from the class being edited), so switching kinds does not overwrite it.
+  const [datePicked, setDatePicked] = useState(!!entry?.onDate);
+  const run = (action: TimetableActions["create"], saved = false) => async (prev: FormState, form: FormData) => {
     const result = await action(prev, form);
-    if (!result) onClose();
+    if (!result) {
+      const date = form.get("onDate");
+      if (saved && form.get("kind") === "once" && typeof date === "string" && isDate(date)) onSaved?.(date, editing);
+      onClose();
+    }
     return result;
   };
-  const [state, save, saving] = useActionState(run(editing ? actions.update : actions.create), null);
+  const [state, save, saving] = useActionState(run(editing ? actions.update : actions.create, true), null);
   const [delState, remove, deleting] = useActionState(run(actions.remove), null);
 
   const colors = (entry && !SUBJECT_COLORS.some((c) => c.hex.toLowerCase() === entry.color.toLowerCase())
@@ -83,6 +92,11 @@ export function ClassDialog({
   const switchKind = (v: string) => {
     const next: ClassKind = v === "once" ? "once" : "weekly";
     if (next === "weekly" && kind === "once" && onDate && isDate(onDate)) setWeekday(String(isoWeekdayOf(onDate)));
+    // To one date: the date of the chosen Day in the week being viewed, unless a date was already picked here or Day
+    // is still the viewed day (then the default date already is that day).
+    if (next === "once" && kind === "weekly" && !datePicked && weekday !== String(defaultWeekday)) {
+      setOnDate(addDays(mondayOf(defaultDate ?? todayInKL()), Number(weekday) - 1));
+    }
     setKind(next);
   };
 
@@ -139,6 +153,7 @@ export function ClassDialog({
               value={onDate}
               onChange={(v) => {
                 setOnDate(v);
+                setDatePicked(true);
                 setErrors((prev) => ({ ...prev, onDate: undefined }));
               }}
               placeholder={copy.fields.datePlaceholder}

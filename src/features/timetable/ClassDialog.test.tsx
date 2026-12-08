@@ -208,6 +208,31 @@ describe("repeats", () => {
   });
 });
 
+describe("switching to One date follows the chosen weekday", () => {
+  it("editing a weekly Wednesday class: One date starts on that week's Wednesday, not the viewed day", async () => {
+    render(<ClassDialog entry={entry} folders={folders} defaultWeekday={1} defaultDate="2026-12-07" actions={actions()} onClose={() => {}} />);
+    await userEvent.click(screen.getByRole("radio", { name: "One date" }));
+    expect(dateBox()).toHaveValue("9 December 2026");
+  });
+
+  it("picking Thursday then One date gives that Thursday", async () => {
+    render(<ClassDialog folders={folders} defaultWeekday={1} defaultDate="2026-12-07" actions={actions()} onClose={() => {}} />);
+    await userEvent.click(screen.getByRole("combobox", { name: "Day" }));
+    await userEvent.click(screen.getByRole("option", { name: "Thursday" }));
+    await userEvent.click(screen.getByRole("radio", { name: "One date" }));
+    expect(dateBox()).toHaveValue("10 December 2026");
+  });
+
+  it("keeps a date the user already picked in this dialog", async () => {
+    render(<ClassDialog folders={folders} defaultWeekday={1} defaultDate="2026-12-07" actions={actions()} onClose={() => {}} />);
+    await userEvent.click(screen.getByRole("radio", { name: "One date" }));
+    await replaceDate("03/01/2027");
+    await userEvent.click(screen.getByRole("radio", { name: "Every week" }));
+    await userEvent.click(screen.getByRole("radio", { name: "One date" }));
+    expect(dateBox()).toHaveValue("3 January 2027");
+  });
+});
+
 describe("edit preserves kind", () => {
   it("editing a weekly class posts kind weekly", async () => {
     const a = actions();

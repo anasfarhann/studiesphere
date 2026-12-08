@@ -1,4 +1,6 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Timetable } from "./Timetable";
 import { TodayClasses } from "./TodayClasses";
@@ -227,4 +229,60 @@ it("copy no longer says every class repeats every week", () => {
   render(<Timetable entries={[]} folders={[]} actions={actions} today={monday1030} />);
   expect(document.body.textContent).not.toMatch(/Classes you add here repeat every week|Add a class once and it repeats every week/);
   expect(document.body.textContent).toMatch(/one date|one-off/i);
+});
+
+describe("review fixes", () => {
+  it("server render opens on today's day in the current week, not Monday", () => {
+    const html = renderToString(<Timetable entries={entries} folders={[]} actions={actions} todayIso="2026-12-09" thisWeek="2026-12-07" weekStart="2026-12-07" />);
+    expect(html).toMatch(/<h2[^>]*>Wednesday 9 December<\/h2>/);
+    expect(html).not.toMatch(/<h2[^>]*>Monday 7 December<\/h2>/);
+  });
+
+  it("server render of another week still opens on its Monday", () => {
+    const html = renderToString(<Timetable entries={entries} folders={[]} actions={actions} todayIso="2026-12-09" thisWeek="2026-12-07" weekStart="2026-12-14" />);
+    expect(html).toMatch(/<h2[^>]*>Monday 14 December<\/h2>/);
+  });
+
+  it("announces the week range politely", () => {
+    render(<Timetable entries={entries} folders={[]} actions={actions} today={monday1030} />);
+    expect(screen.getByTestId("week-range")).toHaveAttribute("aria-live", "polite");
+  });
+
+  describe("saving a one-off outside the shown week", () => {
+    const saveOnce = async (create: TimetableActions["create"], date: string) => {
+      render(<Timetable entries={entries} folders={[]} actions={{ ...actions, create }} today={monday1030} weekStart="2026-12-07" thisWeek="2026-12-07" />);
+      fireEvent.click(screen.getAllByRole("button", { name: "Add class" })[0]);
+      fireEvent.click(screen.getByRole("radio", { name: "One date" }));
+      fireEvent.change(screen.getByRole("textbox", { name: "Title" }), { target: { value: "Extra" } });
+      const box = screen.getByLabelText("Date", { selector: "input:not([type=hidden])" });
+      await userEvent.click(box);
+      await userEvent.keyboard("{Control>}a{/Control}");
+      await userEvent.keyboard(date);
+      await userEvent.tab();
+      await act(async () => {
+        fireEvent.click(within(screen.getByRole("dialog", { name: "Add class" })).getByRole("button", { name: "Add class" }));
+      });
+    };
+    it("no toast when the one-off lands in the shown week", async () => {
+      await saveOnce(vi.fn().mockResolvedValue(null), "10/12/2026");
+      expect(screen.queryByText(/Added for/)).toBeNull();
+    });
+    it("no toast when saving failed", async () => {
+      await saveOnce(vi.fn().mockResolvedValue({ error: "nope" }), "15/12/2026");
+      expect(screen.queryByText(/Added for/)).toBeNull();
+    });
+    // Last: a toast outlives its test, so the negative cases above must run before one is shown.
+    it("shows a toast with a Show week link to that week's Monday", async () => {
+      await saveOnce(vi.fn().mockResolvedValue(null), "15/12/2026");
+      expect(await screen.findByText("Added for Tue 15 Dec")).toBeInTheDocument();
+      expect(screen.getByText("Show week").closest("a")).toHaveAttribute("href", "/app/timetable?week=2026-12-14");
+    });
+  });
+});
+
+it("grid block titles hyphenate through the module class instead of breaking anywhere", () => {
+  render(<Timetable entries={entries} folders={[]} actions={actions} today={monday1030} />);
+  const title = within(screen.getByTestId("week-grid")).getByText("Maths");
+  expect(title.className).toMatch(/blockTitle/);
+  expect(title.getAttribute("style") ?? "").not.toMatch(/word-break/);
 });

@@ -67,6 +67,7 @@ export default async function DevTimetablePage({ searchParams }: { searchParams:
         folders={folders}
         actions={{ create: noop, update: noop, remove: noop }}
         today={today}
+        todayIso={today ? dateOf(today) : todayInKL()}
         weekStart={weekStart}
         thisWeek={thisWeek}
         basePath="/dev/timetable"

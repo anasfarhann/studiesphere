@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useToast } from "@astryxdesign/core/Toast";
 import { Button as AstryxButton } from "@astryxdesign/core/Button";
 import { Grid } from "@astryxdesign/core/Grid";
 import { Heading } from "@astryxdesign/core/Heading";
@@ -19,7 +20,7 @@ import { classesOnDate, dateOf } from "./layout";
 import type { TimetableActions, TimetableEntry, TimetableFolder } from "./types";
 import styles from "./timetable.module.css";
 import { useNow } from "./useNow";
-import { addDays, entriesForWeek, formatDayLong, formatWeekRange, isoWeekdayOf, mondayOf, weekDates } from "./week";
+import { addDays, entriesForWeek, formatDayHeader, formatDayLong, formatWeekRange, isoWeekdayOf, mondayOf, weekDates } from "./week";
 import { WeekGrid } from "./WeekGrid";
 
 /** Phones: a Mon..Sun segmented control with dates and the chosen day's classes (weekly plus that date's one-offs). */
@@ -142,7 +143,7 @@ function WeekNav({ monday, thisWeek, basePath, query }: { monday: string; thisWe
           className={styles.weekStep}
         />
       </HStack>
-      <Text type="large" weight="semibold" hasTabularNumbers data-testid="week-range">
+      <Text type="large" weight="semibold" hasTabularNumbers data-testid="week-range" aria-live="polite">
         {range}
       </Text>
     </HStack>
@@ -158,6 +159,7 @@ export function Timetable({
   folders,
   actions,
   today: todayOverride,
+  todayIso,
   weekStart,
   thisWeek: thisWeekProp,
   basePath = "/app/timetable",
@@ -168,6 +170,8 @@ export function Timetable({
   actions: TimetableActions;
   /** Test/fixture override for the date and time in Kuala Lumpur; normally read on the client. */
   today?: Date;
+  /** Today ("YYYY-MM-DD", Kuala Lumpur) from the server, so the first render opens on today's day before the client clock is read. */
+  todayIso?: string;
   /** Monday ("YYYY-MM-DD") of the week shown; defaults to this week. */
   weekStart?: string;
   /** Monday of this week in Kuala Lumpur, from the server so the navigation renders the same on both sides. */
@@ -178,15 +182,27 @@ export function Timetable({
 }) {
   const now = useNow(todayOverride);
   const today = now ? dateOf(now) : null;
-  const thisWeek = thisWeekProp ?? mondayOf(todayOverride ? dateOf(todayOverride) : todayInKL());
+  const thisWeek = thisWeekProp ?? mondayOf(todayOverride ? dateOf(todayOverride) : (todayIso ?? todayInKL()));
   const monday = weekStart ?? thisWeek;
   const entries = entriesForWeek(allEntries, monday);
   const [dialog, setDialog] = useState<{ entry?: TimetableEntry; key: number } | null>(null);
+  const showToast = useToast();
   const [picked, setPicked] = useState<number | null>(null);
   // The day being viewed: the one picked on a phone, else today in this week, else the week's Monday.
-  const day = picked ?? (today && mondayOf(today) === monday ? isoWeekdayOf(today) : 1);
+  const dayToday = today ?? todayIso ?? null;
+  const day = picked ?? (dayToday && mondayOf(dayToday) === monday ? isoWeekdayOf(dayToday) : 1);
   const viewedDate = addDays(monday, day - 1);
   const empty = entries.length === 0;
+  // A saved one-off in another week leaves the grid: say where it went and offer the way there.
+  const onSaved = (onDate: string, wasEditing: boolean) => {
+    const m = mondayOf(onDate);
+    if (m === monday) return;
+    showToast({
+      body: fill(wasEditing ? copy.updatedForDate : copy.savedForDate, { date: formatDayHeader(onDate) }),
+      endContent: <AstryxButton size="sm" variant="ghost" href={weekHref(basePath, query, m === thisWeek ? null : m)} label={copy.showWeek} />,
+      uniqueID: "timetable-saved",
+    });
+  };
   const add = () => setDialog({ key: Date.now() });
   const edit = (entry: TimetableEntry) => setDialog({ entry, key: Date.now() });
   const addButton = (
@@ -220,6 +236,7 @@ export function Timetable({
           defaultWeekday={day}
           defaultDate={viewedDate}
           actions={actions}
+          onSaved={onSaved}
           onClose={() => setDialog(null)}
         />
       )}

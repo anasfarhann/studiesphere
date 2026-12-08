@@ -361,11 +361,18 @@
   min-block-size: var(--spacing-11);
 }
 
+/* A block's title: long words break at a hyphen where the browser knows one, and anywhere only as a last resort. */
+.blockTitle {
+  -webkit-hyphens: auto;
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
+
 /* The calendar mark before a one-off's title or "One-off" text: inline with the text, a small gap after it. */
 .onceMark {
   display: inline-flex;
   vertical-align: text-bottom;
-  margin-inline-end: var(--spacing-1);
+  margin-inline-end: var(--spacing-0-5);
 }
 
 /* Week navigation: previous, Today and next, each at least 44px. */

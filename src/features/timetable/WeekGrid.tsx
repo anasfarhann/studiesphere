@@ -39,11 +39,11 @@ function Block({ entry, lane, lanes, range, onEdit }: { entry: TimetableEntry; l
         style={{ background: subjectHueToken(entry.color) }}
       >
         <span className={linked && !linkLow ? `${styles.line} ${styles.padEnd}` : styles.line}>
-          <Text type="label" wordBreak="break-word">
+          <Text type="label" className={styles.blockTitle}>
             {/* A one-off's calendar mark; the button's name says "one-off on <date>". */}
             {entry.onDate && (
               <span className={styles.onceMark}>
-                <Icon name="calendar" size={12} />
+                <Icon name="calendar" size={10} />
               </span>
             )}
             {entry.title}

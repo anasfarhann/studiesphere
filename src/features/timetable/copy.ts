@@ -27,6 +27,9 @@ export const copy = {
   todayTitle: "Today's classes",
   noClassesToday: "No classes today",
   today: "Today",
+  savedForDate: "Added for {date}",
+  updatedForDate: "Saved for {date}",
+  showWeek: "Show week",
   now: "Now",
   nowAt: "Now, {time}",
   fields: {

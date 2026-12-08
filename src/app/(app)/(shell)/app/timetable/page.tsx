@@ -17,6 +17,7 @@ export default async function TimetablePage({ searchParams }: { searchParams: Pr
       entries={entries}
       folders={folders}
       weekStart={weekStart}
+      todayIso={todayInKL()}
       thisWeek={mondayOf(todayInKL())}
       actions={{ create: createClassAction, update: updateClassAction, remove: deleteClassAction }}
     />
