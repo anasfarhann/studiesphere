@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Banner } from "@astryxdesign/core/Banner";
@@ -162,8 +162,9 @@ function ProfileSection({ profile, save }: { profile: SettingsProfile; save: Set
         const result = await save(form);
         if (result.error) setServerError(result.error);
         else showToast({ body: t("settingsProfileSaved"), uniqueID: "settings-profile" });
-      } catch {
-        // A thrown action (e.g. the connection dropped) keeps the edits on screen instead of reaching the error boundary.
+      } catch (e) {
+        // A redirect (e.g. the session ended) goes back to Next. A thrown action (e.g. the connection dropped) keeps the edits on screen instead of reaching the error boundary.
+        unstable_rethrow(e);
         setServerError(t("settingsSaveFailed"));
       }
     });
@@ -246,7 +247,8 @@ function AppearanceSection({ initial, setThemePref }: { initial: ThemePref; setT
         await setThemePref(next);
         router.refresh();
         showToast({ body: t("settingsThemeSaved"), uniqueID: "settings-theme" });
-      } catch {
+      } catch (e) {
+        unstable_rethrow(e);
         setPref(previous);
         showToast({ body: t("settingsThemeFailed"), type: "error", uniqueID: "settings-theme" });
       }

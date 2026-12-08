@@ -6,6 +6,7 @@ import { Card } from "@astryxdesign/core/Card";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
+import { unstable_rethrow } from "next/navigation";
 import { BirthDateField, RoleField, TermsField, UnderAgeNotice } from "@/app/(auth)/signup-fields";
 import { t } from "@/i18n/en";
 import type { Role } from "@/lib/site";
@@ -181,8 +182,9 @@ function OptionalPart({
     startTransition(async () => {
       try {
         await skip();
-      } catch {
-        // The server action's redirect is handled by Next.js and never lands here; only a failed save does.
+      } catch (e) {
+        // On success the action redirects: its promise rejects with Next's redirect error, which goes back to Next.
+        unstable_rethrow(e);
         setServerError(copy.saveFailed);
       }
     });

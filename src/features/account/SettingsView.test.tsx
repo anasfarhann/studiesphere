@@ -6,9 +6,13 @@ import { Providers } from "@/app/providers";
 import { en } from "@/i18n/en";
 import type { ThemePref } from "@/lib/theme-pref";
 import { welcomeCopy } from "./copy";
+import { nextRedirectError, RedirectCatcher } from "../../../tests/helpers/redirect";
 
 const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => ({ refresh }),
+}));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => createElement("a", { href, ...rest }, children),
 }));
@@ -125,6 +129,40 @@ describe("SettingsView", () => {
     expect(await screen.findByText(en.settingsSaveFailed)).toBeInTheDocument();
     expect(screen.getByLabelText(welcomeCopy.schoolLabel)).toHaveValue("Kolej Tingkatan Enam");
     expect(await screen.findByRole("button", { name: "Save profile" })).toBeEnabled();
+  });
+
+  it("leaves a redirect from the profile save (e.g. session ended) to Next.js and shows no error", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    const onCatch = vi.fn();
+    const actions = fakes();
+    actions.saveProfile.mockRejectedValueOnce(nextRedirectError("/login"));
+    render(
+      <RedirectCatcher onCatch={onCatch}>
+        <SettingsView profile={profile} theme="light" isAdmin={false} actions={actions} />
+      </RedirectCatcher>,
+      { wrapper: Wrapper },
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Save profile" }));
+    await vi.waitFor(() => expect(onCatch).toHaveBeenCalledWith(expect.objectContaining({ digest: "NEXT_REDIRECT;push;/login;307;" })));
+    expect(screen.queryByText(en.settingsSaveFailed)).toBeNull();
+    consoleError.mockRestore();
+  });
+
+  it("leaves a redirect from the theme save to Next.js and shows no error", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    const onCatch = vi.fn();
+    const actions = fakes();
+    actions.setThemePref.mockRejectedValueOnce(nextRedirectError("/login"));
+    render(
+      <RedirectCatcher onCatch={onCatch}>
+        <SettingsView profile={profile} theme="light" isAdmin={false} actions={actions} />
+      </RedirectCatcher>,
+      { wrapper: Wrapper },
+    );
+    await userEvent.click(within(section("Appearance")).getByRole("radio", { name: "Dark" }));
+    await vi.waitFor(() => expect(onCatch).toHaveBeenCalledWith(expect.objectContaining({ digest: "NEXT_REDIRECT;push;/login;307;" })));
+    expect(screen.queryByText(en.settingsThemeFailed)).toBeNull();
+    consoleError.mockRestore();
   });
 
   it("offers Light, Dark and Match device with the current one selected, and saves a change", async () => {

@@ -8,6 +8,7 @@ import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { useToast } from "@astryxdesign/core/Toast";
 import { VStack } from "@astryxdesign/core/VStack";
+import { unstable_rethrow } from "next/navigation";
 import { PasswordField } from "@/app/(auth)/fields";
 import { clearDeviceClipboard } from "@/canvas/clipboard";
 import { t } from "@/i18n/en";
@@ -17,10 +18,13 @@ import { nativeInputProps } from "@/ui/nativeProps";
 import { accountCopy as copy } from "./copy";
 import styles from "./AccountSection.module.css";
 
-/** Server actions, injected so a dev fixture can pass fakes. Each returns an error, or redirects / resolves `{}` on success. */
+/**
+ * Server actions, injected so a dev fixture can pass fakes. Each returns an error, or redirects / resolves `{}` on
+ * success. A successful password change may carry a `notice` that replaces the usual confirmation.
+ */
 export type AccountActions = {
   changeEmail: (form: FormData) => Promise<{ error?: string }>;
-  changePassword: (form: FormData) => Promise<{ error?: string }>;
+  changePassword: (form: FormData) => Promise<{ error?: string; notice?: string }>;
   signOutEverywhere: () => Promise<{ error?: string }>;
   deleteAccount: (form: FormData) => Promise<{ error?: string }>;
 };
@@ -100,8 +104,11 @@ function Row({ heading, body, children }: { heading: string; body: ReactNode; ch
   );
 }
 
-/** Runs a server action from a form; a thrown action (dropped connection) shows the generic error instead of crashing. */
-function useSubmit<A extends unknown[]>(action: (...args: A) => Promise<{ error?: string }>, onDone?: () => void) {
+/**
+ * Runs a server action from a form; a thrown action (dropped connection) shows the generic error instead of crashing.
+ * An action that redirects rejects with Next's redirect error while the router navigates: that one is rethrown for Next.
+ */
+function useSubmit<A extends unknown[], R extends { error?: string }>(action: (...args: A) => Promise<R>, onDone?: (result: R) => void) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const run = (...args: A) => {
@@ -110,8 +117,9 @@ function useSubmit<A extends unknown[]>(action: (...args: A) => Promise<{ error?
       try {
         const result = await action(...args);
         if (result?.error) setError(result.error);
-        else onDone?.();
-      } catch {
+        else onDone?.(result);
+      } catch (e) {
+        unstable_rethrow(e);
         setError(t("networkError"));
       }
     });
@@ -169,8 +177,8 @@ function EmailDialog({ action, onClose, onSent }: { action: AccountActions["chan
 function PasswordDialog({ action, onClose }: { action: AccountActions["changePassword"]; onClose: () => void }) {
   const id = useId();
   const showToast = useToast();
-  const { error, setError, pending, run } = useSubmit(action, () => {
-    showToast({ body: copy.passwordChanged, uniqueID: "settings-password" });
+  const { error, setError, pending, run } = useSubmit(action, (result) => {
+    showToast({ body: result.notice ?? copy.passwordChanged, uniqueID: "settings-password" });
     onClose();
   });
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {

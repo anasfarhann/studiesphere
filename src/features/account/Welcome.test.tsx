@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { en } from "@/i18n/en";
 import { welcomeCopy as copy } from "./copy";
 import { Welcome, type WelcomeProfile } from "./Welcome";
+import { nextRedirectError, RedirectCatcher } from "../../../tests/helpers/redirect";
 
 const blank: WelcomeProfile = {
   birth_date: null,
@@ -103,6 +104,30 @@ describe("Welcome", () => {
     await userEvent.click(screen.getByRole("button", { name: copy.skip }));
     expect(actions.skipWelcome).toHaveBeenCalledTimes(1);
     expect(actions.saveWelcome).not.toHaveBeenCalled();
+  });
+
+  it("Skip for now leaves the action's redirect to Next.js and shows no error", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    const onCatch = vi.fn();
+    const actions = fakes();
+    actions.skipWelcome.mockRejectedValueOnce(nextRedirectError("/app"));
+    render(
+      <RedirectCatcher onCatch={onCatch}>
+        <Welcome profile={blank} needsDetails={false} actions={actions} />
+      </RedirectCatcher>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: copy.skip }));
+    await vi.waitFor(() => expect(onCatch).toHaveBeenCalledWith(expect.objectContaining({ digest: "NEXT_REDIRECT;push;/app;307;" })));
+    expect(screen.queryByText(copy.saveFailed)).toBeNull();
+    consoleError.mockRestore();
+  });
+
+  it("Skip for now shows an error when the save fails", async () => {
+    const actions = fakes();
+    actions.skipWelcome.mockRejectedValueOnce(new Error(copy.saveFailed));
+    render(<Welcome profile={blank} needsDetails={false} actions={actions} />);
+    await userEvent.click(screen.getByRole("button", { name: copy.skip }));
+    expect(await screen.findByText(copy.saveFailed)).toBeInTheDocument();
   });
 
   it("posts the optional answers, including Other in the person's own words", async () => {

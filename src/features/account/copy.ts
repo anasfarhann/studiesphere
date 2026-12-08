@@ -58,6 +58,7 @@ export const accountCopy = {
   savePassword: "Update password",
   saving: "Saving",
   passwordChanged: "Password updated. You are still signed in.",
+  passwordChangedSignInAgain: "Password updated. Please sign in again on this device.",
   sessionsHeading: "Sign out everywhere",
   sessionsBody: "Sign out on every phone, tablet and computer, including this one.",
   signOutEverywhere: "Sign out everywhere",

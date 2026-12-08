@@ -6,12 +6,15 @@ import { accountCopy } from "./copy";
 
 const ME = "11111111-1111-4111-8111-111111111111";
 const EMAIL = "Aisyah@Example.com";
+/** The JWT claims' email: up to an hour stale after an email change, so never used for the password check. */
+const CLAIMS_EMAIL = "old-address@example.com";
 const FRESH = { access_token: "fresh-access", refresh_token: "fresh-refresh" };
 const WRONG = { status: "wrong", error: { code: "invalid_credentials" } };
 
 const h = vi.hoisted(() => ({
-  verify: vi.fn<(email: string, password: string) => Promise<{ status: string; error?: unknown }>>(),
-  changePw: vi.fn<(email: string, current: string, next: string) => Promise<{ status: string; error?: unknown; session?: unknown }>>(),
+  verify: vi.fn<(userId: string, email: string, password: string) => Promise<{ status: string; error?: unknown }>>(),
+  changePw: vi.fn<(userId: string, email: string, current: string, next: string) => Promise<{ status: string; error?: unknown; session?: unknown }>>(),
+  authUser: vi.fn(),
   setSession: vi.fn(),
   updateUser: vi.fn(),
   signOut: vi.fn(),
@@ -21,8 +24,10 @@ const h = vi.hoisted(() => ({
   }),
 }));
 
-vi.mock("@/lib/auth", () => ({ getUser: vi.fn(async () => ({ id: ME, email: EMAIL })) }));
-vi.mock("@/lib/supabase/server", () => ({ createServerClient: vi.fn(async () => ({ auth: { updateUser: h.updateUser, signOut: h.signOut, setSession: h.setSession } })) }));
+vi.mock("@/lib/auth", () => ({ getUser: vi.fn(async () => ({ id: ME, email: CLAIMS_EMAIL })) }));
+vi.mock("@/lib/supabase/server", () => ({
+  createServerClient: vi.fn(async () => ({ auth: { getUser: h.authUser, updateUser: h.updateUser, signOut: h.signOut, setSession: h.setSession } })),
+}));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn(() => h.admin) }));
 vi.mock("./verify-password", () => ({ checkCurrentPassword: h.verify, changePasswordWithCurrent: h.changePw }));
 vi.mock("next/navigation", () => ({ redirect: h.redirect }));
@@ -44,6 +49,7 @@ function adminWith(bucket: ReturnType<typeof fakeBucket>) {
 
 beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://studiesphere.app");
+  h.authUser.mockReset().mockResolvedValue({ data: { user: { id: ME, email: EMAIL } }, error: null });
   h.verify.mockReset().mockResolvedValue({ status: "ok" });
   h.changePw.mockReset().mockResolvedValue({ status: "ok", session: FRESH });
   h.setSession.mockReset().mockResolvedValue({ data: {}, error: null });
@@ -71,9 +77,23 @@ describe("changeEmail", () => {
     expect(h.updateUser).not.toHaveBeenCalled();
   });
 
+  it("checks the password of the account's current email from Supabase, not the token's or a form field", async () => {
+    await changeEmail(form({ ...good, email: CLAIMS_EMAIL }));
+    expect(h.verify).toHaveBeenCalledWith(ME, EMAIL, "hunter22");
+  });
+
+  it("returns an error and changes nothing when the account cannot be read", async () => {
+    h.authUser.mockResolvedValueOnce({ data: { user: null }, error: { name: "AuthRetryableFetchError", status: 0 } });
+    expect(await changeEmail(form(good))).toEqual({ error: en.networkError });
+    h.authUser.mockResolvedValueOnce({ data: { user: { id: "someone-else", email: EMAIL } }, error: null });
+    expect(await changeEmail(form(good))).toEqual({ error: en.authGenericError });
+    expect(h.verify).not.toHaveBeenCalled();
+    expect(h.updateUser).not.toHaveBeenCalled();
+  });
+
   it("checks the password of the session's own email, never a form field", async () => {
     await changeEmail(form({ ...good, current_email: "victim@example.com" }));
-    expect(h.verify).toHaveBeenCalledWith(EMAIL, "hunter22");
+    expect(h.verify).toHaveBeenCalledWith(ME, EMAIL, "hunter22");
   });
 
   it("refuses an invalid email or the current one", async () => {
@@ -99,7 +119,14 @@ describe("changePassword", () => {
   it("refuses a wrong current password", async () => {
     h.changePw.mockResolvedValue(WRONG);
     expect(await changePassword(form(good))).toEqual({ error: "Current password is incorrect" });
-    expect(h.changePw).toHaveBeenCalledWith(EMAIL, "hunter22", "correct horse");
+    expect(h.changePw).toHaveBeenCalledWith(ME, EMAIL, "hunter22", "correct horse");
+    expect(h.setSession).not.toHaveBeenCalled();
+  });
+
+  it("returns an error and changes nothing when the account cannot be read", async () => {
+    h.authUser.mockResolvedValueOnce({ data: { user: null }, error: new TypeError("fetch failed") });
+    expect(await changePassword(form(good))).toEqual({ error: en.networkError });
+    expect(h.changePw).not.toHaveBeenCalled();
     expect(h.setSession).not.toHaveBeenCalled();
   });
 
@@ -119,11 +146,22 @@ describe("changePassword", () => {
 
   it("changes the password through the fresh sign-in, never the cookie session, and keeps this browser signed in", async () => {
     expect(await changePassword(form({ ...good, new_password: "12345678", confirm_password: "12345678" }))).toEqual({});
-    expect(h.changePw).toHaveBeenCalledWith(EMAIL, "hunter22", "12345678");
+    expect(h.changePw).toHaveBeenCalledWith(ME, EMAIL, "hunter22", "12345678");
     expect(h.updateUser).not.toHaveBeenCalled();
     expect(h.setSession).toHaveBeenCalledWith(FRESH);
     expect(h.signOut).not.toHaveBeenCalled();
     expect(h.redirect).not.toHaveBeenCalled();
+  });
+
+  it("says to sign in again on this device when the new session could not be stored", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    const error = { name: "AuthSessionMissingError", message: "Auth session missing!" };
+    h.setSession.mockResolvedValueOnce({ data: { session: null, user: null }, error });
+    expect(await changePassword(form(good))).toEqual({ notice: accountCopy.passwordChangedSignInAgain });
+    expect(consoleError).toHaveBeenCalledWith(expect.any(String), error);
+    h.setSession.mockRejectedValueOnce(new TypeError("fetch failed"));
+    expect(await changePassword(form(good))).toEqual({ notice: accountCopy.passwordChangedSignInAgain });
+    consoleError.mockRestore();
   });
 
   it("explains a re-authentication demand honestly and maps other refusals", async () => {
@@ -170,9 +208,26 @@ describe("deleteAccount", () => {
     const deleteUser = adminWith(bucket);
     h.verify.mockResolvedValue(WRONG);
     expect(await deleteAccount(form(good))).toEqual({ error: "Current password is incorrect" });
-    expect(h.verify).toHaveBeenCalledWith(EMAIL, "hunter22");
+    expect(h.verify).toHaveBeenCalledWith(ME, EMAIL, "hunter22");
     expect(bucket.list).not.toHaveBeenCalled();
     expect(bucket.remove).not.toHaveBeenCalled();
+    expect(deleteUser).not.toHaveBeenCalled();
+  });
+
+  it("compares the typed email with the account's current email from Supabase, not the token's", async () => {
+    const deleteUser = adminWith(fakeBucket({}));
+    expect(await deleteAccount(form({ ...good, confirm_email: CLAIMS_EMAIL }))).toEqual({ error: accountCopy.deleteEmailMismatch });
+    expect(h.verify).not.toHaveBeenCalled();
+    expect(deleteUser).not.toHaveBeenCalled();
+  });
+
+  it("returns an error and deletes nothing when the account cannot be read", async () => {
+    const bucket = fakeBucket(many());
+    const deleteUser = adminWith(bucket);
+    h.authUser.mockResolvedValueOnce({ data: { user: null }, error: new TypeError("fetch failed") });
+    expect(await deleteAccount(form(good))).toEqual({ error: en.networkError });
+    expect(h.verify).not.toHaveBeenCalled();
+    expect(bucket.list).not.toHaveBeenCalled();
     expect(deleteUser).not.toHaveBeenCalled();
   });
 

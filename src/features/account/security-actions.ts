@@ -16,13 +16,29 @@ import { changePasswordWithCurrent, checkCurrentPassword, type CheckFailure } fr
 
 /*
  * Account and security actions. Each one takes the user from the server session (getUser), never from the form,
- * and checks the current password against the session's own email before changing anything.
+ * and checks the current password against that account's current email before changing anything. The email comes
+ * from Supabase (accountEmail), not the token's claims, which stay stale for up to an hour after an email change.
  */
 
 const MIN_PASSWORD = 8;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type Result = { error?: string };
+
+/**
+ * The signed-in account's current email, read from Supabase Auth (a network call, unlike getUser's claims).
+ * Fails when that call fails, or when it answers for a different user than the session's.
+ */
+async function accountEmail(userId: string): Promise<{ email: string } | { error: string }> {
+  try {
+    const supabase = await createServerClient();
+    const { data, error } = await supabase.auth.getUser();
+    if (error || !data.user?.email || data.user.id !== userId) return { error: authErrorMessage(error) };
+    return { email: data.user.email };
+  } catch (error) {
+    return { error: authErrorMessage(error) };
+  }
+}
 
 /** "Current password is incorrect" only for a real credential failure; a rate limit or outage says what happened. */
 function checkMessage(check: { status: CheckFailure; error?: unknown }): string {
@@ -49,13 +65,15 @@ async function requestOrigin(): Promise<string> {
 /** Supabase sends a confirmation link to the current and the new address (secure email change). */
 export async function changeEmail(form: FormData): Promise<Result> {
   const user = await getUser();
-  const current = user.email ?? "";
   const email = formText(form, "email").trim();
   if (!EMAIL.test(email)) return { error: t("invalidEmail") };
-  if (email.toLowerCase() === current.toLowerCase()) return { error: accountCopy.emailSame };
   const password = formText(form, "current_password");
   if (!password) return { error: accountCopy.currentPasswordRequired };
-  const check = await checkCurrentPassword(current, password);
+  const account = await accountEmail(user.id);
+  if ("error" in account) return account;
+  const current = account.email;
+  if (email.toLowerCase() === current.toLowerCase()) return { error: accountCopy.emailSame };
+  const check = await checkCurrentPassword(user.id, current, password);
   if (check.status !== "ok") return { error: checkMessage(check) };
 
   const supabase = await createServerClient();
@@ -64,8 +82,11 @@ export async function changeEmail(form: FormData): Promise<Result> {
   return {};
 }
 
-/** Changes the password on a fresh sign-in (see changePasswordWithCurrent) and keeps this browser signed in. */
-export async function changePassword(form: FormData): Promise<Result> {
+/**
+ * Changes the password on a fresh sign-in (see changePasswordWithCurrent) and keeps this browser signed in. When the
+ * fresh session cannot be stored here, the change still stands and `notice` says to sign in again on this device.
+ */
+export async function changePassword(form: FormData): Promise<Result & { notice?: string }> {
   const user = await getUser();
   const current = formText(form, "current_password");
   const next = formText(form, "new_password");
@@ -73,18 +94,24 @@ export async function changePassword(form: FormData): Promise<Result> {
   if (next.length < MIN_PASSWORD) return { error: accountCopy.passwordTooShort };
   if (next === current) return { error: t("samePassword") };
   if (formText(form, "confirm_password") !== next) return { error: t("passwordsDontMatch") };
-  const result = await changePasswordWithCurrent(user.email ?? "", current, next);
+  const account = await accountEmail(user.id);
+  if ("error" in account) return account;
+  const result = await changePasswordWithCurrent(user.id, account.email, current, next);
   if (result.status === "update_failed") return { error: updateMessage(result.error) };
   if (result.status !== "ok") return { error: checkMessage(result) };
 
   // The password changed on the fresh sign-in's session; this browser now uses that session, so it stays signed in.
+  // setSession reports most failures as { error } rather than throwing.
   try {
     const supabase = await createServerClient();
-    await supabase.auth.setSession(result.session);
-  } catch {
-    // The password is changed either way; at worst this browser asks for a sign-in later.
+    const { error } = await supabase.auth.setSession(result.session);
+    if (!error) return {};
+    console.error("changePassword: could not store the new session", error);
+  } catch (error) {
+    console.error("changePassword: could not store the new session", error);
   }
-  return {};
+  // The password is changed either way, but Supabase may already have ended this browser's old session.
+  return { notice: accountCopy.passwordChangedSignInAgain };
 }
 
 /** Revokes every refresh token of the account, clears this browser's session and goes home. */
@@ -103,13 +130,15 @@ export async function signOutEverywhere(): Promise<Result> {
  */
 export async function deleteAccount(form: FormData): Promise<Result> {
   const user = await getUser();
-  const email = user.email ?? "";
-  if (!email || formText(form, "confirm_email").trim().toLowerCase() !== email.toLowerCase()) {
+  const account = await accountEmail(user.id);
+  if ("error" in account) return account;
+  const email = account.email;
+  if (formText(form, "confirm_email").trim().toLowerCase() !== email.toLowerCase()) {
     return { error: accountCopy.deleteEmailMismatch };
   }
   const password = formText(form, "current_password");
   if (!password) return { error: accountCopy.currentPasswordRequired };
-  const check = await checkCurrentPassword(email, password);
+  const check = await checkCurrentPassword(user.id, email, password);
   if (check.status !== "ok") return { error: checkMessage(check) };
 
   const admin = createAdminClient();

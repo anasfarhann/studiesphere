@@ -3,6 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Providers } from "@/app/providers";
 import { CLIPBOARD_KEY } from "@/canvas/clipboard";
+import { en } from "@/i18n/en";
+import { nextRedirectError, RedirectCatcher } from "../../../tests/helpers/redirect";
 import { accountCopy } from "./copy";
 import { AccountSection, type AccountActions } from "./AccountSection";
 
@@ -120,6 +122,19 @@ describe("AccountSection", () => {
     expect((await screen.findAllByText(accountCopy.passwordChanged)).length).toBeGreaterThan(0);
   });
 
+  it("says to sign in again when the action could not keep this device signed in", async () => {
+    const actions = renderSection();
+    actions.changePassword.mockResolvedValueOnce({ notice: accountCopy.passwordChangedSignInAgain });
+    await userEvent.click(screen.getByRole("button", { name: accountCopy.changePassword }));
+    const dialog = screen.getByRole("dialog", { name: accountCopy.changePasswordTitle });
+    await userEvent.type(within(dialog).getByLabelText(accountCopy.currentPassword), "hunter22");
+    await userEvent.type(within(dialog).getByLabelText("New password"), "correct horse");
+    await userEvent.type(within(dialog).getByLabelText("Confirm password"), "correct horse");
+    await userEvent.click(within(dialog).getByRole("button", { name: accountCopy.savePassword }));
+    expect((await screen.findAllByText(accountCopy.passwordChangedSignInAgain)).length).toBeGreaterThan(0);
+    expect(screen.queryByText(accountCopy.passwordChanged)).toBeNull();
+  });
+
   it("signs out everywhere after a confirmation, clearing the device clipboard", async () => {
     localStorage.setItem(CLIPBOARD_KEY, "{}");
     const actions = renderSection();
@@ -128,6 +143,54 @@ describe("AccountSection", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: accountCopy.signOutEverywhere }));
     expect(actions.signOutEverywhere).toHaveBeenCalledTimes(1);
     expect(localStorage.getItem(CLIPBOARD_KEY)).toBeNull();
+  });
+
+  it("after a successful deletion, leaves the redirect to Next.js and shows no error", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    const onCatch = vi.fn();
+    const actions = fakes();
+    actions.deleteAccount.mockRejectedValueOnce(nextRedirectError("/?deleted=1"));
+    render(
+      <RedirectCatcher onCatch={onCatch}>
+        <AccountSection email={EMAIL} hostedRooms={0} actions={actions} />
+      </RedirectCatcher>,
+      { wrapper: Wrapper },
+    );
+    const dialog = await openDelete();
+    await userEvent.type(within(dialog).getByLabelText(accountCopy.confirmEmailLabel.replace("{email}", EMAIL)), EMAIL);
+    await userEvent.type(within(dialog).getByLabelText(accountCopy.currentPassword), "hunter22");
+    await userEvent.click(within(dialog).getByRole("button", { name: accountCopy.deleteConfirm }));
+    await vi.waitFor(() => expect(onCatch).toHaveBeenCalledWith(expect.objectContaining({ digest: "NEXT_REDIRECT;push;/?deleted=1;307;" })));
+    expect(screen.queryByText(en.networkError)).toBeNull();
+    consoleError.mockRestore();
+  });
+
+  it("after signing out everywhere, leaves the redirect to Next.js and shows no error", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    const onCatch = vi.fn();
+    const actions = fakes();
+    actions.signOutEverywhere.mockRejectedValueOnce(nextRedirectError("/"));
+    render(
+      <RedirectCatcher onCatch={onCatch}>
+        <AccountSection email={EMAIL} hostedRooms={0} actions={actions} />
+      </RedirectCatcher>,
+      { wrapper: Wrapper },
+    );
+    await userEvent.click(screen.getByRole("button", { name: accountCopy.signOutEverywhere }));
+    const dialog = screen.getByRole("dialog", { name: accountCopy.sessionsHeading });
+    await userEvent.click(within(dialog).getByRole("button", { name: accountCopy.signOutEverywhere }));
+    await vi.waitFor(() => expect(onCatch).toHaveBeenCalledWith(expect.objectContaining({ digest: "NEXT_REDIRECT;push;/;307;" })));
+    expect(screen.queryByText(en.networkError)).toBeNull();
+    consoleError.mockRestore();
+  });
+
+  it("still shows the network error when an action throws for another reason", async () => {
+    const actions = renderSection();
+    actions.signOutEverywhere.mockRejectedValueOnce(new Error("Failed to fetch"));
+    await userEvent.click(screen.getByRole("button", { name: accountCopy.signOutEverywhere }));
+    const dialog = screen.getByRole("dialog", { name: accountCopy.sessionsHeading });
+    await userEvent.click(within(dialog).getByRole("button", { name: accountCopy.signOutEverywhere }));
+    expect(await within(dialog).findByText(en.networkError)).toBeInTheDocument();
   });
 
   it("downloads the data export from a plain link", () => {

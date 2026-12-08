@@ -4,7 +4,9 @@ import { isTransientAuthError } from "@/lib/auth-errors";
 import type { Database } from "@/lib/supabase/types";
 
 /*
- * Current-password checks for Settings. Callers pass the signed-in session's own email, never a form field.
+ * Current-password checks for Settings. Callers pass the signed-in user's id and the account's current email (read
+ * from Supabase, never a form field or the possibly stale token). A sign-in that lands on any other account (the
+ * address may since belong to someone else) counts as a wrong password and changes nothing.
  *
  * Each check signs in on a throwaway supabase-js client that keeps no session, never refreshes, never reads the URL
  * and has its own storage key, so the app's cookie session is never touched by the check itself. Kept out of the
@@ -38,15 +40,19 @@ function throwawayClient() {
 
 type Client = ReturnType<typeof throwawayClient>;
 
-/** Signs in fresh as `email`. On success the caller owns the client's session. */
-async function freshSignIn(email: string, password: string): Promise<{ check: PasswordCheck; client?: Client; session?: SessionTokens }> {
-  if (!email) return { check: { status: "unavailable" } };
+/** Signs in fresh as `email`, and passes only if that is account `userId`. On success the caller owns the client's session. */
+async function freshSignIn(userId: string, email: string, password: string): Promise<{ check: PasswordCheck; client?: Client; session?: SessionTokens }> {
+  if (!userId || !email) return { check: { status: "unavailable" } };
   if (!password) return { check: { status: "wrong" } };
   const client = throwawayClient();
   try {
     const { data, error } = await client.auth.signInWithPassword({ email, password });
     if (error || !data.session) return { check: { status: error ? classifySignInError(error) : "unavailable", error } };
-    if (data.user?.email?.toLowerCase() !== email.toLowerCase()) {
+    if (data.user?.id !== userId) {
+      await endSession(client);
+      return { check: { status: "wrong" } };
+    }
+    if (data.user.email?.toLowerCase() !== email.toLowerCase()) {
       await endSession(client);
       return { check: { status: "unavailable" } };
     }
@@ -61,9 +67,9 @@ async function endSession(client: Client): Promise<void> {
   await client.auth.signOut({ scope: "local" }).catch(() => {});
 }
 
-/** Checks `password` for `email`, then ends the throwaway session. */
-export async function checkCurrentPassword(email: string, password: string): Promise<PasswordCheck> {
-  const { check, client } = await freshSignIn(email, password);
+/** Checks `password` for account `userId` signing in as `email`, then ends the throwaway session. */
+export async function checkCurrentPassword(userId: string, email: string, password: string): Promise<PasswordCheck> {
+  const { check, client } = await freshSignIn(userId, email, password);
   if (client) await endSession(client);
   return check;
 }
@@ -76,8 +82,8 @@ export async function checkCurrentPassword(email: string, password: string): Pro
  * On success the fresh session is returned, not signed out: the caller moves it into the cookies so this browser
  * stays signed in even if Supabase ends the account's other sessions on a password change. On failure it is ended.
  */
-export async function changePasswordWithCurrent(email: string, current: string, next: string): Promise<PasswordChange> {
-  const { check, client, session } = await freshSignIn(email, current);
+export async function changePasswordWithCurrent(userId: string, email: string, current: string, next: string): Promise<PasswordChange> {
+  const { check, client, session } = await freshSignIn(userId, email, current);
   if (check.status !== "ok" || !client || !session) return check.status === "ok" ? { status: "unavailable" } : check;
   try {
     const { error } = await client.auth.updateUser({ password: next });
