@@ -1,5 +1,5 @@
 import { cleanup, render, within } from "@testing-library/react";
-import { createElement } from "react";
+import { createElement, type ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Providers } from "@/app/providers";
 
@@ -25,9 +25,13 @@ describe("railSection", () => {
   });
 });
 
+// createElement passes children as an argument, so the props object omits the (required) children.
+const LightProviders = ({ children }: { children: React.ReactNode }) =>
+  createElement(Providers, { mode: "light" } as ComponentProps<typeof Providers>, children);
+
 function renderRail(path: string) {
   pathname = path;
-  return render(createElement(ShellRail, { account: { email: "a@b.co", signOut: async () => {} } }), { wrapper: Providers });
+  return render(createElement(ShellRail, { account: { email: "a@b.co", signOut: async () => {} } }), { wrapper: LightProviders });
 }
 
 describe("ShellRail on wide screens", () => {

@@ -14,10 +14,12 @@ import "@fontsource/jetbrains-mono/latin-400-italic.css";
 import "@fontsource/jetbrains-mono/latin-700.css";
 import "@fontsource/jetbrains-mono/latin-700-italic.css";
 import { t } from "@/i18n/en";
+import { readThemePref } from "@/lib/read-theme-pref";
+import type { ThemePref } from "@/lib/theme-pref";
 import { RecoveryForwarder } from "./RecoveryForwarder";
 import { Providers } from "./providers";
 import styles from "./layout.module.css";
-import { THEME_COLOR } from "./theme-color";
+import { THEME_COLOR_DARK, THEME_COLOR_LIGHT } from "./theme-color";
 
 export const metadata: Metadata = {
   title: t("appName"),
@@ -27,19 +29,32 @@ export const metadata: Metadata = {
   icons: { apple: "/icons/apple-touch-icon.png" },
 };
 
-// Page zoom stays enabled (accessibility). Safe-area insets are applied on <body> in globals.css.
-export const viewport: Viewport = {
-  themeColor: THEME_COLOR,
-  viewportFit: "cover",
-  // Light-only for now (dark mode is not designed yet): keeps UA controls light too.
-  colorScheme: "light",
+const COLOR_SCHEME = { light: "light", dark: "dark", system: "light dark" } as const;
+
+const THEME_COLOR: Record<ThemePref, Viewport["themeColor"]> = {
+  light: THEME_COLOR_LIGHT,
+  dark: THEME_COLOR_DARK,
+  system: [
+    { media: "(prefers-color-scheme: light)", color: THEME_COLOR_LIGHT },
+    { media: "(prefers-color-scheme: dark)", color: THEME_COLOR_DARK },
+  ],
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+// Page zoom stays enabled (accessibility). Safe-area insets are applied on <body> in globals.css. The colour scheme and
+// browser chrome colour follow the reader's theme cookie, so UA controls and the first paint match it.
+export async function generateViewport(): Promise<Viewport> {
+  const pref = await readThemePref();
+  return { themeColor: THEME_COLOR[pref], viewportFit: "cover", colorScheme: COLOR_SCHEME[pref] };
+}
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const pref = await readThemePref();
+  // data-theme on the server HTML sets color-scheme (reset.css) for the first paint, before Theme hydrates; system
+  // leaves it off, so the page follows the OS with no script.
   return (
-    <html lang="en" className={styles.rootHtml}>
+    <html lang="en" className={styles.rootHtml} data-theme={pref === "system" ? undefined : pref}>
       <body className={styles.rootBody}>
-        <Providers>
+        <Providers mode={pref}>
           <RecoveryForwarder />
           {children}
         </Providers>

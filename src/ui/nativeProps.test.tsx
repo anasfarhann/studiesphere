@@ -5,13 +5,15 @@ import { TextInput } from "@astryxdesign/core/TextInput";
 import { Providers } from "@/app/providers";
 import { nativeInputProps } from "./nativeProps";
 
+const LightProviders = ({ children }: { children: React.ReactNode }) => <Providers mode="light">{children}</Providers>;
+
 afterEach(cleanup);
 
 describe("nativeInputProps", () => {
   it("lands required, minlength, maxlength and spellcheck on the <input>", () => {
     render(
       <TextInput label="Code" value="" onChange={() => {}} {...nativeInputProps({ required: true, minLength: 3, maxLength: 7, spellCheck: false })} />,
-      { wrapper: Providers },
+      { wrapper: LightProviders },
     );
     const input = screen.getByLabelText(/Code/) as HTMLInputElement;
     expect(input.tagName).toBe("INPUT");
@@ -24,7 +26,7 @@ describe("nativeInputProps", () => {
   it("lands required, native maxlength and spellcheck on the <textarea>", () => {
     render(
       <TextArea label="Back" value="" onChange={() => {}} {...nativeInputProps({ required: true, maxLength: 40, spellCheck: false }, "textarea")} />,
-      { wrapper: Providers },
+      { wrapper: LightProviders },
     );
     const area = screen.getByLabelText(/Back/) as HTMLTextAreaElement;
     expect(area.tagName).toBe("TEXTAREA");

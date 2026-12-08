@@ -196,9 +196,19 @@ export function Toolbar({ tool, onTool, renderOptions, canUndo, canRedo, onUndo,
         </div>
       </HStack>
       <HStack align="center" gap={2} maxWidth="100%" className={styles.cluster}>
-        <IconButton icon="undo" label={t("undo")} disabled={!canUndo} onClick={onUndo} className={styles.floating} />
-        <IconButton icon="redo" label={t("redo")} disabled={!canRedo} onClick={onRedo} className={styles.floating} />
-        {onHistory ? <IconButton icon="history" label={t("toolHistory")} onClick={onHistory} className={styles.floating} /> : null}
+        {/* Each button sits on an opaque base: its own fill is a translucent tint, which in the dark theme would wash
+            out over the always-light paper. */}
+        <span className={styles.floating}>
+          <IconButton icon="undo" label={t("undo")} disabled={!canUndo} onClick={onUndo} />
+        </span>
+        <span className={styles.floating}>
+          <IconButton icon="redo" label={t("redo")} disabled={!canRedo} onClick={onRedo} />
+        </span>
+        {onHistory ? (
+          <span className={styles.floating}>
+            <IconButton icon="history" label={t("toolHistory")} onClick={onHistory} />
+          </span>
+        ) : null}
         {status}
       </HStack>
     </HStack>

@@ -27,7 +27,7 @@ describe("PersistentCanvas", () => {
           beginPath: noop, roundRect: noop, stroke: noop, save: noop, restore: noop, clearRect: noop, moveTo: noop, lineTo: noop, arc: noop,
         }) as unknown as CanvasRenderingContext2D,
     );
-    vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
     vi.stubGlobal("matchMedia", () => ({ addEventListener() {}, removeEventListener() {} }));
     vi.stubGlobal("Path2D", class { moveTo() {} lineTo() {} quadraticCurveTo() {} closePath() {} });
   });
@@ -149,7 +149,7 @@ describe("PersistentCanvas recording recovery", () => {
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
       () => ({ setTransform: noop, fillRect: noop, fill: noop, fillText: noop, strokeRect: noop, setLineDash: noop, beginPath: noop, roundRect: noop, stroke: noop, save: noop, restore: noop, clearRect: noop, moveTo: noop, lineTo: noop, arc: noop }) as unknown as CanvasRenderingContext2D,
     );
-    vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
     vi.stubGlobal("matchMedia", () => ({ addEventListener() {}, removeEventListener() {} }));
     vi.stubGlobal("Path2D", class { moveTo() {} lineTo() {} quadraticCurveTo() {} closePath() {} });
     const store = new MemoryElementStore();
@@ -178,7 +178,7 @@ describe("PersistentCanvas page previews", () => {
           beginPath: noop, roundRect: noop, stroke: noop, save: noop, restore: noop, clearRect: noop, moveTo: noop, lineTo: noop, arc: noop,
         }) as unknown as CanvasRenderingContext2D,
     );
-    vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
     vi.stubGlobal("matchMedia", () => ({ addEventListener() {}, removeEventListener() {} }));
     vi.stubGlobal("Path2D", class { moveTo() {} lineTo() {} quadraticCurveTo() {} closePath() {} });
   });

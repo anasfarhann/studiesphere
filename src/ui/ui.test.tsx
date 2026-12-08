@@ -9,7 +9,9 @@ import { Dialog } from "./Dialog";
 import { Button, ButtonLink, Card, EmptyState, Meta, PageHeader, SectionHeading } from "./kit";
 import { Icon } from "./icons";
 
-const renderIn = (ui: React.ReactElement) => render(ui, { wrapper: Providers });
+const LightProviders = ({ children }: { children: React.ReactNode }) => <Providers mode="light">{children}</Providers>;
+
+const renderIn = (ui: React.ReactElement) => render(ui, { wrapper: LightProviders });
 
 afterEach(cleanup);
 

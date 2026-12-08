@@ -69,8 +69,14 @@
   pointer-events: auto;
 }
 
-/* Floating undo/redo/history buttons: a raised surface, at least 44px. */
+/*
+ * Floating undo/redo/history buttons: a raised, opaque surface in the app theme (the button's own tinted fill lies on
+ * top of it), at least 44px. The radius matches the Astryx button's.
+ */
 .floating {
+  display: inline-flex;
+  border-radius: var(--radius-element);
+  background-color: var(--color-background-card);
   box-shadow: var(--shadow-med);
 }
 
