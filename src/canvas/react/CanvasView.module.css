@@ -11,9 +11,15 @@
   overflow: hidden;
 }
 
-/* The drawing surface fills the box. Pointer handling (touch-action, selection, cursor) is set in code. */
+/*
+ * The drawing surface fills the box. Pointer handling (touch-action, selection, cursor) is set in code. The paper is
+ * light in every app theme: until the renderer paints its first frame the element shows a light card colour (it sits
+ * inside the light paper theme in CanvasView), so a dark-theme load never flashes dark where the paper will be.
+ */
 .canvasSurface {
   position: absolute;
   inset: 0;
   display: block;
+  color-scheme: light;
+  background-color: var(--color-background-card);
 }

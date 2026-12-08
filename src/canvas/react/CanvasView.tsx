@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Re
 import { HStack } from "@astryxdesign/core/HStack";
 import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
+import { Theme } from "@astryxdesign/core/theme";
+import { neutralTheme } from "@astryxdesign/theme-neutral/built";
 import { Editor } from "../editor";
 import type { ToolId } from "../tools/tool";
 import type { CanvasElement } from "../model/types";
@@ -43,6 +45,21 @@ declare global {
 }
 
 const preventDefault = (e: Event) => e.preventDefault();
+
+/**
+ * The paper is light in every app theme: the renderer paints it and the ink in fixed colours, so the canvas element
+ * and what sits on it (the notices, card controls, text editor, crop chrome and photo preview) are drawn in the light
+ * theme too. The wrapper is
+ * display: contents, so it changes no layout or stacking. The toolbar, selection menu and history panel stay outside
+ * and follow the app theme.
+ */
+function OnPaper({ children }: { children: ReactNode }) {
+  return (
+    <Theme theme={neutralTheme} mode="light">
+      {children}
+    </Theme>
+  );
+}
 
 export interface AttachmentConfig {
   service: AttachmentService;
@@ -284,21 +301,23 @@ export function CanvasView({ elements, attachments, onEditor, snapshots, topLeft
     <VStack className={styles.canvasView}>
       {/* The positioning context and clip for the canvas and the overlays above it: no Astryx component is a bare positioned box. */}
       <div ref={boxRef} className={styles.canvasBox}>
-        <canvas
-          ref={canvasRef}
-          data-testid="canvas"
-          aria-label={t("canvasLabel")}
-          className={styles.canvasSurface}
-          style={{
-            touchAction: "none",
-            userSelect: "none",
-            WebkitUserSelect: "none",
-            WebkitTouchCallout: "none",
-            WebkitTapHighlightColor: "transparent",
-            overscrollBehavior: "none",
-            cursor: pickState === "armed" ? "crosshair" : undefined,
-          }}
-        />
+        <OnPaper>
+          <canvas
+            ref={canvasRef}
+            data-testid="canvas"
+            aria-label={t("canvasLabel")}
+            className={styles.canvasSurface}
+            style={{
+              touchAction: "none",
+              userSelect: "none",
+              WebkitUserSelect: "none",
+              WebkitTouchCallout: "none",
+              WebkitTapHighlightColor: "transparent",
+              overscrollBehavior: "none",
+              cursor: pickState === "armed" ? "crosshair" : undefined,
+            }}
+          />
+        </OnPaper>
         <Toolbar barRef={barRef} left={topLeft} status={status} tool={tool} onTool={pickTool} optionsHidden={pickState === "armed"} renderOptions={(id) => (editor && hasOptions(id) ? <ToolOptions editor={editor} tool={id} /> : null)}
           canUndo={hist.canUndo && !cropping}
           canRedo={hist.canRedo && !cropping}
@@ -310,54 +329,56 @@ export function CanvasView({ elements, attachments, onEditor, snapshots, topLeft
           onHistory={snapshots ? () => setHistoryOpen((o) => !o) : undefined}
           recordDisabled={audioState.kind === "recording" || audioState.kind === "uploading" || audioState.kind === "oversize"}
         />
-        <VStack data-testid="notice-stack" align="center" gap={2} className={noticeStyles.noticeStack}>
-          {notices}
-          {pickState !== "off" ? (
-            <Card data-testid="eyedropper-hint" role="status" elevation="med" padding={1} className={noticeStyles.notice}>
-              <HStack align="center" gap={2} paddingInlineStart={3}>
-                <Text type="label">{pickState === "armed" ? t("eyedropperHint") : t("eyedropperUnreadable")}</Text>
-                <Button variant="ghost" onClick={() => editor?.cancelEyedropper()}>
-                  {pickState === "armed" ? t("eyedropperCancel") : t("dismiss")}
-                </Button>
-              </HStack>
-            </Card>
+        <OnPaper>
+          <VStack data-testid="notice-stack" align="center" gap={2} className={noticeStyles.noticeStack}>
+            {notices}
+            {pickState !== "off" ? (
+              <Card data-testid="eyedropper-hint" role="status" elevation="med" padding={1} className={noticeStyles.notice}>
+                <HStack align="center" gap={2} paddingInlineStart={3}>
+                  <Text type="label">{pickState === "armed" ? t("eyedropperHint") : t("eyedropperUnreadable")}</Text>
+                  <Button variant="ghost" onClick={() => editor?.cancelEyedropper()}>
+                    {pickState === "armed" ? t("eyedropperCancel") : t("dismiss")}
+                  </Button>
+                </HStack>
+              </Card>
+            ) : null}
+            <BackgroundStatus status={bgState} onCancel={() => bgRef.current?.cancel()} onDismiss={() => bgRef.current?.dismiss()} />
+            <PhotoStatus
+              status={photoState}
+              onRetry={() => void photosRef.current?.retry()}
+              onDismiss={() => photosRef.current?.dismiss()}
+            />
+            <FileStatus
+              status={fileState}
+              onRetry={() => void fileInsRef.current?.retry()}
+              onDismiss={() => fileInsRef.current?.dismiss()}
+            />
+            <RecordingBar
+              status={audioState}
+              onStop={() => void audioRef.current?.stop()}
+              onCancel={() => audioRef.current?.cancel()}
+              onRetry={() => void audioRef.current?.retry()}
+              onDismiss={() => audioRef.current?.dismiss()}
+              onSaveToDevice={() => audioRef.current?.saveToDevice()}
+              onDiscardOversize={() => void audioRef.current?.discardOversize()}
+            />
+          </VStack>
+          {editor && files ? (
+            <AudioCards
+              editor={editor}
+              resolveUrl={(path) => files.service.signedUrl(path)}
+              forgetUrl={(path) => files.service.forgetSignedUrl(path)}
+            />
           ) : null}
-          <BackgroundStatus status={bgState} onCancel={() => bgRef.current?.cancel()} onDismiss={() => bgRef.current?.dismiss()} />
-          <PhotoStatus
-            status={photoState}
-            onRetry={() => void photosRef.current?.retry()}
-            onDismiss={() => photosRef.current?.dismiss()}
-          />
-          <FileStatus
-            status={fileState}
-            onRetry={() => void fileInsRef.current?.retry()}
-            onDismiss={() => fileInsRef.current?.dismiss()}
-          />
-          <RecordingBar
-            status={audioState}
-            onStop={() => void audioRef.current?.stop()}
-            onCancel={() => audioRef.current?.cancel()}
-            onRetry={() => void audioRef.current?.retry()}
-            onDismiss={() => audioRef.current?.dismiss()}
-            onSaveToDevice={() => audioRef.current?.saveToDevice()}
-            onDiscardOversize={() => void audioRef.current?.discardOversize()}
-          />
-        </VStack>
-        {editor && files ? (
-          <AudioCards
-            editor={editor}
-            resolveUrl={(path) => files.service.signedUrl(path)}
-            forgetUrl={(path) => files.service.forgetSignedUrl(path)}
-          />
-        ) : null}
-        {editor && files ? (
-          <FileCards
-            editor={editor}
-            resolveUrl={(path) => files.service.signedUrl(path)}
-            forgetUrl={(path) => files.service.forgetSignedUrl(path)}
-          />
-        ) : null}
-        {editor ? <TextEditorOverlay editor={editor} /> : null}
+          {editor && files ? (
+            <FileCards
+              editor={editor}
+              resolveUrl={(path) => files.service.signedUrl(path)}
+              forgetUrl={(path) => files.service.forgetSignedUrl(path)}
+            />
+          ) : null}
+          {editor ? <TextEditorOverlay editor={editor} /> : null}
+        </OnPaper>
         {editor ? (
           <SelectionMenu
             editor={editor}
@@ -376,8 +397,10 @@ export function CanvasView({ elements, attachments, onEditor, snapshots, topLeft
             }
           />
         ) : null}
-        {editor ? <CropOverlay editor={editor} /> : null}
-        {previewing && files ? <ImagePreview image={previewing} resolveUrl={files.service.signedUrl.bind(files.service)} onClose={() => setPreviewing(null)} /> : null}
+        <OnPaper>
+          {editor ? <CropOverlay editor={editor} /> : null}
+          {previewing && files ? <ImagePreview image={previewing} resolveUrl={files.service.signedUrl.bind(files.service)} onClose={() => setPreviewing(null)} /> : null}
+        </OnPaper>
         {editor && snapshots && historyOpen ? (
           <HistoryPanel store={snapshots.store} pageId={snapshots.pageId} editor={editor} onClose={() => setHistoryOpen(false)} top={barBottom + 8} />
         ) : null}

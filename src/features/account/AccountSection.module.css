@@ -1,0 +1,13 @@
+/* Settings > Account and security, tokens only. */
+
+/* Each row may shrink to the card's width on a 320px phone. */
+.row {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+/* A long email address wraps instead of widening the page. */
+.wrap {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}

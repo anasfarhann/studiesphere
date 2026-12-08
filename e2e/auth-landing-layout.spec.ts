@@ -43,3 +43,34 @@ for (const vp of viewports) {
     expect(await overflowX(page)).toBeLessThanOrEqual(0);
   });
 }
+
+test("sign-up at 320px: no horizontal scroll and every new control is at least 44px tall", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/signup");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  // The visual control box is the tap target; the native input inside it is smaller.
+  const controls = [
+    page.locator(".astryx-text-input").filter({ has: page.getByLabel("Name", { exact: true }) }),
+    page.locator(".astryx-date-input").filter({ has: page.getByLabel("Date of birth") }),
+    page.getByRole("radio", { name: "Student" }),
+    page.getByRole("radio", { name: "Teacher" }),
+    page.getByRole("radio", { name: "Parent" }),
+    page.locator('[data-touch-target="terms"]'),
+    page.getByRole("link", { name: "Terms of Service" }),
+    page.getByRole("link", { name: "Privacy Policy" }),
+  ];
+  for (const control of controls) {
+    await control.scrollIntoViewIfNeeded();
+    const box = await control.boundingBox();
+    expect(box, "control has a box").not.toBeNull();
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+  }
+  expect(await overflowX(page)).toBeLessThanOrEqual(0);
+
+  // With every inline error showing, the form still fits.
+  await page.getByLabel("Email").fill("a@b.co");
+  await page.getByLabel("Password", { exact: true }).fill("correct-horse-1");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByText("Agree to the Terms and Privacy Policy to continue").first()).toBeVisible();
+  expect(await overflowX(page)).toBeLessThanOrEqual(0);
+});

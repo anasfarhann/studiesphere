@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { accountCopy } from "@/features/account/copy";
 import { LandingPage } from "@/features/landing/LandingPage";
 import { t } from "@/i18n/en";
+import { FlashNotice } from "@/ui/FlashNotice";
 
 export const metadata: Metadata = {
   title: t("homeMetaTitle"),
@@ -8,6 +10,13 @@ export const metadata: Metadata = {
   openGraph: { title: t("homeMetaTitle"), description: t("homeMetaDescription"), type: "website" },
 };
 
-export default function Home() {
-  return <LandingPage />;
+/** `?notice=account-deleted`: set by deleteAccount's redirect; confirmed once with a toast. */
+export default async function Home({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const { notice } = await searchParams;
+  return (
+    <>
+      {notice === "account-deleted" && <FlashNotice message={accountCopy.accountDeleted} />}
+      <LandingPage />
+    </>
+  );
 }

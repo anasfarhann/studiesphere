@@ -1,5 +1,5 @@
 /*
- * Hand-written to match supabase/migrations/0001_init.sql … 0006_study_tools.sql (checked against the live project's
+ * Hand-written to match supabase/migrations/0001_init.sql … 0007_profile_details.sql (checked against the live project's
  * generated types) and 0003_save_elements.sql and 0004_client_stamped_deletes.sql, in the shape of
  * `supabase gen types typescript`. Regenerate once the Supabase project exists:
  *   pnpm exec supabase gen types typescript --project-id <ref> > src/lib/supabase/types.ts
@@ -21,18 +21,54 @@ export type Database = {
           display_name: string | null;
           plan: string;
           created_at: string;
+          birth_date: string | null;
+          role: string | null;
+          school: string | null;
+          level: string | null;
+          subjects: string[];
+          heard_from: string | null;
+          marketing_opt_in: boolean;
+          terms_accepted_at: string | null;
+          terms_version: string | null;
+          onboarded_at: string | null;
+          is_admin: boolean;
+          last_seen_at: string | null;
         };
         Insert: {
           id: string;
           display_name?: string | null;
           plan?: string;
           created_at?: string;
+          birth_date?: string | null;
+          role?: string | null;
+          school?: string | null;
+          level?: string | null;
+          subjects?: string[];
+          heard_from?: string | null;
+          marketing_opt_in?: boolean;
+          terms_accepted_at?: string | null;
+          terms_version?: string | null;
+          onboarded_at?: string | null;
+          is_admin?: boolean;
+          last_seen_at?: string | null;
         };
         Update: {
           id?: string;
           display_name?: string | null;
           plan?: string;
           created_at?: string;
+          birth_date?: string | null;
+          role?: string | null;
+          school?: string | null;
+          level?: string | null;
+          subjects?: string[];
+          heard_from?: string | null;
+          marketing_opt_in?: boolean;
+          terms_accepted_at?: string | null;
+          terms_version?: string | null;
+          onboarded_at?: string | null;
+          is_admin?: boolean;
+          last_seen_at?: string | null;
         };
         Relationships: [];
       };
@@ -461,6 +497,45 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
+      admin_list_users: {
+        Args: {
+          p_search?: string | null;
+          p_role?: string | null;
+          p_plan?: string | null;
+          p_limit?: number;
+          p_offset?: number;
+        };
+        Returns: {
+          id: string;
+          email: string;
+          display_name: string | null;
+          role: string | null;
+          plan: string;
+          created_at: string;
+          last_seen_at: string | null;
+          storage_bytes: number;
+          total_count: number;
+        }[];
+      };
+      admin_stats: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          total_users: number;
+          new_this_week: number;
+          active_this_week: number;
+          paying_users: number;
+        }[];
+      };
+      complete_my_details: {
+        Args: {
+          p_birth_date: string;
+          p_role: string;
+          p_accept_terms: boolean;
+          p_terms_version: string;
+        };
+        Returns: undefined;
+      };
+      touch_last_seen: { Args: Record<PropertyKey, never>; Returns: undefined };
       create_quiz_room: {
         Args: { p_deck: string; p_seconds?: number; p_count?: number };
         Returns: { room_id: string; room_code: string }[];

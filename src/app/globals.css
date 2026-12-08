@@ -11,8 +11,6 @@
    */
   --app-bar-block-size: calc(var(--border-width) + var(--spacing-2) + var(--spacing-11) + max(var(--spacing-2), env(safe-area-inset-bottom)));
   --app-bar-inset: var(--app-bar-block-size);
-  /* Light-only for now: opt out of UA dark styling so surfaces keep their contrast. */
-  color-scheme: light;
 }
 
 /* From 48em the bar is a side nav: nothing floats over the bottom edge. */

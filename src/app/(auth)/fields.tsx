@@ -148,3 +148,5 @@ export function AltAction({ prompt, href, label }: { prompt: string; href: strin
     </VStack>
   );
 }
+
+export { BirthDateField, birthDateMessage, NameField, RoleField, TermsField, UnderAgeNotice } from "./signup-fields";

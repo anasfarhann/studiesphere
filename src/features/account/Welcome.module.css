@@ -1,0 +1,33 @@
+/* Welcome step, tokens only. A centred card on wide screens; on a phone the card fills the width. */
+.page {
+  flex: 1;
+  min-block-size: 100dvh;
+  padding: var(--spacing-4);
+  box-sizing: border-box;
+  background: var(--color-background-body);
+}
+
+.section {
+  display: flex;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.surface {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: var(--spacing-6) var(--spacing-5);
+  box-sizing: border-box;
+}
+
+.column {
+  inline-size: 100%;
+  max-inline-size: 30rem;
+  margin-inline: auto;
+}
+
+/* The heading takes focus when the optional part opens; it is not a control, so no ring. */
+.heading:focus {
+  outline: none;
+}

@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
-import { EmailField, PasswordField } from "./fields";
+import { BirthDateField, EmailField, NameField, PasswordField, RoleField, TermsField, UnderAgeNotice } from "./fields";
 
 afterEach(cleanup);
 
@@ -63,5 +63,45 @@ describe("EmailField", () => {
     expect(input).toHaveAttribute("autocomplete", "email");
     expect(input).toBeRequired();
     expect(input.closest(".astryx-text-input")).not.toBeNull();
+  });
+});
+
+describe("sign-up detail fields in a plain form", () => {
+  it("post display_name, birth_date, role and accept_terms as FormData", async () => {
+    let data: FormData | undefined;
+    const { container } = render(
+      <form onSubmit={(e) => { e.preventDefault(); data = new FormData(e.currentTarget); }}>
+        <NameField defaultValue="Aina" />
+        <BirthDateField value="2010-03-15" onChange={() => {}} />
+        <RoleField value="parent" onChange={() => {}} />
+        <TermsField checked onChange={() => {}} />
+        <button type="submit">go</button>
+      </form>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "go" }));
+    expect(data?.get("display_name")).toBe("Aina");
+    expect(data?.get("birth_date")).toBe("2010-03-15");
+    expect(data?.get("role")).toBe("parent");
+    expect(data?.get("accept_terms")).toBe("on");
+    expect(container.querySelector('input[name="display_name"]')).toHaveAttribute("maxlength", "80");
+  });
+
+  it("report changes and show their error text", async () => {
+    const roles: string[] = [];
+    render(
+      <>
+        <RoleField value="" onChange={(r) => roles.push(r)} error="Pick one" />
+        <TermsField checked={false} onChange={() => {}} error="Agree first" />
+      </>,
+    );
+    await userEvent.click(screen.getByRole("radio", { name: "Teacher" }));
+    expect(roles).toEqual(["teacher"]);
+    expect(screen.getByText("Pick one")).toBeInTheDocument();
+    expect(screen.getAllByText("Agree first").length).toBeGreaterThan(0);
+  });
+
+  it("UnderAgeNotice links to the privacy page", () => {
+    render(<UnderAgeNotice />);
+    expect(screen.getByRole("link", { name: "How we use your information" })).toHaveAttribute("href", "/privacy");
   });
 });

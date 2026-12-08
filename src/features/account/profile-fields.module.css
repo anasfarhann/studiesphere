@@ -1,0 +1,33 @@
+/* Shared profile fields (subjects, heard from), tokens only. */
+
+/* Text inputs: Astryx's large control is shorter than 44px. */
+.touch {
+  min-block-size: var(--spacing-11);
+}
+
+.chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.chip {
+  display: flex;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+/* Each choice row is a full-height tap target. */
+.radios > * {
+  min-block-size: var(--spacing-11);
+}
+
+/* "Add" keeps its full label beside the subject input at 320px. */
+.add {
+  flex: none;
+}
+
+/* The updates checkbox: its label is the tap target, lifted to 44px (the whole row grows with it). */
+.check :global(.astryx-checkbox-label) {
+  min-block-size: var(--spacing-11);
+}
