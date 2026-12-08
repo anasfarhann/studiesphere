@@ -11,7 +11,8 @@
   flex-direction: column;
   gap: var(--spacing-5);
   padding: var(--spacing-5);
-  padding-block-end: calc(var(--spacing-12) * 2);
+  /* Room for the fixed bottom bar (see --app-bar-block-size in globals.css) plus the frame gap. */
+  padding-block-end: calc(var(--app-bar-block-size) + var(--spacing-5));
 }
 
 .content {

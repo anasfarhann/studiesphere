@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { t } from "@/i18n/en";
+import { THEME_COLOR } from "./theme-color";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
@@ -9,8 +10,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/app",
     scope: "/",
     display: "standalone",
-    background_color: "#F6F2EE",
-    theme_color: "#F6F2EE",
+    background_color: THEME_COLOR,
+    theme_color: THEME_COLOR,
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
