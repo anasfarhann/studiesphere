@@ -67,6 +67,13 @@ describe("ShellRail on wide screens", () => {
     expect(logo.getAttribute("href")).toBe("/app");
     expect(logo.querySelector("svg")).toBeTruthy();
   });
+
+  it("shows the studiesphere name next to the logo", () => {
+    const { container } = renderRail("/app");
+    const w = within(container.querySelector(".astryx-side-nav") as HTMLElement);
+    const logo = w.getByRole("link", { name: "Studiesphere home" });
+    expect(logo.textContent).toBe("studiesphere");
+  });
 });
 
 describe("ShellRail on phones", () => {

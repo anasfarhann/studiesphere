@@ -1,4 +1,5 @@
 import { useId } from "react";
+import styles from "./Logo.module.css";
 
 /** The "Orbit S" stroke width (viewBox units) grows at small sizes so the mark stays legible. */
 export function logoStrokeWidth(size: number): number {
@@ -43,12 +44,12 @@ export function LogoMark({ size = 32, className, title }: { size?: number; class
   );
 }
 
-/** Mark + lowercase "studiesphere" (DM Sans 600, tight tracking). */
-export function Wordmark({ size = 32, className = "" }: { size?: number; className?: string }) {
+/** Mark + lowercase "studiesphere" (600 weight, tight tracking), sized from the mark. */
+export function Wordmark({ size = 32, className }: { size?: number; className?: string }) {
   return (
-    <span className={`inline-flex items-center ${className}`} style={{ gap: Math.round(size * 0.3) }}>
+    <span className={className ? `${styles.wordmark} ${className}` : styles.wordmark} style={{ gap: Math.round(size * 0.3) }}>
       <LogoMark size={size} />
-      <span className="leading-none font-semibold tracking-[-0.035em]" style={{ fontSize: Math.round(size * 0.74) }}>
+      <span className={styles.name} style={{ fontSize: Math.round(size * 0.62) }}>
         studiesphere
       </span>
     </span>

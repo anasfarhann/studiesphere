@@ -51,4 +51,11 @@ describe("Wordmark", () => {
     expect(container.textContent).toBe("studiesphere");
     expect(container.querySelector("svg")).not.toBeNull();
   });
+
+  it("is styled without Tailwind class names", () => {
+    const { container } = render(<Wordmark />);
+    for (const el of container.querySelectorAll("[class]")) {
+      expect(el.getAttribute("class")).not.toMatch(/inline-flex|items-center|font-semibold|leading-none|tracking-/);
+    }
+  });
 });

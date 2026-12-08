@@ -1,0 +1,14 @@
+/* The Orbit S mark with the lowercase name beside it; sizes come from the size prop. */
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+}
+
+.name {
+  color: var(--color-text-primary);
+  font-family: var(--font-family-body);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  white-space: nowrap;
+}

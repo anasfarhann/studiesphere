@@ -12,7 +12,7 @@ import { NewPageForm } from "@/features/library/NewPageForm";
 import { clearDeviceClipboard } from "@/canvas/clipboard";
 import { t } from "@/i18n/en";
 import { Icon, type IconName } from "./icons";
-import { LogoMark } from "./Logo";
+import { Wordmark } from "./Logo";
 import styles from "./AppRail.module.css";
 
 export type RailAccount = { email: string; signOut: () => void | Promise<void> };
@@ -66,7 +66,7 @@ export function AppRail({ active, account }: { active: RailSection; account?: Ra
           aria-label={t("navMain")}
           header={
             <Link href="/app" aria-label={t("navHomeLogo")} className={styles.item}>
-              <LogoMark size={32} />
+              <Wordmark size={32} />
             </Link>
           }
           topContent={<NewPageForm variant="pill" />}
