@@ -28,7 +28,7 @@ export const landingCopy = {
     title: "A folder for every subject",
     lead: "Pages, photos, PDFs and recordings stay with their subject, and sync between iPad and laptop.",
     imageAlt:
-      "The Studiesphere home screen: recent pages for Biology and Chemistry, and folders for Biology, Chemistry and History in their own colours.",
+      "The Studiesphere home screen: the side navigation, recent pages from Biology and Chemistry, and folders for Biology, Chemistry and History, each marked with its own colour.",
   },
   timetable: {
     title: "The week, with now in red",
