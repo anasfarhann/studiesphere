@@ -22,15 +22,6 @@ function form(entries: [string, string][]): FormData {
 const good: [string, string][] = [
   ["display_name", "  Aisyah Rahman  "],
   ["role", "student"],
-  ["school", " SMK Taman Melawati "],
-  ["level", "Form 4"],
-  ["subjects", " Biology "],
-  ["subjects", "biology"],
-  ["subjects", ""],
-  ["subjects", "Chemistry"],
-  ["heard_from", "Other"],
-  ["heard_from_other", " A poster at school "],
-  ["marketing_opt_in", "on"],
 ];
 const without = (key: string) => good.filter(([k]) => k !== key);
 const sentRow = () => update.mock.calls[0][0];
@@ -62,18 +53,10 @@ describe("saveProfile", () => {
     expect(update).not.toHaveBeenCalled();
   });
 
-  it("saves the editable fields for the signed-in user, with cleaned subjects", async () => {
+  it("saves only the name and role for the signed-in user", async () => {
     expect(await saveProfile(form(good))).toEqual({});
     expect(from).toHaveBeenCalledWith("profiles");
-    expect(sentRow()).toEqual({
-      display_name: "Aisyah Rahman",
-      role: "student",
-      school: "SMK Taman Melawati",
-      level: "Form 4",
-      subjects: ["Biology", "Chemistry"],
-      heard_from: "A poster at school",
-      marketing_opt_in: true,
-    });
+    expect(sentRow()).toEqual({ display_name: "Aisyah Rahman", role: "student" });
     expect(eq).toHaveBeenCalledWith("id", "u1");
     expect(revalidatePath).toHaveBeenCalledWith("/app/settings");
   });
@@ -87,9 +70,12 @@ describe("saveProfile", () => {
     expect(row).not.toHaveProperty("onboarded_at");
   });
 
-  it("clears empty optional answers and an unticked updates box", async () => {
-    await saveProfile(form([["display_name", "Aisyah"], ["role", "parent"], ["school", "  "], ["heard_from", "Billboard"]]));
-    expect(sentRow()).toMatchObject({ school: null, level: null, subjects: [], heard_from: null, marketing_opt_in: false });
+  it("leaves the welcome answers untouched, even when the form posts them or leaves them out", async () => {
+    await saveProfile(form([...good, ["school", "  "], ["level", "Form 5"], ["subjects", "Biology"], ["heard_from", "Teacher"], ["marketing_opt_in", "on"]]));
+    await saveProfile(form(good));
+    for (const [row] of update.mock.calls) {
+      for (const key of ["school", "level", "subjects", "heard_from", "marketing_opt_in"]) expect(row).not.toHaveProperty(key);
+    }
   });
 
   it("reports a failed write", async () => {

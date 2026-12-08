@@ -5,12 +5,11 @@ import { t } from "@/i18n/en";
 import { getUser } from "@/lib/auth";
 import { LIMITS, ROLES, type Role } from "@/lib/site";
 import { createServerClient } from "@/lib/supabase/server";
-import { formText, optionalText, parseHeardFrom } from "./form-values";
-import { cleanSubjects } from "./validate";
+import { formText } from "./form-values";
 
 /**
- * Saves the Profile section of Settings. Writes only the columns a user may change about themselves; birth date,
- * plan and admin status are never read from the form. Everything is checked again here.
+ * Saves the Profile section of Settings. Writes only name and role. Birth date, plan and admin status are never read from
+ * the form, and the welcome answers (school, level, subjects, heard from, updates) are left as they are. Everything is checked again here.
  */
 export async function saveProfile(form: FormData): Promise<{ error?: string }> {
   const user = await getUser();
@@ -27,11 +26,6 @@ export async function saveProfile(form: FormData): Promise<{ error?: string }> {
     .update({
       display_name: name,
       role,
-      school: optionalText(formText(form, "school"), LIMITS.school),
-      level: optionalText(formText(form, "level"), LIMITS.level),
-      subjects: cleanSubjects(form.getAll("subjects").map(String)),
-      heard_from: parseHeardFrom(form),
-      marketing_opt_in: form.get("marketing_opt_in") === "on",
     })
     .eq("id", user.id);
   if (error) return { error: t("settingsSaveFailed") };

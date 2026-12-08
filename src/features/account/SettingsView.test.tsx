@@ -24,11 +24,6 @@ const profile: SettingsProfile = {
   email: "aisyah@example.com",
   birth_date: "2010-04-03",
   role: "student",
-  school: "SMK Taman Melawati",
-  level: "Form 4",
-  subjects: ["Biology"],
-  heard_from: "Teacher",
-  marketing_opt_in: false,
 };
 
 function fakes() {
@@ -81,6 +76,19 @@ describe("SettingsView", () => {
     expect(document.querySelector('input[name="birth_date"]')).toBeNull();
   });
 
+  it("keeps the profile to name, role, birth date and email: the welcome questions are not asked again", () => {
+    renderView();
+    const p = within(section("Profile"));
+    expect(p.queryByLabelText(welcomeCopy.schoolLabel)).not.toBeInTheDocument();
+    expect(p.queryByLabelText(welcomeCopy.levelLabel)).not.toBeInTheDocument();
+    expect(p.queryByText(welcomeCopy.subjectsLabel)).not.toBeInTheDocument();
+    expect(p.queryByText(welcomeCopy.heardFromLabel)).not.toBeInTheDocument();
+    expect(p.queryByRole("checkbox")).not.toBeInTheDocument();
+    for (const name of ["school", "level", "subjects", "heard_from", "marketing_opt_in"]) {
+      expect(document.querySelector(`[name="${name}"]`)).toBeNull();
+    }
+  });
+
   it("shows Not set without a birth date", () => {
     renderView({ profile: { ...profile, birth_date: null } });
     expect(within(section("Profile")).getByText("Not set")).toBeInTheDocument();
@@ -92,16 +100,11 @@ describe("SettingsView", () => {
     await userEvent.clear(name);
     await userEvent.type(name, "Aisyah R");
     await userEvent.click(within(screen.getByRole("radiogroup", { name: en.roleLabel })).getByRole("radio", { name: en.roleTeacher }));
-    await userEvent.click(screen.getByRole("checkbox", { name: welcomeCopy.updatesLabel }));
     await userEvent.click(screen.getByRole("button", { name: "Save profile" }));
     expect(actions.saveProfile).toHaveBeenCalledTimes(1);
     const sent = actions.saveProfile.mock.calls[0][0];
     expect(sent.get("display_name")).toBe("Aisyah R");
     expect(sent.get("role")).toBe("teacher");
-    expect(sent.get("school")).toBe("SMK Taman Melawati");
-    expect(sent.getAll("subjects")).toEqual(["Biology"]);
-    expect(sent.get("heard_from")).toBe("Teacher");
-    expect(sent.get("marketing_opt_in")).toBe("on");
     expect(sent.has("birth_date")).toBe(false);
     expect((await screen.findAllByText("Profile saved")).length).toBeGreaterThan(0);
   });
@@ -122,12 +125,12 @@ describe("SettingsView", () => {
   it("keeps the edits and shows a message when the save action throws", async () => {
     const actions = renderView();
     actions.saveProfile.mockRejectedValueOnce(new Error("Failed to fetch"));
-    const school = screen.getByLabelText(welcomeCopy.schoolLabel);
-    await userEvent.clear(school);
-    await userEvent.type(school, "Kolej Tingkatan Enam");
+    const name = screen.getByLabelText(en.nameLabel);
+    await userEvent.clear(name);
+    await userEvent.type(name, "Aisyah R");
     await userEvent.click(screen.getByRole("button", { name: "Save profile" }));
     expect(await screen.findByText(en.settingsSaveFailed)).toBeInTheDocument();
-    expect(screen.getByLabelText(welcomeCopy.schoolLabel)).toHaveValue("Kolej Tingkatan Enam");
+    expect(screen.getByLabelText(en.nameLabel)).toHaveValue("Aisyah R");
     expect(await screen.findByRole("button", { name: "Save profile" })).toBeEnabled();
   });
 
