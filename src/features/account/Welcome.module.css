@@ -1,0 +1,65 @@
+/* Welcome step, tokens only. A centred card on wide screens; on a phone the card fills the width. */
+.page {
+  flex: 1;
+  min-block-size: 100dvh;
+  padding: var(--spacing-4);
+  box-sizing: border-box;
+  background: var(--color-background-body);
+}
+
+.section {
+  display: flex;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.surface {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: var(--spacing-6) var(--spacing-5);
+  box-sizing: border-box;
+}
+
+.column {
+  inline-size: 100%;
+  max-inline-size: 30rem;
+  margin-inline: auto;
+}
+
+/* The heading takes focus when the optional part opens; it is not a control, so no ring. */
+.heading:focus {
+  outline: none;
+}
+
+/* Text inputs: Astryx's large control is shorter than 44px. */
+.touch {
+  min-block-size: var(--spacing-11);
+}
+
+.chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.chip {
+  display: flex;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+/* Each choice row is a full-height tap target. */
+.radios > * {
+  min-block-size: var(--spacing-11);
+}
+
+/* The updates checkbox: its label is the tap target, lifted to 44px (the whole row grows with it). */
+.check :global(.astryx-checkbox-label) {
+  min-block-size: var(--spacing-11);
+}
+
+/* "Add" keeps its full label beside the subject input at 320px. */
+.add {
+  flex: none;
+}

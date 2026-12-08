@@ -1,9 +1,22 @@
+import { t } from "@/i18n/en";
 import { LIMITS } from "@/lib/site";
 import { todayInKL } from "./age";
 
 export type BirthDateResult =
   | { ok: true; value: string }
   | { ok: false; error: "required" | "invalid" | "future" | "tooOld" };
+
+const birthDateKeys = {
+  required: "birthDateRequired",
+  invalid: "birthDateInvalid",
+  future: "birthDateFuture",
+  tooOld: "birthDateTooOld",
+} as const;
+
+/** The message for a birth date that failed `parseBirthDate`. Plain module, so server actions can use it too. */
+export function birthDateMessage(error: Extract<BirthDateResult, { ok: false }>["error"]): string {
+  return t(birthDateKeys[error]);
+}
 
 function isRealDate(value: string): boolean {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);

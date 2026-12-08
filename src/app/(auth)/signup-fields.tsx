@@ -13,25 +13,12 @@ import { StackItem } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { VStack } from "@astryxdesign/core/VStack";
-import type { BirthDateResult } from "@/features/account/validate";
 import { t } from "@/i18n/en";
 import { LIMITS, ROLES, type Role } from "@/lib/site";
 import { forwardedAttrs, nativeInputProps } from "@/ui/nativeProps";
 import styles from "./fields.module.css";
 
-/** The message for a birth date that failed `parseBirthDate`. */
-export function birthDateMessage(error: Extract<BirthDateResult, { ok: false }>["error"]): string {
-  return t(
-    (
-      {
-        required: "birthDateRequired",
-        invalid: "birthDateInvalid",
-        future: "birthDateFuture",
-        tooOld: "birthDateTooOld",
-      } as const
-    )[error],
-  );
-}
+export { birthDateMessage } from "@/features/account/validate";
 
 /** Display name. Posts as `display_name` inside a form; `onChange` is optional. Emptiness is checked by the form, with an inline message. */
 export function NameField({
