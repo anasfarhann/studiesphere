@@ -6,7 +6,9 @@ import { useEffect } from "react";
  * Astryx places menus, selector lists, popovers and tooltips with CSS anchor positioning (Safari 26+, Chrome 125+).
  * Safari 17 to 25 (iOS and iPadOS 17 and newer included) lacks it, so there the layers open but sit unanchored.
  * This loads @oddbird/css-anchor-positioning (BSD-3-Clause) only when the browser has no support: zero cost elsewhere.
- * Layers are created and shown after load, so the polyfill is re-run (debounced) whenever one opens.
+ * Nothing is loaded until the first layer appears, and the polyfill never runs a per-frame loop (it updates on scroll and
+ * resize). It is re-run, debounced, only when a layer it has not processed yet is added or shown, so repeated tooltip
+ * hovers over the same layers cost nothing.
  */
 export const POLYFILL_ATTR = "data-anchor-polyfill";
 
@@ -18,16 +20,27 @@ export function AnchorPositioningPolyfill() {
     let again = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let run: (() => Promise<unknown>) | undefined;
+    let loading = false;
+    const seen = new WeakSet<Element>();
+    const layers = () => document.querySelectorAll("[data-layer-anchored]");
+    const hasNew = () => [...layers()].some((l) => !seen.has(l));
 
     const apply = async () => {
-      if (!run || cancelled) return;
+      if (cancelled) return;
+      if (!run) {
+        if (!loading) await load();
+        return;
+      }
+      if (!hasNew()) return;
       if (running) {
         again = true;
         return;
       }
       running = true;
       try {
+        const handled = [...layers()];
         await run();
+        handled.forEach((l) => seen.add(l));
       } catch {
         // A stylesheet the polyfill cannot read (cross-origin): layers stay where the browser puts them.
       }
@@ -39,7 +52,7 @@ export function AnchorPositioningPolyfill() {
     };
     const schedule = () => {
       clearTimeout(timer);
-      timer = setTimeout(() => void apply(), 30);
+      timer = setTimeout(() => void apply(), 60);
     };
 
     const isLayer = (n: Node) => n instanceof HTMLElement && (n.hasAttribute("data-layer-anchored") || n.hasAttribute("data-astryx-layer-root") || n.querySelector("[data-layer-anchored], [data-astryx-layer-root]") !== null);
@@ -51,14 +64,18 @@ export function AnchorPositioningPolyfill() {
       if (e.target instanceof HTMLElement && (e.target.hasAttribute("data-layer-anchored") || e.target.hasAttribute("data-astryx-layer-root"))) schedule();
     };
 
-    void import("@oddbird/css-anchor-positioning/fn").then(({ default: polyfill }) => {
+    const load = async () => {
+      loading = true;
+      const { default: polyfill } = await import("@oddbird/css-anchor-positioning/fn");
+      loading = false;
       if (cancelled) return;
-      run = () => polyfill({ useAnimationFrame: true });
+      run = () => polyfill();
       document.documentElement.setAttribute(POLYFILL_ATTR, "on");
-      observer.observe(document.body, { childList: true, subtree: true });
-      document.addEventListener("toggle", onToggle, true);
-      void apply();
-    });
+      await apply();
+    };
+
+    observer.observe(document.body, { childList: true, subtree: true });
+    document.addEventListener("toggle", onToggle, true);
 
     return () => {
       cancelled = true;
