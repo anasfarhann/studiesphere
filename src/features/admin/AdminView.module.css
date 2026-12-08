@@ -1,0 +1,29 @@
+/* Admin page, tokens only. The table scrolls inside its own container (Astryx's scroll region), never the page. */
+.main {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--spacing-12) * 3)), 1fr));
+  gap: var(--spacing-3);
+}
+
+.tile {
+  min-inline-size: 0;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--spacing-12) * 4)), 1fr));
+  gap: var(--spacing-3);
+  align-items: end;
+}
+
+.filters > * {
+  min-inline-size: 0;
+}
