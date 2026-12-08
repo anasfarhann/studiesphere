@@ -66,4 +66,11 @@ test("sign-up at 320px: no horizontal scroll and every new control is at least 4
     expect(box!.height).toBeGreaterThanOrEqual(44);
   }
   expect(await overflowX(page)).toBeLessThanOrEqual(0);
+
+  // With every inline error showing, the form still fits.
+  await page.getByLabel("Email").fill("a@b.co");
+  await page.getByLabel("Password", { exact: true }).fill("correct-horse-1");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByText("Agree to the Terms and Privacy Policy to continue").first()).toBeVisible();
+  expect(await overflowX(page)).toBeLessThanOrEqual(0);
 });

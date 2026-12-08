@@ -20,6 +20,12 @@ async function fill(email: string, password: string, submit: string) {
 }
 
 const birth = () => screen.getByLabelText(en.birthDateLabel, { selector: "input:not([type=hidden])" });
+async function replaceBirth(text: string) {
+  await userEvent.click(birth());
+  await userEvent.keyboard("{Control>}a{/Control}");
+  await userEvent.keyboard(text);
+  await userEvent.tab();
+}
 async function typeBirth(text: string) {
   await userEvent.type(birth(), text);
   await userEvent.tab();
@@ -28,7 +34,7 @@ async function fillDetails({ terms = true }: { terms?: boolean } = {}) {
   await userEvent.type(screen.getByLabelText(en.nameLabel), "Aina Rahman");
   await userEvent.type(screen.getByLabelText(en.email), "aina@school.edu");
   await userEvent.type(screen.getByLabelText(en.password, { selector: "input" }), "correct-horse-1");
-  await typeBirth("03/15/2010");
+  await typeBirth("15/03/2010");
   await userEvent.click(screen.getByRole("radio", { name: en.roleStudent }));
   if (terms) await userEvent.click(screen.getByRole("checkbox"));
 }
@@ -161,7 +167,7 @@ describe("AuthForm sign-up details", () => {
     await userEvent.type(screen.getByLabelText(en.nameLabel), "Aina");
     await userEvent.type(screen.getByLabelText(en.email), "aina@school.edu");
     await userEvent.type(screen.getByLabelText(en.password, { selector: "input" }), "correct-horse-1");
-    await typeBirth("03/15/2010");
+    await typeBirth("15/03/2010");
     await userEvent.click(screen.getByRole("checkbox"));
     await userEvent.click(screen.getByRole("button", { name: en.createAccountButton }));
     expect(await screen.findByText(en.roleRequired)).toBeInTheDocument();
@@ -184,21 +190,63 @@ describe("AuthForm sign-up details", () => {
     render(<AuthForm mode="signup" />);
     expect(screen.queryByText(en.underAgeTitle)).toBeNull();
     const year = new Date().getFullYear() - 10;
-    await typeBirth(`01/15/${year}`);
+    await typeBirth(`15/01/${year}`);
     expect(await screen.findByText(en.underAgeTitle)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: en.underAgePrivacyLink })).toHaveAttribute("href", "/privacy");
-    await userEvent.clear(birth());
-    await typeBirth("01/15/1990");
+    await replaceBirth("15/01/1990");
     expect(screen.queryByText(en.underAgeTitle)).toBeNull();
   });
 
   it("shows the future error on the birth date and does not sign up", async () => {
     render(<AuthForm mode="signup" />);
     await fillDetails();
-    await userEvent.clear(birth());
-    await typeBirth(`01/15/${new Date().getFullYear() + 2}`);
+    await replaceBirth(`15/01/${new Date().getFullYear() + 2}`);
     await userEvent.click(screen.getByRole("button", { name: en.createAccountButton }));
     expect((await screen.findAllByText(en.birthDateFuture)).length).toBeGreaterThan(0);
+    expect(signUp).not.toHaveBeenCalled();
+  });
+
+  async function expectRefused(date: string, message: string) {
+    render(<AuthForm mode="signup" />);
+    await fillDetails();
+    await replaceBirth(date);
+    await userEvent.click(screen.getByRole("button", { name: en.createAccountButton }));
+    expect((await screen.findAllByText(message)).length).toBeGreaterThan(0);
+    expect(signUp).not.toHaveBeenCalled();
+  }
+
+  it("refuses a half-typed birth date", () => expectRefused("15/03/201", en.birthDateInvalid));
+  it("refuses 29 February in a non-leap year", () => expectRefused("29/02/2011", en.birthDateInvalid));
+  it("refuses a birth date in 1899", () => expectRefused("15/03/1899", en.birthDateTooOld));
+
+  it("does not keep an earlier valid date once the typed text becomes unreadable", async () => {
+    render(<AuthForm mode="signup" />);
+    await fillDetails();
+    await replaceBirth("30/02/2010");
+    await userEvent.click(screen.getByRole("button", { name: en.createAccountButton }));
+    expect(signUp).not.toHaveBeenCalled();
+    expect(document.querySelector('input[name="birth_date"]')).toHaveValue("");
+  });
+
+  it("reads typed dates day-first: 03/04/2010 is 3 April", async () => {
+    signUp.mockResolvedValue({ data: { session: null }, error: null });
+    render(<AuthForm mode="signup" />);
+    await fillDetails();
+    await replaceBirth("03/04/2010");
+    await userEvent.click(screen.getByRole("button", { name: en.createAccountButton }));
+    expect(signUp.mock.calls[0][0].options.data.birth_date).toBe("2010-04-03");
+  });
+
+  it("shows every inline error at once for an empty sign-up, terms error beside no checkbox box", async () => {
+    render(<AuthForm mode="signup" />);
+    await userEvent.type(screen.getByLabelText(en.email), "a@b.co");
+    await userEvent.type(screen.getByLabelText(en.password, { selector: "input" }), "correct-horse-1");
+    await userEvent.click(screen.getByRole("button", { name: en.createAccountButton }));
+    expect(await screen.findByText(en.nameRequired)).toBeInTheDocument();
+    expect(screen.getByText(en.roleRequired)).toBeInTheDocument();
+    const terms = screen.getByText(en.termsRequired);
+    expect(terms.closest("[data-touch-target]")).toBeNull();
+    expect(screen.getByRole("checkbox")).toHaveAttribute("aria-describedby", terms.id);
     expect(signUp).not.toHaveBeenCalled();
   });
 

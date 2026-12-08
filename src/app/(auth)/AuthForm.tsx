@@ -10,7 +10,7 @@ import { createBrowserClient } from "@/lib/supabase/client";
 import { t } from "@/i18n/en";
 import { AuthShell } from "./AuthShell";
 import { isUnder18 } from "@/features/account/age";
-import { parseBirthDate } from "@/features/account/validate";
+import { parseBirthDate, type BirthDateResult } from "@/features/account/validate";
 import { TERMS_VERSION, type Role } from "@/lib/site";
 import {
   AltAction,
@@ -48,7 +48,8 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [terms, setTerms] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<"name" | "birth" | "role" | "terms", string>>>({});
   const clearFieldError = (key: keyof typeof fieldErrors) => setFieldErrors((e) => ({ ...e, [key]: undefined }));
-  const birth = parseBirthDate(birthDate ?? "");
+  const [birthUnreadable, setBirthUnreadable] = useState(false);
+  const birth: BirthDateResult = birthUnreadable ? { ok: false, error: "invalid" } : parseBirthDate(birthDate ?? "");
   const showUnderAge = birth.ok && isUnder18(birth.value);
 
   async function onSubmit(e: FormEvent<HTMLElement>) {
@@ -137,6 +138,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
                 clearFieldError("birth");
               }}
               error={fieldErrors.birth}
+              onUnreadableChange={setBirthUnreadable}
             />
             <RoleField
               value={role}
