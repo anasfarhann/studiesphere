@@ -5,15 +5,12 @@ import { getUser } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { t } from "@/i18n/en";
 import { LIMITS, ROLES, TERMS_VERSION, type Role } from "@/lib/site";
-import { HEARD_FROM, welcomeCopy } from "./copy";
+import { welcomeCopy } from "./copy";
+import { formText, optionalText, parseHeardFrom } from "./form-values";
 import { getMyProfile } from "./profile";
 import { birthDateMessage, cleanSubjects, parseBirthDate } from "./validate";
 
 type Result = { error?: string };
-
-const text = (form: FormData, key: string) => String(form.get(key) ?? "");
-/** Trimmed and cut to `max`; empty becomes null. */
-const optional = (value: string, max: number) => value.trim().slice(0, max) || null;
 
 /**
  * Saves birth date (only while none is stored: the RPC keeps the first one), role and terms acceptance.
@@ -24,11 +21,11 @@ export async function completeDetails(form: FormData): Promise<Result> {
   const profile = await getMyProfile();
   let birthDate = profile.birth_date;
   if (birthDate === null) {
-    const birth = parseBirthDate(text(form, "birth_date"));
+    const birth = parseBirthDate(formText(form, "birth_date"));
     if (!birth.ok) return { error: birthDateMessage(birth.error) };
     birthDate = birth.value;
   }
-  const role = text(form, "role");
+  const role = formText(form, "role");
   if (!ROLES.includes(role as Role)) return { error: t("roleRequired") };
   if (form.get("accept_terms") !== "on") return { error: t("termsRequired") };
 
@@ -43,14 +40,6 @@ export async function completeDetails(form: FormData): Promise<Result> {
   return {};
 }
 
-/** "Other" takes the person's own words; anything that is not one of the choices is dropped. */
-function heardFrom(form: FormData): string | null {
-  const choice = text(form, "heard_from");
-  if (!HEARD_FROM.includes(choice)) return null;
-  if (choice === "Other") return optional(text(form, "heard_from_other"), LIMITS.heardFrom) ?? choice;
-  return choice;
-}
-
 /** Saves the optional answers, marks the welcome step done and goes to the app. */
 export async function saveWelcome(form: FormData): Promise<Result> {
   const user = await getUser();
@@ -58,10 +47,10 @@ export async function saveWelcome(form: FormData): Promise<Result> {
   const { error } = await supabase
     .from("profiles")
     .update({
-      school: optional(text(form, "school"), LIMITS.school),
-      level: optional(text(form, "level"), LIMITS.level),
+      school: optionalText(formText(form, "school"), LIMITS.school),
+      level: optionalText(formText(form, "level"), LIMITS.level),
       subjects: cleanSubjects(form.getAll("subjects").map(String)),
-      heard_from: heardFrom(form),
+      heard_from: parseHeardFrom(form),
       marketing_opt_in: form.get("marketing_opt_in") === "on",
       onboarded_at: new Date().toISOString(),
     })

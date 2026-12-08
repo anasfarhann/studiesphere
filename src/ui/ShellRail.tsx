@@ -8,6 +8,7 @@ export function railSection(path: string): RailSection {
   if (path.startsWith("/app/timetable")) return "timetable";
   if (path.startsWith("/app/flashcards")) return "flashcards";
   if (path.startsWith("/app/quiz")) return "quiz";
+  if (path.startsWith("/app/settings")) return "settings";
   if (path.startsWith("/app/s/") || path.startsWith("/app/n/")) return "folders";
   return "home";
 }

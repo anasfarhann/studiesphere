@@ -17,7 +17,8 @@ import styles from "./AppRail.module.css";
 
 export type RailAccount = { email: string; signOut: () => void | Promise<void> };
 
-export type RailSection = "home" | "folders" | "timetable" | "flashcards" | "quiz";
+/** "settings" matches no destination: on /app/settings nothing in the rail is current and the Settings trigger is shown pressed. */
+export type RailSection = "home" | "folders" | "timetable" | "flashcards" | "quiz" | "settings";
 
 type Dest = { href: string; label: string; icon: IconName; on: (a: RailSection) => boolean };
 
@@ -29,7 +30,7 @@ const DESTINATIONS: Dest[] = [
   { href: "/app/quiz", label: t("navQuiz"), icon: "trophy", on: (a) => a === "quiz" },
 ];
 
-/** Account panel in an Astryx Popover: the signed-in email and sign-out (which first clears the device clipboard). */
+/** Account panel in an Astryx Popover: the signed-in email, a link to Settings, and sign-out (which first clears the device clipboard). */
 function AccountMenu({ account, trigger, placement }: { account?: RailAccount; trigger: ReactElement; placement: "above" | "end" }) {
   const [open, setOpen] = useState(false);
   return (
@@ -39,6 +40,7 @@ function AccountMenu({ account, trigger, placement }: { account?: RailAccount; t
           {account ? (
             <>
               <Text type="supporting" maxLines={1}>{account.email}</Text>
+              <Button href="/app/settings" variant="secondary" size="lg" label={t("navSettings")} onClick={() => setOpen(false)} className={styles.item} />
               <form action={account.signOut} onSubmit={() => clearDeviceClipboard()}>
                 <Button type="submit" variant="primary" size="lg" label={t("signOut")} className={styles.item} />
               </form>
@@ -74,7 +76,7 @@ export function AppRail({ active, account }: { active: RailSection; account?: Ra
             <AccountMenu
               account={account}
               placement="end"
-              trigger={<Button variant="ghost" size="lg" label={t("navSettings")} icon={<Icon name="settings" />} className={styles.item} />}
+              trigger={<Button variant={active === "settings" ? "secondary" : "ghost"} size="lg" label={t("navSettings")} icon={<Icon name="settings" />} className={styles.item} />}
             />
           }
         >
@@ -112,7 +114,7 @@ export function AppRail({ active, account }: { active: RailSection; account?: Ra
           <AccountMenu
             account={account}
             placement="above"
-            trigger={<Button isIconOnly variant="secondary" size="lg" label={t("navSettings")} icon={<Icon name="settings" size={20} />} className={styles.item} />}
+            trigger={<Button isIconOnly variant={active === "settings" ? "primary" : "secondary"} size="lg" label={t("navSettings")} icon={<Icon name="settings" size={20} />} className={styles.item} />}
           />
         </HStack>
       </nav>

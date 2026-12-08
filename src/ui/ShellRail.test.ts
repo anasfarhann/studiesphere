@@ -1,4 +1,5 @@
-import { cleanup, render, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { createElement, type ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Providers } from "@/app/providers";
@@ -22,6 +23,8 @@ describe("railSection", () => {
     expect(railSection("/app/timetable")).toBe("timetable");
     expect(railSection("/app/flashcards/d1/study")).toBe("flashcards");
     expect(railSection("/app/quiz/r1")).toBe("quiz");
+    expect(railSection("/app/settings")).toBe("settings");
+    expect(railSection("/app/settings/admin")).toBe("settings");
   });
 });
 
@@ -77,6 +80,25 @@ describe("ShellRail on wide screens", () => {
     const w = within(container.querySelector(".astryx-side-nav") as HTMLElement);
     const logo = w.getByRole("link", { name: "Studiesphere home" });
     expect(logo.textContent).toBe("studiesphere");
+  });
+});
+
+describe("ShellRail on settings", () => {
+  it("marks no destination current and offers Settings above Sign out in the account popover", async () => {
+    const { container } = renderRail("/app/settings");
+    const side = container.querySelector(".astryx-side-nav") as HTMLElement;
+    const w = within(side);
+    for (const name of ["Home", "Timetable", "Flashcards", "Quiz rooms"]) expect(w.getByRole("link", { name }).getAttribute("aria-current")).toBeNull();
+    await userEvent.click(w.getByRole("button", { name: "Settings" }));
+    // Both menus (side nav and phone bar) hold the same panel; check each.
+    const panels = (await screen.findAllByText("a@b.co")).map((email) => email.parentElement as HTMLElement);
+    expect(panels).toHaveLength(2);
+    for (const panel of panels) {
+      const settings = within(panel).getByRole("link", { name: "Settings", hidden: true });
+      expect(settings.getAttribute("href")).toBe("/app/settings");
+      const signOut = within(panel).getByRole("button", { name: "Sign out", hidden: true });
+      expect(settings.compareDocumentPosition(signOut) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
   });
 });
 

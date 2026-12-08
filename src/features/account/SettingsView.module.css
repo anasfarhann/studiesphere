@@ -1,0 +1,69 @@
+/* Settings page, tokens only. One column of section cards; on a phone each card fills the width. */
+.main {
+  min-inline-size: 0;
+}
+
+.column {
+  inline-size: 100%;
+  max-inline-size: 40rem;
+}
+
+.section {
+  min-inline-size: 0;
+}
+
+.who {
+  min-inline-size: 0;
+}
+
+/* Long names and email addresses wrap instead of pushing the page wider than a 320px screen. */
+.wrap {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-3) var(--spacing-6);
+  margin: 0;
+}
+
+/* Each fact may shrink to the card's width, so a long email wraps inside it. */
+.facts > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.facts dd {
+  margin: 0;
+}
+
+/* Text inputs: Astryx's large control is shorter than 44px. */
+.touch {
+  min-block-size: var(--spacing-11);
+}
+
+/* The updates checkbox: its label is the tap target, lifted to 44px. */
+.check :global(.astryx-checkbox-label) {
+  min-block-size: var(--spacing-11);
+}
+
+/* Each theme choice row is a full-height tap target. */
+.radios > * {
+  min-block-size: var(--spacing-11);
+}
+
+.links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Each link gets a full-height tap area; the email address may wrap on a narrow phone. */
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--spacing-11);
+  overflow-wrap: anywhere;
+}

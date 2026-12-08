@@ -1,0 +1,96 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+const overflowX = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+async function expectTouchTargets(targets: Locator[]) {
+  let i = 0;
+  for (const target of targets) {
+    await target.scrollIntoViewIfNeeded();
+    const box = await target.boundingBox();
+    i += 1;
+    expect(box, `target ${i} has a box`).not.toBeNull();
+    expect(box!.height, `target ${i} height`).toBeGreaterThanOrEqual(44);
+    expect(box!.width, `target ${i} width`).toBeGreaterThanOrEqual(44);
+  }
+}
+
+function brightness(rgb: string): number {
+  const m = rgb.match(/\d+(\.\d+)?/g);
+  if (!m) throw new Error(`unparseable colour ${rgb}`);
+  const [r, g, b] = m.map(Number);
+  return 0.299 * r + 0.587 * g + 0.114 * b;
+}
+
+const main = (page: Page) => page.getByRole("main");
+
+for (const width of [320, 1280]) {
+  test.describe(`settings at ${width}px`, () => {
+    test.use({ viewport: { width, height: 800 } });
+
+    test("no horizontal scroll, targets at least 44px", async ({ page }) => {
+      await page.goto("/dev/settings?admin=1");
+      await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+      const m = main(page);
+      const role = m.getByRole("radiogroup", { name: "I am a" });
+      const theme = m.getByRole("radiogroup", { name: "Theme" });
+      await expectTouchTargets([
+        m.locator(".astryx-text-input").filter({ has: page.getByLabel("Name", { exact: true }) }),
+        ...["Student", "Teacher", "Parent"].map((n) => role.getByRole("radio", { name: n })),
+        m.locator(".astryx-text-input").filter({ has: page.getByLabel("School, college or university") }),
+        m.locator(".astryx-text-input").filter({ has: page.getByLabel("Level") }),
+        m.locator(".astryx-text-input").filter({ has: page.getByLabel("Add a subject") }),
+        m.getByRole("button", { name: "Add", exact: true }),
+        ...(await m.getByRole("button", { name: /^Remove / }).all()),
+        m.locator('[role="radiogroup"] > *').filter({ has: page.getByRole("radio", { name: "Friend or classmate" }) }),
+        m.locator("label").filter({ hasText: "Send me updates" }),
+        m.getByRole("button", { name: "Save profile" }),
+        ...["Light", "Dark", "Match device"].map((n) => theme.locator("> *").filter({ has: page.getByRole("radio", { name: n }) })),
+        m.getByRole("link", { name: "Terms of Service" }),
+        m.getByRole("link", { name: "Privacy Policy" }),
+        m.getByRole("link", { name: /^Email us at / }),
+        m.getByRole("link", { name: "Open admin" }),
+      ]);
+      expect(await overflowX(page)).toBeLessThanOrEqual(0);
+      // The long email wraps inside its card instead of being cut off.
+      const email = m.getByText("aisyah.abdulrahman.longaddress@example.com");
+      const card = m.locator("section").filter({ has: page.getByRole("heading", { name: "Profile" }) });
+      const [e, c] = [await email.boundingBox(), await card.boundingBox()];
+      expect(e!.x + e!.width).toBeLessThanOrEqual(c!.x + c!.width);
+      await expect(theme.getByText("Match device")).toBeVisible();
+    });
+
+    test("the account menu has a 44px Settings link", async ({ page }) => {
+      await page.goto("/dev/settings");
+      await page.getByRole("button", { name: "Settings" }).filter({ visible: true }).click();
+      const link = page.getByRole("link", { name: "Settings" }).filter({ visible: true });
+      await expect(link).toHaveAttribute("href", "/app/settings");
+      await expectTouchTargets([link]);
+    });
+  });
+}
+
+test("choosing Dark sets the ss-theme cookie and the page is dark after a reload", async ({ page, context }) => {
+  await context.clearCookies();
+  await page.goto("/dev/settings");
+  const theme = main(page).getByRole("radiogroup", { name: "Theme" });
+  await expect(theme.getByRole("radio", { name: "Light" })).toBeChecked();
+  await theme.getByRole("radio", { name: "Dark" }).click();
+  await expect(page.getByText("Appearance saved").first()).toBeVisible();
+  await expect.poll(async () => (await context.cookies()).find((c) => c.name === "ss-theme")?.value).toBe("dark");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  expect(brightness(await page.evaluate(() => getComputedStyle(document.body).backgroundColor))).toBeLessThan(80);
+  await expect(main(page).getByRole("radiogroup", { name: "Theme" }).getByRole("radio", { name: "Dark" })).toBeChecked();
+});
+
+test("?admin=1 shows the Admin link; without it there is none", async ({ page }) => {
+  await page.goto("/dev/settings");
+  await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Admin" })).toHaveCount(0);
+  await page.goto("/dev/settings?admin=1");
+  await expect(page.getByRole("heading", { level: 2, name: "Admin" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open admin" })).toHaveAttribute("href", "/app/settings/admin");
+});
