@@ -1,4 +1,5 @@
 import type { TimetableEntry } from "./types";
+import { addDays, isoWeekdayOf } from "./week";
 
 /*
  * Pure layout maths for the week grid and day lists. Times are minutes since local midnight.
@@ -89,10 +90,15 @@ export function overlapLanes<T extends Pick<TimetableEntry, "id" | "startsAt" | 
   return out;
 }
 
-/** Monday to Friday always; Saturday and Sunday only when a class falls on them. */
-export function visibleWeekdays(entries: Pick<TimetableEntry, "weekday">[]): number[] {
+/**
+ * Monday to Friday always; Saturday and Sunday only when a class falls on them. Given the week's Monday, a one-off
+ * counts only when its date is in that week (a Saturday exam shows Saturday in its own week, not every week).
+ */
+export function visibleWeekdays(entries: (Pick<TimetableEntry, "weekday"> & { onDate?: string | null })[], monday?: string): number[] {
+  const sunday = monday ? addDays(monday, 6) : null;
+  const inWeek = (e: { onDate?: string | null }) => !e.onDate || !monday || !sunday || (e.onDate >= monday && e.onDate <= sunday);
   const days = [1, 2, 3, 4, 5];
-  for (const d of [6, 7]) if (entries.some((e) => e.weekday === d)) days.push(d);
+  for (const d of [6, 7]) if (entries.some((e) => e.weekday === d && inWeek(e))) days.push(d);
   return days;
 }
 
@@ -101,6 +107,40 @@ export function classesOn<T extends Pick<TimetableEntry, "weekday" | "startsAt" 
   return entries
     .filter((e) => e.weekday === weekday)
     .sort((a, b) => parseTime(a.startsAt) - parseTime(b.startsAt) || parseTime(a.endsAt) - parseTime(b.endsAt) || a.title.localeCompare(b.title));
+}
+
+/** One date's classes, earliest first: the weekly classes on its weekday and the one-offs on that exact date. */
+export function classesOnDate<T extends Pick<TimetableEntry, "weekday" | "onDate" | "startsAt" | "endsAt" | "title">>(entries: T[], date: string): T[] {
+  const weekday = isoWeekdayOf(date);
+  return classesOn(
+    entries.filter((e) => (e.onDate ? e.onDate === date : e.weekday === weekday)),
+    weekday,
+  );
+}
+
+/** The wall-clock date ("YYYY-MM-DD") of a Date, read from its local fields. */
+export function dateOf(d: Date): string {
+  const p = (n: number, w = 2) => String(n).padStart(w, "0");
+  return `${p(d.getFullYear(), 4)}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+const klParts = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Kuala_Lumpur",
+  year: "numeric",
+  month: "numeric",
+  day: "numeric",
+  hour: "numeric",
+  minute: "numeric",
+  hourCycle: "h23",
+});
+
+/**
+ * Kuala Lumpur's wall clock at an instant, as a Date whose local fields (date, hours, minutes) read that time, so the
+ * timetable's days and now line follow Malaysian time whatever zone the browser is in.
+ */
+export function klWallClock(instant: Date): Date {
+  const f = Object.fromEntries(klParts.formatToParts(instant).map((p) => [p.type, Number(p.value)]));
+  return new Date(f.year, f.month - 1, f.day, f.hour, f.minute);
 }
 
 /** Where the now line sits in the day column (percent), or null outside the hour axis. */

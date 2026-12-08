@@ -1,7 +1,7 @@
 /** All user-facing copy for the timetable. Plain, specific, no exclamation marks. */
 export const copy = {
   title: "Timetable",
-  description: "Classes you add here repeat every week.",
+  description: "Your weekly classes, plus one-off dates like exams and extra classes.",
   addClass: "Add class",
   editClass: "Edit class",
   save: "Save",
@@ -13,10 +13,15 @@ export const copy = {
   openNotesFor: "Open notes for {title}",
   openTimetable: "Open timetable",
   editLabel: "Edit {title}, {time}",
+  editLabelOnce: "Edit {title}, {time}, one-off on {date}",
+  oneOff: "One-off",
   emptyTitle: "Your week is empty",
-  emptyBody: "Add a class once and it repeats every week. Link it to a folder to open its notes from the timetable.",
+  emptyBody: "Add a class that repeats every week, or one on a single date like an exam. Link it to a folder to open its notes from the timetable.",
   emptyFigure: "A row of school lockers",
   weekGrid: "Week",
+  weekNav: "Choose week",
+  previousWeek: "Previous week",
+  nextWeek: "Next week",
   dayPicker: "Day",
   noClassesDay: "No classes on {day}",
   todayTitle: "Today's classes",
@@ -61,6 +66,7 @@ export const copy = {
   },
   days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
   daysShort: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+  months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
   monthsShort: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
 } as const;
 

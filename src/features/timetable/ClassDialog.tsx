@@ -22,6 +22,7 @@ import styles from "./timetable.module.css";
 import type { FormState, TimetableActions, TimetableEntry, TimetableFolder } from "./types";
 import { LOCATION_MAX, TITLE_MAX, validateClass, type ClassErrors, type ClassKind } from "./validate";
 import { nativeInputProps } from "@/ui/nativeProps";
+import { isDate, isoWeekdayOf } from "./week";
 
 const DEFAULT_COLOR = SUBJECT_COLORS.find((c) => c.label === "colorLavender")?.hex ?? SUBJECT_COLORS[0].hex;
 const dayOptions = copy.days.map((d, i) => ({ value: String(i + 1), label: d }));
@@ -35,7 +36,8 @@ const error = (message?: string) => (message ? { type: "error" as const, message
  *
  * Repeats picks the kind: every week (a Day) or one date (a date field in place of Day). The kind is always posted, so
  * editing keeps a one-off a one-off. A new one-off starts on `defaultDate` (the day the timetable is showing), else
- * today in Kuala Lumpur. Switching kinds keeps the other kind's value, so switching back restores it.
+ * today in Kuala Lumpur. Switching to one date keeps the day's value; switching back to every week sets Day to the
+ * chosen date's weekday.
  */
 export function ClassDialog({
   entry,
@@ -77,6 +79,13 @@ export function ClassDialog({
     ? [...SUBJECT_COLORS.map((c) => ({ hex: c.hex, name: t(c.label) })), { hex: entry.color, name: entry.color }]
     : SUBJECT_COLORS.map((c) => ({ hex: c.hex, name: t(c.label) })));
 
+  // Back to every week from a date: Day follows the date's weekday, so it is not left on a stale day.
+  const switchKind = (v: string) => {
+    const next: ClassKind = v === "once" ? "once" : "weekly";
+    if (next === "weekly" && kind === "once" && onDate && isDate(onDate)) setWeekday(String(isoWeekdayOf(onDate)));
+    setKind(next);
+  };
+
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     const v = validateClass(new FormData(e.currentTarget));
     if (!v.ok) {
@@ -117,7 +126,7 @@ export function ClassDialog({
             <Text as="p" weight="semibold">
               {copy.fields.repeats}
             </Text>
-            <SegmentedControl label={copy.fields.repeats} size="lg" layout="fill" value={kind} onChange={(v) => setKind(v === "once" ? "once" : "weekly")}>
+            <SegmentedControl label={copy.fields.repeats} size="lg" layout="fill" value={kind} onChange={switchKind}>
               <SegmentedControlItem value="weekly" label={copy.fields.everyWeek} />
               <SegmentedControlItem value="once" label={copy.fields.oneDate} />
             </SegmentedControl>

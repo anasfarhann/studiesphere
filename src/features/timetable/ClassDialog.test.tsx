@@ -195,6 +195,17 @@ describe("repeats", () => {
     expect(posted(a.create)).toMatchObject({ kind: "weekly", weekday: "4" });
     expect(posted(a.create)).not.toHaveProperty("onDate");
   });
+  it("switching from One date to Every week sets Day to the chosen date's weekday", async () => {
+    const a = actions();
+    render(<ClassDialog folders={folders} defaultWeekday={1} defaultDate="2026-12-14" actions={a} onClose={() => {}} />);
+    await userEvent.click(screen.getByRole("radio", { name: "One date" }));
+    await replaceDate("03/01/2027"); // a Sunday
+    await userEvent.click(screen.getByRole("radio", { name: "Every week" }));
+    expect(screen.getByRole("combobox", { name: "Day" })).toHaveTextContent("Sunday");
+    fireEvent.change(screen.getByRole("textbox", { name: "Title" }), { target: { value: "Revision" } });
+    await save("Add class");
+    expect(posted(a.create)).toMatchObject({ kind: "weekly", weekday: "7" });
+  });
 });
 
 describe("edit preserves kind", () => {

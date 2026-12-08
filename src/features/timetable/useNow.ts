@@ -1,13 +1,15 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { klWallClock } from "./layout";
 
 /*
- * The user's local time to the minute. During server render (and hydration) it is null, so nothing that depends
- * on the client's clock or time zone is in the server HTML: no hydration mismatch.
+ * Kuala Lumpur's wall-clock time to the minute (weeks and days follow Malaysian time, like the server's todayInKL),
+ * as a Date whose local fields read that time. During server render (and hydration) it is null, so nothing that
+ * depends on the client's clock is in the server HTML: no hydration mismatch.
  */
 const key = () => {
-  const d = new Date();
+  const d = klWallClock(new Date());
   return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}-${d.getHours()}-${d.getMinutes()}`;
 };
 const subscribe = (cb: () => void) => {
@@ -16,6 +18,7 @@ const subscribe = (cb: () => void) => {
 };
 const none = () => null;
 
+/** Now in Kuala Lumpur, or `override` (a fixture's wall-clock time, read as Kuala Lumpur time). */
 export function useNow(override?: Date): Date | null {
   const k = useSyncExternalStore(subscribe, key, none);
   if (override) return override;

@@ -18,13 +18,17 @@
   border-block-end: var(--border-width) solid var(--color-border);
 }
 
+/* "Mon 14 Dec" and "Today" wrap onto lines of their own in narrow columns (the date never splits from its month). */
 .dayHead {
   display: flex;
-  gap: var(--spacing-1-5);
+  flex-wrap: wrap;
+  column-gap: var(--spacing-1-5);
   min-inline-size: 0;
   min-block-size: var(--spacing-11);
+  padding-block: var(--spacing-1);
   padding-inline: var(--spacing-3);
   align-items: center;
+  align-content: center;
   border-inline-start: var(--border-width) solid var(--color-border);
 }
 
@@ -297,6 +301,12 @@
   min-inline-size: 0;
 }
 
+@media (max-width: 63.99em) {
+  .dayHead {
+    padding-inline: var(--spacing-2);
+  }
+}
+
 @media (max-width: 47.99em) {
   .weekOnly {
     display: none;
@@ -348,5 +358,18 @@
 
 /* Repeats segments are buttons inside the segmented control; the control hugs them, so each is lifted to 44px. */
 .repeats button[role="radio"] {
+  min-block-size: var(--spacing-11);
+}
+
+/* The calendar mark before a one-off's title or "One-off" text: inline with the text, a small gap after it. */
+.onceMark {
+  display: inline-flex;
+  vertical-align: text-bottom;
+  margin-inline-end: var(--spacing-1);
+}
+
+/* Week navigation: previous, Today and next, each at least 44px. */
+.weekStep {
+  min-inline-size: var(--spacing-11);
   min-block-size: var(--spacing-11);
 }

@@ -7,7 +7,8 @@ import { VStack } from "@astryxdesign/core/VStack";
 import { subjectHueToken } from "@/features/library/colors";
 import { Icon } from "@/ui/icons";
 import { copy, fill } from "./copy";
-import { hasEnded, minutesOfDay, nowIndex, timeRange, toHHMM } from "./layout";
+import { classLabel } from "./classLabel";
+import { hasEnded, minutesOfDay, nowIndex, toHHMM } from "./layout";
 import { NowRule } from "./NowRule";
 import styles from "./timetable.module.css";
 import type { TimetableEntry } from "./types";
@@ -44,8 +45,15 @@ function RowBody({ entry, compact }: { entry: TimetableEntry; compact: boolean }
         <Text type={compact ? "label" : "large"} weight="medium" maxLines={1}>
           {entry.title}
         </Text>
-        {entry.location && (
+        {(entry.location || entry.onDate) && (
           <Text type="supporting" maxLines={1}>
+            {entry.onDate && (
+              <span className={styles.onceMark}>
+                <Icon name="calendar" size={12} />
+              </span>
+            )}
+            {entry.onDate && copy.oneOff}
+            {entry.onDate && entry.location && " · "}
             {entry.location}
           </Text>
         )}
@@ -55,7 +63,7 @@ function RowBody({ entry, compact }: { entry: TimetableEntry; compact: boolean }
 }
 
 /**
- * One day's classes as rows: time column, colour stripe, title and location. When `now` is given (the day is
+ * One day's classes as rows: time column, colour stripe, title and location (a one-off says so beside a calendar mark). When `now` is given (the day is
  * today) the now line sits between the classes that have ended and the rest. `onEdit` makes rows open the dialog;
  * `compact` is the dashboard's smaller, read-only version.
  */
@@ -96,7 +104,7 @@ export function DayList({
                   <HStack gap={1} vAlign="center">
                     {onEdit ? (
                       // Kept raw: a time column, colour stripe and two text lines in one target, which an Astryx Button label cannot hold.
-                      <button type="button" onClick={() => onEdit(e)} aria-label={fill(copy.editLabel, { title: e.title, time: timeRange(e) })} className={styles.rowMain}>
+                      <button type="button" onClick={() => onEdit(e)} aria-label={classLabel(e)} className={styles.rowMain}>
                         <RowBody entry={e} compact={false} />
                       </button>
                     ) : (

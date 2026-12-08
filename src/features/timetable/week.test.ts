@@ -5,6 +5,7 @@ import {
   addYears,
   entriesForWeek,
   formatDayHeader,
+  formatDayLong,
   formatWeekRange,
   isDate,
   isoWeekdayOf,
@@ -101,5 +102,12 @@ describe("entriesForWeek", () => {
       { ...sunday, date: "2027-01-03" },
     ]);
     expect(entriesForWeek([weekly, sunday, nextWeek, lastWeek], "2027-01-04").map((e) => e.id)).toEqual(["w", "n"]);
+  });
+});
+
+describe("formatDayLong", () => {
+  it("spells the weekday out with the day and month", () => {
+    expect(formatDayLong("2026-12-16")).toBe("Wednesday 16 December");
+    expect(formatDayLong("2027-01-03")).toBe("Sunday 3 January");
   });
 });

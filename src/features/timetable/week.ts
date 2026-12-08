@@ -88,6 +88,12 @@ export function formatDayHeader(date: string): string {
   return `${copy.daysShort[isoWeekdayOf(date) - 1]} ${d} ${m}`;
 }
 
+/** "Wednesday 16 December". */
+export function formatDayLong(date: string): string {
+  const t = must(date);
+  return `${copy.days[isoWeekdayOf(date) - 1]} ${t.getUTCDate()} ${copy.months[t.getUTCMonth()]}`;
+}
+
 /** "14 – 20 Dec 2026", "30 Nov – 6 Dec 2026", or across a year "28 Dec 2026 – 3 Jan 2027". */
 export function formatWeekRange(monday: string): string {
   const a = parts(monday);
