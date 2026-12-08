@@ -12,6 +12,7 @@ import { PersistentCanvas } from "@/canvas/react/PersistentCanvas";
 import { FileStatus } from "@/canvas/react/FileStatus";
 import { PhotoStatus } from "@/canvas/react/PhotoStatus";
 import { RecordingBar } from "@/canvas/react/RecordingBar";
+import { CanvasTitlePill } from "@/app/(app)/app/p/[pageId]/CanvasTitlePill";
 
 import { DEMO_THUMB_URL } from "./demo-thumb";
 
@@ -153,6 +154,9 @@ export function DevCanvas() {
     exists: () => attachments.service.previewExists({ ownerId: attachments.ownerId, pageId: DEV_PAGE }),
   }));
   const search = useSyncExternalStore(subscribeNone, readSearch, () => "");
-  const extra: ReactNode = new URLSearchParams(search).get("demo") === "notices" ? <DemoNotices /> : null;
-  return <PersistentCanvas pageId={DEV_PAGE} store={store} queue={queue} attachments={attachments} snapshots={snapshots} extraNotices={extra} preview={preview} />;
+  const demo = new URLSearchParams(search).get("demo");
+  const extra: ReactNode = demo === "notices" ? <DemoNotices /> : null;
+  // `?demo=title`: the title pill a real page shows, to check how the top bar wraps around it.
+  const header: ReactNode = demo === "title" ? <CanvasTitlePill backHref="/dev/folder" title="Page · 7 Dec" folder="Quick notes" pageId={DEV_PAGE} /> : undefined;
+  return <PersistentCanvas pageId={DEV_PAGE} store={store} queue={queue} attachments={attachments} snapshots={snapshots} header={header} extraNotices={extra} preview={preview} />;
 }

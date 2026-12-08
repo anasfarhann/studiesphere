@@ -64,8 +64,10 @@
   touch-action: manipulation;
 }
 
+/* Same pitch as the tool pill's buttons (--tool-gap), so the two rows read as one rhythm on phones. */
 .cluster {
   flex-shrink: 0;
+  gap: var(--tool-gap);
   pointer-events: auto;
 }
 
@@ -83,6 +85,79 @@
 .tool {
   min-block-size: var(--spacing-11);
   min-inline-size: var(--spacing-11);
+}
+
+/*
+ * The tool pill's contents: the six drawing tools, a rule, then photo / record / file. Every button is one 44px
+ * square at the same pitch (--tool-gap), in the drawing tools and the inserts alike. Doubled classes: the Astryx
+ * stacks' own rules are more specific than one class.
+ */
+.bar {
+  --tool-gap: var(--spacing-2);
+}
+
+.tools.tools,
+.group.group {
+  flex-wrap: nowrap;
+  gap: var(--tool-gap);
+}
+
+/* One row (tablet and up): a vertical rule, inset from the pill's edges, between drawing and inserting. */
+.ruleRow.ruleRow {
+  align-self: center;
+  block-size: var(--spacing-6);
+  margin-inline: var(--spacing-1);
+}
+
+.ruleGrid.ruleGrid {
+  display: none;
+}
+
+/*
+ * Phones (the nine buttons don't fit one row below about 513px): the pill hugs its contents at the left edge, under
+ * the title and the undo row, as a six-column grid. Row 1 is the drawing tools, then a full-width rule, then the
+ * inserts in the first three columns, so every button lines up with the one above it.
+ */
+@media (max-width: 32.9375em) {
+  .center.center {
+    justify-content: flex-start;
+  }
+
+  .tools.tools {
+    display: grid;
+    grid-template-columns: repeat(6, var(--spacing-11));
+    gap: var(--tool-gap);
+  }
+
+  .tools > .group.group {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+
+  .ruleRow.ruleRow {
+    display: none;
+  }
+
+  /* The options hang from the pill's start edge, as the pill does from the page's. */
+  .pillWrap .options {
+    inset-inline-start: 0;
+    translate: none;
+  }
+
+  .ruleGrid.ruleGrid {
+    display: block;
+    grid-column: 1 / -1;
+    inline-size: auto;
+    margin-inline: var(--spacing-1);
+  }
+}
+
+/* At 320px six buttons and the pill's padding leave room only for the small gap. */
+@media (max-width: 22.4375em) {
+  .bar {
+    --tool-gap: var(--spacing-1);
+  }
 }
 
 /*
