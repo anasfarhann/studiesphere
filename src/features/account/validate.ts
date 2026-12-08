@@ -1,6 +1,7 @@
 import { t } from "@/i18n/en";
 import { LIMITS } from "@/lib/site";
 import { todayInKL } from "./age";
+import { cutText } from "./form-values";
 
 export type BirthDateResult =
   | { ok: true; value: string }
@@ -38,12 +39,12 @@ export function parseBirthDate(input: string, today: string = todayInKL()): Birt
   return { ok: true, value };
 }
 
-/** Trims, drops empties, de-duplicates case-insensitively, keeps the first 12, cuts each to 40. */
+/** Cuts each to 40 characters (see cutText), drops empties, de-duplicates the result case-insensitively, keeps the first 12. */
 export function cleanSubjects(input: string[]): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
   for (const raw of input) {
-    const subject = raw.trim().slice(0, LIMITS.subject);
+    const subject = cutText(raw, LIMITS.subject);
     const key = subject.toLowerCase();
     if (!subject || seen.has(key)) continue;
     seen.add(key);

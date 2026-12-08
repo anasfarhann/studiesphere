@@ -4,8 +4,14 @@ import { HEARD_FROM } from "./copy";
 /** A form field as a string ("" when missing). */
 export const formText = (form: FormData, key: string) => String(form.get(key) ?? "");
 
-/** Trimmed and cut to `max`; empty becomes null. */
-export const optionalText = (value: string, max: number) => value.trim().slice(0, max) || null;
+/**
+ * Trimmed, cut to at most `max` characters, then trimmed again (no trailing space). Counts code points as Postgres's
+ * char_length does, so an emoji is never split into a lone surrogate (which Postgres refuses).
+ */
+export const cutText = (value: string, max: number) => Array.from(value.trim()).slice(0, max).join("").trim();
+
+/** Cut as `cutText`; empty becomes null. */
+export const optionalText = (value: string, max: number) => cutText(value, max) || null;
 
 /**
  * The `heard_from` answer posted by HeardFromField: one of HEARD_FROM, or for "Other" the person's own words

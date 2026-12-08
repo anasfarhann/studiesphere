@@ -36,6 +36,14 @@ describe("cleanSubjects", () => {
       "x".repeat(40),
     ]);
   });
+  it("never splits an emoji at the 40-character limit", () => {
+    expect(cleanSubjects([`${"x".repeat(39)}🧬`])).toEqual([`${"x".repeat(39)}🧬`]);
+    expect(cleanSubjects([`${"x".repeat(39)}🧬🧪`])).toEqual([`${"x".repeat(39)}🧬`]);
+    expect(cleanSubjects([`${"x".repeat(40)}🧬`])).toEqual(["x".repeat(40)]);
+  });
+  it("trims after cutting and de-duplicates on the final value", () => {
+    expect(cleanSubjects([`${"x".repeat(39)} a`, "X".repeat(39)])).toEqual(["x".repeat(39)]);
+  });
   it("keeps at most 12", () => {
     const input = Array.from({ length: 13 }, (_, i) => `s${i}`);
     expect(cleanSubjects(input)).toHaveLength(12);
