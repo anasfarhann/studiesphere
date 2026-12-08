@@ -40,9 +40,9 @@ function AccountMenu({ account, trigger, placement }: { account?: RailAccount; t
           {account ? (
             <>
               <Text type="supporting" maxLines={1}>{account.email}</Text>
-              <Button href="/app/settings" variant="secondary" size="lg" label={t("navSettings")} onClick={() => setOpen(false)} className={styles.item} />
-              <form action={account.signOut} onSubmit={() => clearDeviceClipboard()}>
-                <Button type="submit" variant="primary" size="lg" label={t("signOut")} className={styles.item} />
+              <Button href="/app/settings" variant="secondary" size="lg" label={t("navSettings")} onClick={() => setOpen(false)} width="100%" className={styles.item} />
+              <form action={account.signOut} onSubmit={() => clearDeviceClipboard()} className={styles.menuForm}>
+                <Button type="submit" variant="primary" size="lg" label={t("signOut")} width="100%" className={styles.item} />
               </form>
             </>
           ) : (

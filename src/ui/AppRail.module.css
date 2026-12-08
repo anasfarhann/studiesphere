@@ -24,6 +24,12 @@
 }
 
 /* The bottom bar's buttons: a 44px square at least, and they never shrink out of the row at 320px. */
+/* The sign-out form fills the account panel so its button matches the Settings button's width. */
+.menuForm {
+  display: block;
+  inline-size: 100%;
+}
+
 .item {
   flex-shrink: 0;
   min-block-size: var(--spacing-11);
