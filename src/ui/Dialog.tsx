@@ -2,12 +2,21 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Dialog as AstryxDialog, DialogHeader } from "@astryxdesign/core/Dialog";
+import { Layout, LayoutContent } from "@astryxdesign/core/Layout";
 import { VStack } from "@astryxdesign/core/VStack";
+
+/**
+ * As tall as the visible viewport allows (dvh follows Safari's toolbars), less the notch / home-indicator safe areas
+ * and a margin, so a short landscape iPad or a phone still shows the whole dialog frame. Taller content scrolls inside
+ * the body while the header (title and close) stays put.
+ */
+export const DIALOG_MAX_HEIGHT = "calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 2rem)";
 
 /**
  * Modal dialog (Astryx): traps Tab, closes on Escape or backdrop tap, returns focus to the opener. `wide`: nearly the
  * whole viewport (a photo lightbox) instead of the standard width. Astryx clamps the width on narrow phones. `purpose="form"`:
- * a backdrop tap does not close it once the person has typed (Astryx), so a form keeps its text.
+ * a backdrop tap does not close it once the person has typed (Astryx), so a form keeps its text. The header stays at
+ * the top and the body scrolls when the content is taller than the screen (Astryx Layout, as its scrolling-dialog block).
  */
 export function Dialog({ title, onClose, children, wide = false, purpose }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; purpose?: "info" | "form" }) {
   const body = useRef<HTMLDivElement>(null);
@@ -23,11 +32,17 @@ export function Dialog({ title, onClose, children, wide = false, purpose }: { ti
     if (!open) onClose();
   };
   return (
-    <AstryxDialog isOpen onOpenChange={onOpenChange} purpose={purpose} width={wide ? "72rem" : undefined}>
-      <DialogHeader title={title} onOpenChange={onOpenChange} />
-      <VStack gap={4} padding={4}>
-        <div ref={body}>{children}</div>
-      </VStack>
+    <AstryxDialog isOpen onOpenChange={onOpenChange} purpose={purpose} width={wide ? "72rem" : undefined} maxHeight={DIALOG_MAX_HEIGHT}>
+      <Layout
+        header={<DialogHeader title={title} onOpenChange={onOpenChange} />}
+        content={
+          <LayoutContent padding={0}>
+            <VStack gap={4} padding={4}>
+              <div ref={body}>{children}</div>
+            </VStack>
+          </LayoutContent>
+        }
+      />
     </AstryxDialog>
   );
 }
