@@ -1,4 +1,8 @@
-/* A swatch button is 44px; the colour dot inside it is 22px with a hairline edge, and a ring when selected. */
+/*
+ * A swatch button is 44px; the colour dot inside it is 22px with a hairline edge, and a ring when selected. The edge
+ * uses the control border (at least 3:1 on the panel in both themes) so a dot the colour of the panel, such as the
+ * default near-black ink in the dark theme, stays visible.
+ */
 .swatch {
   min-block-size: var(--spacing-11);
   min-inline-size: var(--spacing-11);
@@ -9,7 +13,7 @@
   display: block;
   inline-size: 1.375rem;
   block-size: 1.375rem;
-  border: var(--border-width) solid var(--color-border);
+  border: var(--border-width) solid var(--color-border-control);
   border-radius: var(--radius-full);
 }
 

@@ -47,8 +47,9 @@ declare global {
 const preventDefault = (e: Event) => e.preventDefault();
 
 /**
- * The paper is light in every app theme: the renderer paints it and the ink in fixed colours, so what sits on it (the
- * notices, card controls, text editor, crop chrome and photo preview) is drawn in the light theme too. The wrapper is
+ * The paper is light in every app theme: the renderer paints it and the ink in fixed colours, so the canvas element
+ * and what sits on it (the notices, card controls, text editor, crop chrome and photo preview) are drawn in the light
+ * theme too. The wrapper is
  * display: contents, so it changes no layout or stacking. The toolbar, selection menu and history panel stay outside
  * and follow the app theme.
  */
@@ -300,21 +301,23 @@ export function CanvasView({ elements, attachments, onEditor, snapshots, topLeft
     <VStack className={styles.canvasView}>
       {/* The positioning context and clip for the canvas and the overlays above it: no Astryx component is a bare positioned box. */}
       <div ref={boxRef} className={styles.canvasBox}>
-        <canvas
-          ref={canvasRef}
-          data-testid="canvas"
-          aria-label={t("canvasLabel")}
-          className={styles.canvasSurface}
-          style={{
-            touchAction: "none",
-            userSelect: "none",
-            WebkitUserSelect: "none",
-            WebkitTouchCallout: "none",
-            WebkitTapHighlightColor: "transparent",
-            overscrollBehavior: "none",
-            cursor: pickState === "armed" ? "crosshair" : undefined,
-          }}
-        />
+        <OnPaper>
+          <canvas
+            ref={canvasRef}
+            data-testid="canvas"
+            aria-label={t("canvasLabel")}
+            className={styles.canvasSurface}
+            style={{
+              touchAction: "none",
+              userSelect: "none",
+              WebkitUserSelect: "none",
+              WebkitTouchCallout: "none",
+              WebkitTapHighlightColor: "transparent",
+              overscrollBehavior: "none",
+              cursor: pickState === "armed" ? "crosshair" : undefined,
+            }}
+          />
+        </OnPaper>
         <Toolbar barRef={barRef} left={topLeft} status={status} tool={tool} onTool={pickTool} optionsHidden={pickState === "armed"} renderOptions={(id) => (editor && hasOptions(id) ? <ToolOptions editor={editor} tool={id} /> : null)}
           canUndo={hist.canUndo && !cropping}
           canRedo={hist.canRedo && !cropping}

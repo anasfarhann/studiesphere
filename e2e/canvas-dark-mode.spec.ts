@@ -2,7 +2,27 @@ import { expect, test, type Page } from "@playwright/test";
 
 type EditorHook = { __editor?: unknown };
 
-test.use({ colorScheme: "dark" });
+/** Parses `rgb(...)`/`rgba(...)` into [r, g, b, a]. */
+function rgba(css: string): [number, number, number, number] {
+  const [r, g, b, a = 1] = (css.match(/\d+(\.\d+)?/g) ?? []).map(Number);
+  return [r, g, b, a];
+}
+
+/** WCAG contrast ratio of a (possibly translucent) foreground colour drawn over an opaque background. */
+function contrast(fg: string, bg: string): number {
+  const [br, bgG, bb] = rgba(bg);
+  const [fr, fgG, fb, fa] = rgba(fg);
+  const over = [fr * fa + br * (1 - fa), fgG * fa + bgG * (1 - fa), fb * fa + bb * (1 - fa)];
+  const lum = ([r, g, b]: number[]) => {
+    const [lr, lg, lb] = [r, g, b].map((v) => {
+      const c = v / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb;
+  };
+  const [hi, lo] = [lum(over), lum([br, bgG, bb])].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
 
 /** Relative luminance-ish brightness of an `rgb(...)`/`rgba(...)` string, 0..255. */
 function brightness(rgb: string): number {
@@ -80,5 +100,31 @@ test.describe("with the dark theme chosen (ss-theme=dark)", () => {
     // The floating undo button sits on an opaque dark base, not a translucent tint over the light paper.
     const undoBase = page.getByRole("button", { name: "Undo", exact: true }).locator("..");
     expect(brightness(await undoBase.evaluate((el) => getComputedStyle(el).backgroundColor))).toBeLessThan(80);
+  });
+  test("the canvas element itself is light, so the paper never flashes dark before the renderer paints", async ({ page }) => {
+    await page.goto("/dev/canvas");
+    // The canvas mounts once the page has loaded on the client; read it as soon as it exists, editor or not. Its CSS
+    // background is what shows until the renderer's first frame.
+    const canvas = page.getByTestId("canvas");
+    await canvas.waitFor({ state: "attached" });
+    const surface = await canvas.evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(brightness(surface)).toBeGreaterThan(200);
+  });
+
+  test("the unselected default ink swatch keeps a visible edge on the dark options panel", async ({ page }) => {
+    await page.goto("/dev/canvas");
+    await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);
+    await page.getByRole("button", { name: "Pen", exact: true }).click();
+    await page.getByRole("button", { name: "Colour #2563EB" }).click();
+    const black = page.getByRole("button", { name: "Colour #1B1A1F" });
+    await expect(black).toHaveAttribute("aria-pressed", "false");
+    const { edge, panel } = await black.evaluate((btn) => {
+      const dot = btn.querySelector("span[style]") as HTMLElement;
+      let n: HTMLElement | null = btn.parentElement;
+      // The first opaque surface behind the swatch is the options panel.
+      while (n && /rgba\(.*,\s*0\)$|transparent/.test(getComputedStyle(n).backgroundColor)) n = n.parentElement;
+      return { edge: getComputedStyle(dot).borderTopColor, panel: n ? getComputedStyle(n).backgroundColor : "" };
+    });
+    expect(contrast(edge, panel)).toBeGreaterThanOrEqual(3);
   });
 });
