@@ -28,6 +28,15 @@ function tables() {
       { room_id: "r0", idx: 0, prompt: "Mine?", choices: ["a", "b"] },
       { room_id: "r1", idx: 0, prompt: "Theirs", choices: ["a", "b"] },
     ],
+    // The caller played in someone else's room (r1) alongside that room's other player.
+    quiz_players: [
+      { room_id: "r1", user_id: ME, display_name: "Aisyah", score: 900, joined_at: "x" },
+      { room_id: "r1", user_id: OTHER, display_name: "Fellow player", score: 400, joined_at: "x" },
+    ],
+    quiz_answers: [
+      { room_id: "r1", idx: 0, user_id: ME, choice: 1, is_correct: true, points: 900, answered_at: "x" },
+      { room_id: "r1", idx: 0, user_id: OTHER, choice: 0, is_correct: false, points: 0, answered_at: "x" },
+    ],
   };
 }
 
@@ -52,7 +61,10 @@ describe("buildExport", () => {
     expect(file.cards.map((r) => r.id)).toEqual(["c0"]);
     expect(file.quiz_rooms.map((r) => r.id)).toEqual(["r0"]);
     expect(file.quiz_questions).toEqual([{ room_id: "r0", idx: 0, prompt: "Mine?", choices: ["a", "b"] }]);
+    expect(file.quiz_players).toEqual([{ room_id: "r1", user_id: ME, display_name: "Aisyah", score: 900, joined_at: "x" }]);
+    expect(file.quiz_answers).toEqual([{ room_id: "r1", idx: 0, user_id: ME, choice: 1, is_correct: true, points: 900, answered_at: "x" }]);
     const json = JSON.stringify(file);
+    expect(json).not.toContain("Fellow player");
     expect(json).not.toContain(OTHER);
     expect(json).not.toContain("not yours");
     expect(json).not.toContain("Theirs");
@@ -85,6 +97,7 @@ describe("buildExport", () => {
   it("fails instead of returning a partial file when a query fails", async () => {
     const { c } = client({ failTable: "cards" });
     await expect(buildExport(c, ME, null)).rejects.toThrow();
+    await expect(buildExport(client({ failTable: "quiz_answers" }).c, ME, null)).rejects.toThrow();
   });
 });
 

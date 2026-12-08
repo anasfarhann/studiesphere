@@ -34,6 +34,9 @@ export type ExportFile = {
   cards: Row[];
   quiz_rooms: Row[];
   quiz_questions: Row[];
+  /** The caller's own player and answer rows, in any room (including other people's). */
+  quiz_players: Row[];
+  quiz_answers: Row[];
   attachments: AttachmentEntry[];
 };
 
@@ -103,9 +106,11 @@ const COLUMNS = {
   cards: "id, deck_id, front, back, due_at, interval_days, ease, reps, lapses, last_reviewed_at, created_at, updated_at",
   quiz_rooms: "id, code, title, status, question_count, seconds_per_question, created_at",
   quiz_questions: "room_id, idx, prompt, choices",
+  quiz_players: "room_id, user_id, display_name, score, joined_at",
+  quiz_answers: "room_id, idx, user_id, choice, is_correct, points, answered_at",
 } as const;
 
-type OwnedTable = Exclude<keyof typeof COLUMNS, "profiles" | "quiz_rooms" | "quiz_questions">;
+type OwnedTable = Exclude<keyof typeof COLUMNS, "profiles" | "quiz_rooms" | "quiz_questions" | "quiz_players" | "quiz_answers">;
 
 /**
  * The caller's data as one JSON-ready object. `client` is the caller's own (RLS) client; every query also filters
@@ -113,7 +118,7 @@ type OwnedTable = Exclude<keyof typeof COLUMNS, "profiles" | "quiz_rooms" | "qui
  */
 export async function buildExport(client: Client, userId: string, email: string | null = null): Promise<ExportFile> {
   const owned = (table: OwnedTable) => allRows(client, table, COLUMNS[table], (q) => q.eq("owner_id", userId));
-  const [profile, subjects, notebooks, pages, canvasElements, snapshots, timetable, decks, cards, rooms, attachments] = await Promise.all([
+  const [profile, subjects, notebooks, pages, canvasElements, snapshots, timetable, decks, cards, rooms, players, answers, attachments] = await Promise.all([
     allRows(client, "profiles", COLUMNS.profiles, (q) => q.eq("id", userId)),
     owned("subjects"),
     owned("notebooks"),
@@ -124,6 +129,9 @@ export async function buildExport(client: Client, userId: string, email: string 
     owned("decks"),
     owned("cards"),
     allRows(client, "quiz_rooms", COLUMNS.quiz_rooms, (q) => q.eq("host_id", userId)),
+    // One row per room (and per question) for a user, so these orders are unique keys.
+    allRows(client, "quiz_players", COLUMNS.quiz_players, (q) => q.eq("user_id", userId), ["room_id"]),
+    allRows(client, "quiz_answers", COLUMNS.quiz_answers, (q) => q.eq("user_id", userId), ["room_id", "idx"]),
     listAttachments(client, userId),
   ]);
   if (attachments.error) throw new Error("Export could not list attachments");
@@ -151,6 +159,8 @@ export async function buildExport(client: Client, userId: string, email: string 
     cards,
     quiz_rooms: rooms,
     quiz_questions: questions,
+    quiz_players: players,
+    quiz_answers: answers,
     attachments: attachments.files,
   };
 }
