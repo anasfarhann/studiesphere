@@ -13,7 +13,7 @@ const folders: TimetableFolder[] = [
 ];
 
 const c = (id: string, title: string, weekday: number, startsAt: string, endsAt: string, location: string | null, color: string, subjectId: string | null = null): TimetableEntry => ({
-  id, title, weekday, startsAt, endsAt, location, color, subjectId,
+  id, title, weekday, onDate: null, startsAt, endsAt, location, color, subjectId,
 });
 
 // Monday to Friday, with Biology lab and Chemistry overlapping on Wednesday.

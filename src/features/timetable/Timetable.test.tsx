@@ -9,7 +9,7 @@ afterEach(cleanup);
 
 const actions: TimetableActions = { create: vi.fn(), update: vi.fn(), remove: vi.fn() };
 const c = (id: string, title: string, weekday: number, startsAt: string, endsAt: string, subjectId: string | null = null): TimetableEntry => ({
-  id, title, weekday, startsAt, endsAt, location: "Room 1", color: "#DCD6FA", subjectId,
+  id, title, weekday, onDate: null, startsAt, endsAt, location: "Room 1", color: "#DCD6FA", subjectId,
 });
 const entries = [c("a", "Maths", 1, "09:00", "10:00", "s1"), c("b", "History", 1, "11:00", "12:00"), c("d", "PE", 3, "14:00", "15:00")];
 const monday1030 = new Date(2026, 11, 7, 10, 30);

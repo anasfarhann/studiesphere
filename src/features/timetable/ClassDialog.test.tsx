@@ -9,7 +9,7 @@ afterEach(cleanup);
 const folders = [{ id: "s1", name: "Biology" }];
 const mk = () => vi.fn<TimetableActions["create"]>().mockResolvedValue(null);
 const actions = () => ({ create: mk(), update: mk(), remove: mk() });
-const entry: TimetableEntry = { id: "e1", title: "Biology lab", weekday: 3, startsAt: "09:00", endsAt: "11:00", location: "Lab 2", color: "#C9EEDB", subjectId: "s1" };
+const entry: TimetableEntry = { id: "e1", title: "Biology lab", weekday: 3, onDate: null, startsAt: "09:00", endsAt: "11:00", location: "Lab 2", color: "#C9EEDB", subjectId: "s1" };
 
 it("labels every field and offers the palette as a radio group", () => {
   render(<ClassDialog folders={folders} defaultWeekday={2} actions={actions()} onClose={() => {}} />);

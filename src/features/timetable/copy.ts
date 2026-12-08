@@ -41,6 +41,10 @@ export const copy = {
     titleRequired: "Add a title",
     titleTooLong: "Keep the title to 80 characters",
     dayInvalid: "Pick a day",
+    repeatsInvalid: "Choose every week or one date",
+    dateInvalid: "Enter a date like 14 December 2026",
+    dateTooEarly: "Pick a date from 2000 onwards",
+    dateTooLate: "Pick a date within the next 10 years",
     timeInvalid: "Enter a time like 09:00",
     endsBeforeStarts: "Ends must be after starts",
     locationTooLong: "Keep the location to 60 characters",
@@ -52,6 +56,7 @@ export const copy = {
   },
   days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
   daysShort: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+  monthsShort: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
 } as const;
 
 export const fill = (s: string, vars: Record<string, string>) => s.replace(/\{(\w+)\}/g, (m, k: string) => vars[k] ?? m);

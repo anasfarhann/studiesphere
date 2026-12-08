@@ -101,7 +101,7 @@ const COLUMNS = {
   canvas_elements: "id, page_id, type, data, z, deleted, updated_at",
   // Snapshot metadata only: the element payloads are copies of the page and can be very large.
   page_snapshots: "id, page_id, element_count, created_at",
-  timetable_entries: "id, subject_id, title, weekday, starts_at, ends_at, location, color, created_at",
+  timetable_entries: "id, subject_id, title, weekday, on_date, starts_at, ends_at, location, color, created_at",
   decks: "id, subject_id, title, created_at, updated_at",
   cards: "id, deck_id, front, back, due_at, interval_days, ease, reps, lapses, last_reviewed_at, created_at, updated_at",
   quiz_rooms: "id, code, title, status, question_count, seconds_per_question, created_at",

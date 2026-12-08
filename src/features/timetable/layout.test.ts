@@ -3,7 +3,7 @@ import { axisHours, hasEnded, blockBox, classesOn, formatTime, hourRange, isoWee
 import type { TimetableEntry } from "./types";
 
 const e = (id: string, weekday: number, startsAt: string, endsAt: string, title = id): TimetableEntry => ({
-  id, title, weekday, startsAt, endsAt, location: null, color: "#DCD6FA", subjectId: null,
+  id, title, weekday, onDate: null, startsAt, endsAt, location: null, color: "#DCD6FA", subjectId: null,
 });
 
 describe("time parsing", () => {
