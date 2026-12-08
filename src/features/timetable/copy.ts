@@ -27,7 +27,12 @@ export const copy = {
   fields: {
     title: "Title",
     titlePlaceholder: "Maths",
+    repeats: "Repeats",
+    everyWeek: "Every week",
+    oneDate: "One date",
     day: "Day",
+    date: "Date",
+    datePlaceholder: "Pick a date",
     starts: "Starts",
     ends: "Ends",
     location: "Location",

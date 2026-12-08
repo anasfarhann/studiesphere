@@ -2,11 +2,8 @@
 
 import { useState } from "react";
 import { Banner } from "@astryxdesign/core/Banner";
-import type { ISODateString } from "@astryxdesign/core/Calendar";
 import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
-import { DateInput } from "@astryxdesign/core/DateInput";
 import { HStack } from "@astryxdesign/core/HStack";
-import { InternationalizationProvider } from "@astryxdesign/core/i18n";
 import { Link } from "@astryxdesign/core/Link";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { StackItem } from "@astryxdesign/core/Stack";
@@ -15,6 +12,7 @@ import { TextInput } from "@astryxdesign/core/TextInput";
 import { VStack } from "@astryxdesign/core/VStack";
 import { t } from "@/i18n/en";
 import { LIMITS, ROLES, type Role } from "@/lib/site";
+import { DateField } from "@/ui/DateField";
 import { forwardedAttrs, nativeInputProps } from "@/ui/nativeProps";
 import styles from "./fields.module.css";
 
@@ -69,30 +67,17 @@ export function BirthDateField({
   /** Called with true while the typed text is rejected, false once it is readable or replaced. */
   onUnreadableChange?: (unreadable: boolean) => void;
 }) {
-  const [unreadable, setUnreadable] = useState(false);
-  const message = unreadable ? t("birthDateInvalid") : error;
   return (
-    <InternationalizationProvider locale="en-MY">
-      <DateInput
-        label={t("birthDateLabel")}
-        value={value as ISODateString | undefined}
-        onChange={(v) => {
-          setUnreadable(false);
-          onUnreadableChange?.(false);
-          onChange(v);
-        }}
-        onEntryErrorChange={(entry) => {
-          setUnreadable(entry !== null);
-          onUnreadableChange?.(entry !== null);
-        }}
-        placeholder={t("birthDatePlaceholder")}
-        format="date_long"
-        controlClassName={styles.dateControl}
-        size="lg"
-        status={message ? { type: "error", message } : undefined}
-      />
-      <input type="hidden" name="birth_date" value={unreadable ? "" : (value ?? "")} />
-    </InternationalizationProvider>
+    <DateField
+      label={t("birthDateLabel")}
+      name="birth_date"
+      value={value}
+      onChange={onChange}
+      placeholder={t("birthDatePlaceholder")}
+      error={error}
+      unreadableMessage={t("birthDateInvalid")}
+      onUnreadableChange={onUnreadableChange}
+    />
   );
 }
 

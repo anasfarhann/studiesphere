@@ -345,3 +345,8 @@
 .colours > * {
   min-block-size: var(--spacing-11);
 }
+
+/* Repeats segments are buttons inside the segmented control; the control hugs them, so each is lifted to 44px. */
+.repeats button[role="radio"] {
+  min-block-size: var(--spacing-11);
+}

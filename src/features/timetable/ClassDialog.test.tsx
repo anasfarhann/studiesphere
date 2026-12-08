@@ -1,6 +1,6 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ClassDialog } from "./ClassDialog";
 import type { TimetableActions, TimetableEntry } from "./types";
 
@@ -21,7 +21,7 @@ it("labels every field and offers the palette as a radio group", () => {
   expect(screen.getByLabelText("Ends")).toHaveValue("10:00");
   expect(screen.getByRole("textbox", { name: "Location" })).toBeInTheDocument();
   expect(screen.getByRole("radiogroup", { name: "Colour" })).toBeInTheDocument();
-  expect(screen.getAllByRole("radio")).toHaveLength(6);
+  expect(within(screen.getByRole("radiogroup", { name: "Colour" })).getAllByRole("radio")).toHaveLength(6);
   expect(screen.getByRole("radio", { name: "Lavender" })).toBeChecked();
   expect(screen.getByRole("combobox", { name: "Folder" })).toHaveTextContent("No folder");
   expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
@@ -95,4 +95,135 @@ it("edit mode: prefilled, links to notes, saves with the id and deletes", async 
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
   });
   expect(Object.fromEntries(a.remove.mock.calls[0][1] as FormData)).toEqual({ id: "e1" });
+});
+
+const oneOff: TimetableEntry = { ...entry, id: "e2", title: "Maths exam", weekday: 7, onDate: "2026-12-13" };
+const posted = (fn: ReturnType<typeof mk>) => Object.fromEntries(fn.mock.calls[0][1] as FormData);
+const dateBox = () => screen.getByLabelText("Date", { selector: "input:not([type=hidden])" });
+const hiddenDate = () => document.querySelector<HTMLInputElement>('input[name="onDate"]');
+async function save(name: string) {
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name }));
+  });
+}
+async function replaceDate(text: string) {
+  await userEvent.click(dateBox());
+  await userEvent.keyboard("{Control>}a{/Control}");
+  await userEvent.keyboard(text);
+  await userEvent.tab();
+}
+
+describe("repeats", () => {
+  it("a new class repeats every week by default and posts kind weekly with its day", async () => {
+    const a = actions();
+    render(<ClassDialog folders={folders} defaultWeekday={2} defaultDate="2026-12-15" actions={a} onClose={() => {}} />);
+    expect(screen.getByRole("radiogroup", { name: "Repeats" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Every week" })).toBeChecked();
+    expect(screen.queryByLabelText("Date", { selector: "input:not([type=hidden])" })).toBeNull();
+    fireEvent.change(screen.getByRole("textbox", { name: "Title" }), { target: { value: "Maths" } });
+    await save("Add class");
+    expect(posted(a.create)).toMatchObject({ kind: "weekly", weekday: "2" });
+    expect(posted(a.create)).not.toHaveProperty("onDate");
+  });
+
+  it("One date hides Day, shows the date field set to the given default and posts kind once with the date", async () => {
+    const a = actions();
+    render(<ClassDialog folders={folders} defaultWeekday={2} defaultDate="2026-12-15" actions={a} onClose={() => {}} />);
+    await userEvent.click(screen.getByRole("radio", { name: "One date" }));
+    expect(screen.queryByRole("combobox", { name: "Day" })).toBeNull();
+    expect(dateBox()).toHaveValue("15 December 2026");
+    fireEvent.change(screen.getByRole("textbox", { name: "Title" }), { target: { value: "Maths exam" } });
+    await save("Add class");
+    expect(posted(a.create)).toMatchObject({ kind: "once", onDate: "2026-12-15", title: "Maths exam" });
+    expect(posted(a.create)).not.toHaveProperty("weekday");
+  });
+
+  it("without a default date, One date starts on today in Kuala Lumpur", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    // 23:30 UTC on 9 December is already 10 December in Kuala Lumpur.
+    vi.setSystemTime(new Date("2026-12-09T23:30:00Z"));
+    try {
+      render(<ClassDialog folders={folders} defaultWeekday={3} actions={actions()} onClose={() => {}} />);
+      await userEvent.click(screen.getByRole("radio", { name: "One date" }));
+      expect(hiddenDate()).toHaveValue("2026-12-10");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("reads a typed date day-first and posts it", async () => {
+    const a = actions();
+    render(<ClassDialog folders={folders} defaultWeekday={1} defaultDate="2026-12-14" actions={a} onClose={() => {}} />);
+    await userEvent.click(screen.getByRole("radio", { name: "One date" }));
+    await replaceDate("03/01/2027");
+    fireEvent.change(screen.getByRole("textbox", { name: "Title" }), { target: { value: "Extra class" } });
+    await save("Add class");
+    expect(posted(a.create)).toMatchObject({ kind: "once", onDate: "2027-01-03" });
+  });
+
+  it("an unreadable typed date is never posted and blocks saving", async () => {
+    const a = actions();
+    render(<ClassDialog folders={folders} defaultWeekday={1} defaultDate="2026-12-14" actions={a} onClose={() => {}} />);
+    await userEvent.click(screen.getByRole("radio", { name: "One date" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Title" }), { target: { value: "Extra class" } });
+    await replaceDate("30/02/2027");
+    expect(hiddenDate()).toHaveValue("");
+    await save("Add class");
+    expect(a.create).not.toHaveBeenCalled();
+    expect(screen.getAllByText("Enter a date like 14 December 2026").length).toBeGreaterThan(0);
+  });
+
+  it("a date out of range shows the specific message and does not submit", async () => {
+    const a = actions();
+    render(<ClassDialog folders={folders} defaultWeekday={1} defaultDate="2026-12-14" actions={a} onClose={() => {}} />);
+    await userEvent.click(screen.getByRole("radio", { name: "One date" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Title" }), { target: { value: "Extra class" } });
+    await replaceDate("01/01/1999");
+    await save("Add class");
+    expect(a.create).not.toHaveBeenCalled();
+    expect(screen.getAllByText("Pick a date from 2000 onwards").length).toBeGreaterThan(0);
+  });
+
+  it("switching back to Every week shows Day again and posts weekly without a date", async () => {
+    const a = actions();
+    render(<ClassDialog folders={folders} defaultWeekday={4} defaultDate="2026-12-17" actions={a} onClose={() => {}} />);
+    await userEvent.click(screen.getByRole("radio", { name: "One date" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Every week" }));
+    expect(screen.getByRole("combobox", { name: "Day" })).toHaveTextContent("Thursday");
+    fireEvent.change(screen.getByRole("textbox", { name: "Title" }), { target: { value: "PE" } });
+    await save("Add class");
+    expect(posted(a.create)).toMatchObject({ kind: "weekly", weekday: "4" });
+    expect(posted(a.create)).not.toHaveProperty("onDate");
+  });
+});
+
+describe("edit preserves kind", () => {
+  it("editing a weekly class posts kind weekly", async () => {
+    const a = actions();
+    render(<ClassDialog entry={entry} folders={folders} defaultWeekday={1} defaultDate="2026-12-14" actions={a} onClose={() => {}} />);
+    expect(screen.getByRole("radio", { name: "Every week" })).toBeChecked();
+    await save("Save");
+    expect(posted(a.update)).toMatchObject({ id: "e1", kind: "weekly", weekday: "3" });
+    expect(posted(a.update)).not.toHaveProperty("onDate");
+  });
+
+  it("editing a one-off opens on its date and posts kind once with that date", async () => {
+    const a = actions();
+    render(<ClassDialog entry={oneOff} folders={folders} defaultWeekday={1} defaultDate="2026-12-14" actions={a} onClose={() => {}} />);
+    expect(screen.getByRole("radio", { name: "One date" })).toBeChecked();
+    expect(screen.queryByRole("combobox", { name: "Day" })).toBeNull();
+    expect(dateBox()).toHaveValue("13 December 2026");
+    await save("Save");
+    expect(posted(a.update)).toMatchObject({ id: "e2", kind: "once", onDate: "2026-12-13" });
+  });
+
+  it("a one-off switched to every week keeps its date's weekday", async () => {
+    const a = actions();
+    render(<ClassDialog entry={oneOff} folders={folders} defaultWeekday={1} actions={a} onClose={() => {}} />);
+    await userEvent.click(screen.getByRole("radio", { name: "Every week" }));
+    expect(screen.getByRole("combobox", { name: "Day" })).toHaveTextContent("Sunday");
+    await save("Save");
+    expect(posted(a.update)).toMatchObject({ id: "e2", kind: "weekly", weekday: "7" });
+    expect(posted(a.update)).not.toHaveProperty("onDate");
+  });
 });

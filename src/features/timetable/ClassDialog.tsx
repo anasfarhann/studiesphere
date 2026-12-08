@@ -5,18 +5,22 @@ import { Banner } from "@astryxdesign/core/Banner";
 import { Grid } from "@astryxdesign/core/Grid";
 import { HStack } from "@astryxdesign/core/HStack";
 import { RadioList, RadioListItem } from "@astryxdesign/core/RadioList";
+import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { Selector } from "@astryxdesign/core/Selector";
+import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { TimeInput } from "@astryxdesign/core/TimeInput";
 import { VStack } from "@astryxdesign/core/VStack";
+import { todayInKL } from "@/features/account/age";
 import { SUBJECT_COLORS, subjectHueToken } from "@/features/library/colors";
 import { t } from "@/i18n/en";
 import { Dialog } from "@/ui/Dialog";
+import { DateField } from "@/ui/DateField";
 import { Button, ButtonLink } from "@/ui/kit";
 import { copy } from "./copy";
 import styles from "./timetable.module.css";
 import type { FormState, TimetableActions, TimetableEntry, TimetableFolder } from "./types";
-import { LOCATION_MAX, TITLE_MAX, validateClass, type ClassErrors } from "./validate";
+import { LOCATION_MAX, TITLE_MAX, validateClass, type ClassErrors, type ClassKind } from "./validate";
 import { nativeInputProps } from "@/ui/nativeProps";
 
 const DEFAULT_COLOR = SUBJECT_COLORS.find((c) => c.label === "colorLavender")?.hex ?? SUBJECT_COLORS[0].hex;
@@ -28,17 +32,24 @@ const error = (message?: string) => (message ? { type: "error" as const, message
 /**
  * Add or edit a class. Fields are checked on submit with the same rules the server uses, so mistakes show next to
  * their field without a round trip. Closes itself when the action succeeds (returns null).
+ *
+ * Repeats picks the kind: every week (a Day) or one date (a date field in place of Day). The kind is always posted, so
+ * editing keeps a one-off a one-off. A new one-off starts on `defaultDate` (the day the timetable is showing), else
+ * today in Kuala Lumpur. Switching kinds keeps the other kind's value, so switching back restores it.
  */
 export function ClassDialog({
   entry,
   folders,
   defaultWeekday,
+  defaultDate,
   actions,
   onClose,
 }: {
   entry?: TimetableEntry;
   folders: TimetableFolder[];
   defaultWeekday: number;
+  /** "YYYY-MM-DD" a new one-off starts on; defaults to today in Kuala Lumpur. */
+  defaultDate?: string;
   actions: TimetableActions;
   onClose: () => void;
 }) {
@@ -46,6 +57,8 @@ export function ClassDialog({
   const editing = !!entry;
   const [errors, setErrors] = useState<ClassErrors>({});
   const [title, setTitle] = useState(entry?.title ?? "");
+  const [kind, setKind] = useState<ClassKind>(entry?.onDate ? "once" : "weekly");
+  const [onDate, setOnDate] = useState<string | undefined>(() => entry?.onDate ?? defaultDate ?? todayInKL());
   const [weekday, setWeekday] = useState(String(entry?.weekday ?? defaultWeekday));
   const [startsAt, setStartsAt] = useState(entry?.startsAt ?? "09:00");
   const [endsAt, setEndsAt] = useState(entry?.endsAt ?? "10:00");
@@ -70,7 +83,13 @@ export function ClassDialog({
       e.preventDefault();
       setErrors(v.errors);
       const first = Object.keys(v.errors)[0];
-      e.currentTarget.querySelector<HTMLElement>(`[name="${first}"], #${CSS.escape(`${id}-${first}`)}`)?.focus();
+      const form = e.currentTarget;
+      // The date posts through a hidden input; focus the date field's text box just before it instead.
+      const target =
+        first === "onDate"
+          ? form.querySelector('input[name="onDate"]')?.previousElementSibling?.querySelector<HTMLElement>("input")
+          : form.querySelector<HTMLElement>(`[name="${first}"], #${CSS.escape(`${id}-${first}`)}`);
+      target?.focus();
     } else setErrors({});
   };
   const linked = folders.some((f) => f.id === subjectId) ? subjectId : "";
@@ -94,7 +113,32 @@ export function ClassDialog({
             placeholder={copy.fields.titlePlaceholder}
             status={error(errors.title)}
           />
-          <Selector label={copy.fields.day} htmlName="weekday" options={dayOptions} value={weekday} onChange={(v) => setWeekday(v ?? weekday)} size="lg" status={error(errors.weekday)} />
+          <VStack gap={2} className={styles.repeats}>
+            <Text as="p" weight="semibold">
+              {copy.fields.repeats}
+            </Text>
+            <SegmentedControl label={copy.fields.repeats} size="lg" layout="fill" value={kind} onChange={(v) => setKind(v === "once" ? "once" : "weekly")}>
+              <SegmentedControlItem value="weekly" label={copy.fields.everyWeek} />
+              <SegmentedControlItem value="once" label={copy.fields.oneDate} />
+            </SegmentedControl>
+          </VStack>
+          <input type="hidden" name="kind" value={kind} />
+          {kind === "once" ? (
+            <DateField
+              label={copy.fields.date}
+              name="onDate"
+              value={onDate}
+              onChange={(v) => {
+                setOnDate(v);
+                setErrors((prev) => ({ ...prev, onDate: undefined }));
+              }}
+              placeholder={copy.fields.datePlaceholder}
+              error={errors.onDate}
+              unreadableMessage={copy.errors.dateInvalid}
+            />
+          ) : (
+            <Selector label={copy.fields.day} htmlName="weekday" options={dayOptions} value={weekday} onChange={(v) => setWeekday(v ?? weekday)} size="lg" status={error(errors.weekday)} />
+          )}
           <Grid columns={2} gap={3}>
             <TimeInput id={`${id}-startsAt`} label={copy.fields.starts} value={asTime(startsAt)} onChange={(v) => setStartsAt(v ?? "")} size="lg" hourFormat="24h" status={error(errors.startsAt)} />
             <TimeInput id={`${id}-endsAt`} label={copy.fields.ends} value={asTime(endsAt)} onChange={(v) => setEndsAt(v ?? "")} size="lg" hourFormat="24h" status={error(errors.endsAt)} />

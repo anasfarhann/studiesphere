@@ -1,0 +1,16 @@
+/* The date input's text field and calendar button (a 16px icon) each get a 44px hit area inside the control. */
+.control {
+  min-block-size: var(--spacing-11);
+}
+
+.control input,
+.control button {
+  min-block-size: var(--spacing-11);
+}
+
+.control button {
+  min-inline-size: var(--spacing-11);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}

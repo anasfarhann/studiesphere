@@ -3,12 +3,19 @@ import { expect, test, type Page } from "@playwright/test";
 const url = "/dev/timetable?at=2026-12-09T10:40";
 
 /** The class dialog at a short viewport: taller than the screen, its body scrolls while the header stays in view. */
-async function expectScrollsToSave(page: Page, open: () => Promise<void>, dialogName: string, saveName: string, fill?: string) {
+async function expectScrollsToSave(page: Page, open: () => Promise<void>, dialogName: string, saveName: string, fill?: string, oneDate = false) {
   await open();
   const dlg = page.getByRole("dialog", { name: dialogName });
   await expect(dlg).toBeVisible();
   await page.waitForTimeout(500); // the dialog scales in; measure it at rest
   if (fill) await dlg.getByLabel("Title").fill(fill);
+  if (oneDate) {
+    // One date swaps Day for the date field; the body must still scroll to Save.
+    await dlg.getByRole("radio", { name: "One date" }).click();
+    await expect(dlg.getByLabel("Date", { exact: true }).and(page.locator("input:not([type=hidden])"))).toBeVisible();
+    await expect(dlg.getByRole("combobox", { name: "Day" })).toHaveCount(0);
+    await dlg.getByLabel("Title").scrollIntoViewIfNeeded();
+  }
   const viewport = page.viewportSize()!;
   const box = (await dlg.boundingBox())!;
   // The whole frame fits on screen: nothing to reach by scrolling the page behind.
@@ -68,6 +75,21 @@ for (const viewport of [
         "Add class",
         "Add class",
         "Geography",
+      );
+    });
+
+    test("Add class, One date: the body still scrolls to the add button under a fixed header", async ({ page }) => {
+      await page.goto(url);
+      await expectScrollsToSave(
+        page,
+        async () => {
+          await page.waitForLoadState("networkidle");
+          await page.getByRole("button", { name: "Add class" }).filter({ visible: true }).first().click();
+        },
+        "Add class",
+        "Add class",
+        "Mock exam",
+        true,
       );
     });
   });
