@@ -17,10 +17,14 @@ import { CONTACT_EMAIL, ROLES, type Role } from "@/lib/site";
 import { THEME_PREFS, type ThemePref } from "@/lib/theme-pref";
 import { Button, ButtonLink, PageHeader, SectionHeading } from "@/ui/kit";
 import type { MyProfile } from "./profile";
+import { UpdatesField } from "./profile-fields";
 import styles from "./SettingsView.module.css";
 
-/** Settings edits only name and role; school, level, subjects, "heard from" and updates are asked once at welcome. */
-export type SettingsProfile = Pick<MyProfile, "display_name" | "email" | "birth_date" | "role">;
+/**
+ * Settings edits name, role and the email-updates opt-in (kept so consent can be withdrawn as easily as it was given);
+ * school, level, subjects and "heard from" are asked once at welcome.
+ */
+export type SettingsProfile = Pick<MyProfile, "display_name" | "email" | "birth_date" | "role" | "marketing_opt_in">;
 
 /** Server actions, injected so the dev fixture can pass fakes. */
 export type SettingsActions = {
@@ -214,6 +218,7 @@ function ProfileSection({ profile, save }: { profile: SettingsProfile; save: Set
           }}
           error={roleError}
         />
+        <UpdatesField initial={profile.marketing_opt_in} />
         {serverError && <Banner status="error" title={serverError} role="alert" />}
         <HStack>
           <Button type="submit" size="lg" disabled={pending}>

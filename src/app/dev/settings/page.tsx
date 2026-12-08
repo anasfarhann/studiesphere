@@ -11,6 +11,7 @@ const profile: SettingsProfile = {
   email: "aisyah.abdulrahman.longaddress@example.com",
   birth_date: "2010-04-03",
   role: "student",
+  marketing_opt_in: false,
 };
 
 async function fakeSave(): Promise<{ error?: string }> {

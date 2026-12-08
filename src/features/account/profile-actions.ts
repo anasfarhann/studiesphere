@@ -8,8 +8,9 @@ import { createServerClient } from "@/lib/supabase/server";
 import { formText } from "./form-values";
 
 /**
- * Saves the Profile section of Settings. Writes only name and role. Birth date, plan and admin status are never read from
- * the form, and the welcome answers (school, level, subjects, heard from, updates) are left as they are. Everything is checked again here.
+ * Saves the Profile section of Settings: name, role and the email-updates opt-in. Birth date, plan and admin status are
+ * never read from the form, and the other welcome answers (school, level, subjects, heard from) are left as they are.
+ * Everything is checked again here.
  */
 export async function saveProfile(form: FormData): Promise<{ error?: string }> {
   const user = await getUser();
@@ -26,6 +27,8 @@ export async function saveProfile(form: FormData): Promise<{ error?: string }> {
     .update({
       display_name: name,
       role,
+      // A checkbox posts only when ticked, so a missing value means "no emails".
+      marketing_opt_in: form.get("marketing_opt_in") === "on",
     })
     .eq("id", user.id);
   if (error) return { error: t("settingsSaveFailed") };

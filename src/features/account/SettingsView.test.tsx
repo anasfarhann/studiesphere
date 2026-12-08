@@ -24,6 +24,7 @@ const profile: SettingsProfile = {
   email: "aisyah@example.com",
   birth_date: "2010-04-03",
   role: "student",
+  marketing_opt_in: true,
 };
 
 function fakes() {
@@ -76,15 +77,21 @@ describe("SettingsView", () => {
     expect(document.querySelector('input[name="birth_date"]')).toBeNull();
   });
 
-  it("keeps the profile to name, role, birth date and email: the welcome questions are not asked again", () => {
+  it("keeps the email-updates opt-in so consent can be withdrawn, ticked as saved", () => {
+    renderView();
+    const box = within(section("Profile")).getByRole("checkbox", { name: welcomeCopy.updatesLabel });
+    expect(box).toBeChecked();
+    expect(document.querySelector('[name="marketing_opt_in"]')).not.toBeNull();
+  });
+
+  it("keeps the profile to name, role, birth date, email and the updates opt-in: the other welcome questions are not asked again", () => {
     renderView();
     const p = within(section("Profile"));
     expect(p.queryByLabelText(welcomeCopy.schoolLabel)).not.toBeInTheDocument();
     expect(p.queryByLabelText(welcomeCopy.levelLabel)).not.toBeInTheDocument();
     expect(p.queryByText(welcomeCopy.subjectsLabel)).not.toBeInTheDocument();
     expect(p.queryByText(welcomeCopy.heardFromLabel)).not.toBeInTheDocument();
-    expect(p.queryByRole("checkbox")).not.toBeInTheDocument();
-    for (const name of ["school", "level", "subjects", "heard_from", "marketing_opt_in"]) {
+    for (const name of ["school", "level", "subjects", "heard_from"]) {
       expect(document.querySelector(`[name="${name}"]`)).toBeNull();
     }
   });

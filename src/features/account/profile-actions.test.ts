@@ -53,10 +53,10 @@ describe("saveProfile", () => {
     expect(update).not.toHaveBeenCalled();
   });
 
-  it("saves only the name and role for the signed-in user", async () => {
+  it("saves only the name, role and updates opt-in for the signed-in user", async () => {
     expect(await saveProfile(form(good))).toEqual({});
     expect(from).toHaveBeenCalledWith("profiles");
-    expect(sentRow()).toEqual({ display_name: "Aisyah Rahman", role: "student" });
+    expect(sentRow()).toEqual({ display_name: "Aisyah Rahman", role: "student", marketing_opt_in: false });
     expect(eq).toHaveBeenCalledWith("id", "u1");
     expect(revalidatePath).toHaveBeenCalledWith("/app/settings");
   });
@@ -70,12 +70,19 @@ describe("saveProfile", () => {
     expect(row).not.toHaveProperty("onboarded_at");
   });
 
-  it("leaves the welcome answers untouched, even when the form posts them or leaves them out", async () => {
-    await saveProfile(form([...good, ["school", "  "], ["level", "Form 5"], ["subjects", "Biology"], ["heard_from", "Teacher"], ["marketing_opt_in", "on"]]));
+  it("leaves the other welcome answers untouched, even when the form posts them or leaves them out", async () => {
+    await saveProfile(form([...good, ["school", "  "], ["level", "Form 5"], ["subjects", "Biology"], ["heard_from", "Teacher"]]));
     await saveProfile(form(good));
     for (const [row] of update.mock.calls) {
-      for (const key of ["school", "level", "subjects", "heard_from", "marketing_opt_in"]) expect(row).not.toHaveProperty(key);
+      for (const key of ["school", "level", "subjects", "heard_from"]) expect(row).not.toHaveProperty(key);
     }
+  });
+
+  it("saves the email-updates choice: ticked is true, unticked (absent) is false", async () => {
+    await saveProfile(form([...good, ["marketing_opt_in", "on"]]));
+    expect(sentRow()).toMatchObject({ marketing_opt_in: true });
+    await saveProfile(form(good));
+    expect(update.mock.calls.at(-1)?.[0]).toMatchObject({ marketing_opt_in: false });
   });
 
   it("reports a failed write", async () => {
