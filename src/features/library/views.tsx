@@ -68,7 +68,8 @@ export function FolderView({
         <EmptyState figure={<Figure name="drawer" label={t("folderEmptyFigure")} />} title={t("noPages")} />
       ) : (
         <VStack as="section" aria-label={t("pagesLabel")}>
-          <Grid columns={{ minWidth: 160, repeat: "fill" }} gap={4}>
+          {/* Two columns on phones, more as the page widens (views.module.css). */}
+          <Grid columns={{ minWidth: 152, repeat: "fill" }} gap={3} className={styles.pages}>
             {pages.map((p) => (
               // The card is a link, so the actions button cannot sit inside it: it is laid over the card's corner.
               <div key={p.id} className={styles.tile}>
@@ -76,7 +77,8 @@ export function FolderView({
                   <VStack gap={2}>
                     {/* The paper: the page's real preview, or a blank sheet; no Astryx component paints a bordered sheet. */}
                     <div className={styles.paper}>
-                      <AspectRatio ratio={3 / 4}>
+                      {/* 4:3, the shape of the saved preview: a compact look at the top of the page. */}
+                      <AspectRatio ratio={4 / 3}>
                         <PagePreview src={previewUrls?.[p.id]} fallback={null} />
                       </AspectRatio>
                       {audioPageIds.has(p.id) && (
@@ -87,7 +89,7 @@ export function FolderView({
                       )}
                     </div>
                     <VStack vAlign="center" paddingInlineEnd={10} className={styles.title}>
-                      <Text type="body" weight="medium" maxLines={1}>
+                      <Text type="body" weight="medium" maxLines={2} className={styles.titleText}>
                         {p.title || t("untitledPage")}
                       </Text>
                     </VStack>
