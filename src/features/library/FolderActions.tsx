@@ -9,7 +9,6 @@ import { IconButton, PillButton } from "@/ui/Button";
 import { Dialog } from "@/ui/Dialog";
 import { QUICK_SUBJECT } from "./quick-notes";
 import { DeleteFolderForm, RenameFolderForm } from "./forms";
-import "./menus.module.css";
 
 /** Rename and Delete for the folder banner, in a menu. Delete is only offered for an empty folder. */
 export function FolderActions({ folder, pageCount }: { folder: { id: string; name: string }; pageCount: number }) {

@@ -61,12 +61,19 @@ export default async function DevQuizPage({ searchParams }: { searchParams: Prom
   const hostMeta = `${CODE} · ${c.playersCount(players.length)}`;
   const playerMeta = c.playersCount(players.length);
 
+  // ?players=N pads the lobby with generated players, to check a full room keeps Start on screen.
+  const extra = Math.min(Math.max(Number(one(params.players)) || 0, 0), 200);
+  const lobbyPlayers = [
+    ...players.map((p) => ({ userId: p.user_id, name: p.display_name })),
+    ...Array.from({ length: Math.max(extra - players.length, 0) }, (_, i) => ({ userId: `x${i}`, name: `Player ${i + players.length + 1}` })),
+  ];
+
   let content: React.ReactNode;
   switch (view) {
     case "host-lobby":
       content = (
         <RoomShell title={TITLE} meta={hostMeta} onEnd={devEnd}>
-          <HostLobby code={CODE} joinUrl={`http://localhost:3303/app/quiz?code=${CODE}`} players={players.map((p) => ({ userId: p.user_id, name: p.display_name }))} />
+          <HostLobby code={CODE} joinUrl={`http://localhost:3303/app/quiz?code=${CODE}`} players={lobbyPlayers} />
         </RoomShell>
       );
       break;

@@ -23,6 +23,7 @@ import { quizCopy as c } from "./copy";
 import { LETTERS } from "./logic";
 import styles from "./quiz.module.css";
 import type { LeaderRow } from "./types";
+import { forwardedAttrs } from "@/ui/nativeProps";
 
 /*
  * Presentational room views: props in, callbacks out, no data access. QuizRoom feeds them live data; /dev/quiz feeds
@@ -290,7 +291,7 @@ export function HostLobby({
             </Heading>
             <Meta>{c.playersCount(players.length)}</Meta>
           </HStack>
-          <HStack as="ul" aria-live="polite" aria-relevant="additions text" wrap="wrap" gap={2}>
+          <HStack as="ul" aria-live="polite" aria-relevant="additions text" wrap="wrap" gap={2} className={styles.players}>
             {players.map((p) => (
               <HStack as="li" key={p.userId}>
                 <Token label={p.name} />
@@ -509,7 +510,7 @@ export function PlayerQuestion({
                 isDisabled={closed}
                 onClick={() => onAnswer?.(i)}
                 className={tileClass(state)}
-                {...({ "aria-pressed": i === myChoice } as object)}
+                {...forwardedAttrs({ "aria-pressed": i === myChoice })}
               >
                 <HStack gap={3} vAlign="center">
                   <Letter i={i} />

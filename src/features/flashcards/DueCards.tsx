@@ -31,7 +31,7 @@ export function DueCards({ summary }: { summary: DueSummary }) {
                 <Text color="secondary">{copy.dashDue(due)}</Text>
               </HStack>
               {decks.length > 0 && (
-                <List hasDividers edge="flush">
+                <List hasDividers edge="flush" density="spacious">
                   {decks.slice(0, 3).map((d) => (
                     <ListItem
                       key={d.id}

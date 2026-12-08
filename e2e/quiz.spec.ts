@@ -34,6 +34,22 @@ test("decks that are too small are disabled in the host form", async ({ page }) 
   await expect(page.getByRole("option", { name: /Periodic table/ })).toHaveAttribute("aria-disabled", "true");
 });
 
+test("host lobby with 35 players keeps Start on screen at 1180x820", async ({ page }) => {
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await page.goto("/dev/quiz?view=host-lobby&players=35");
+  await expect(page.getByText("Player 35")).toBeAttached();
+  const start = page.getByRole("button", { name: "Start" });
+  await expect(start).toBeInViewport({ ratio: 1 });
+  const box = await start.boundingBox();
+  expect(box!.y + box!.height).toBeLessThanOrEqual(820);
+  // A far fuller room: the list scrolls inside its own box instead of growing the page, and Start is still on screen.
+  await page.goto("/dev/quiz?view=host-lobby&players=150");
+  await expect(page.getByText("Player 150")).toBeAttached();
+  const list = page.getByRole("list").filter({ hasText: "Player 150" });
+  expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+  await expect(start).toBeInViewport({ ratio: 1 });
+});
+
 test("host lobby shows the join code large", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 820 });
   await page.goto("/dev/quiz?view=host-lobby");

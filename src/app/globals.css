@@ -5,13 +5,37 @@
 @import "@astryxdesign/theme-neutral/theme.css";
 
 :root {
+  /*
+   * The phone bottom bar's height: its top border and padding, a 44px button row and its bottom padding (or the home indicator).
+   * Both the content's end padding (ShellFrame) and the layer inset (Providers) read it, so they stay in step with AppRail.
+   */
+  --app-bar-block-size: calc(var(--border-width) + var(--spacing-2) + var(--spacing-11) + max(var(--spacing-2), env(safe-area-inset-bottom)));
+  --app-bar-inset: var(--app-bar-block-size);
   /* Light-only for now: opt out of UA dark styling so surfaces keep their contrast. */
   color-scheme: light;
+}
+
+/* From 48em the bar is a side nav: nothing floats over the bottom edge. */
+@media (min-width: 48em) {
+  :root {
+    --app-bar-inset: calc(var(--spacing-1) * 0);
+  }
 }
 
 /* Touch: Astryx's large text fields and selectors are 36px tall; every tappable control is at least 44px. */
 :where(.astryx-text-input, .astryx-selector, .astryx-text-area) {
   min-block-size: var(--spacing-11);
+}
+
+/*
+ * Touch: Astryx's anchored menu rows are 32px; rows get the 44px minimum on a coarse pointer (phones show the menu as a
+ * taller bottom sheet; this covers a touch tablet, where it stays anchored). The menu is drawn in a top-layer popover
+ * outside its component, so the row class is reached globally, like the field floor above.
+ */
+@media (pointer: coarse) {
+  :where(.astryx-dropdown-menu-item) {
+    min-block-size: var(--spacing-11);
+  }
 }
 
 html,

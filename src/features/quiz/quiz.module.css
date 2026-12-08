@@ -61,3 +61,10 @@
 .tile {
   min-block-size: var(--spacing-12);
 }
+
+/* The host's players list: capped so Start stays on screen in a full room; the rest scrolls. */
+.players {
+  max-block-size: calc(var(--spacing-12) * 7.5);
+  overflow-y: auto;
+  align-content: flex-start;
+}

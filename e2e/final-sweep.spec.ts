@@ -49,14 +49,18 @@ for (const width of [320, 390]) {
         await page.goto(route);
         await page.waitForLoadState("networkidle");
         const small = await page.evaluate(() =>
-          [...document.querySelectorAll<HTMLElement>("button, [role=button], input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select")]
+          [...document.querySelectorAll<HTMLElement>("button, [role=button], a[href], input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select")]
             .filter((el) => {
               const r = el.getBoundingClientRect();
               if (r.width === 0 || r.height === 0 || getComputedStyle(el).visibility === "hidden" || (el as HTMLButtonElement).disabled) return false;
+              // Inline text links inside a paragraph are exempt (WCAG 2.5.8 inline exception); ButtonLink, card links and nav links are
+              // block or flex boxes and are measured. The week grid's notes link is size="sm" but that grid only renders from 48em up.
+              if (el.matches("a") && el.closest("p") && getComputedStyle(el).display === "inline") return false;
               // The dashboard calendar is read-only: its one enabled day (today) is a label, not an action, and seven 44px columns do not fit 320px.
               if (el.matches(".astryx-calendar-day")) return false;
-              // A field's tap target is its Astryx wrapper, not the inner input or selector button.
-              const box = (el.closest(".astryx-text-input, .astryx-selector") ?? el).getBoundingClientRect();
+              // A field's tap target is its Astryx wrapper, not the inner input or selector button. A ClickableCard link is a
+              // visually hidden stretched link and a ListItem link sits inside a padded pressable row: the card or row is the target.
+              const box = (el.closest(".astryx-text-input, .astryx-selector") ?? (el.matches("a") ? el.closest(".astryx-card, .astryx-item") : null) ?? el).getBoundingClientRect();
               return box.width < 44 || box.height < 44;
             })
             .map((el) => `${el.tagName.toLowerCase()}[${el.getAttribute("aria-label") ?? el.textContent?.trim().slice(0, 20)}] ${Math.round(el.getBoundingClientRect().width)}x${Math.round(el.getBoundingClientRect().height)}`),

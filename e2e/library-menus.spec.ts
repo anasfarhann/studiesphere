@@ -13,6 +13,16 @@ async function tapItem(page: Page, trigger: ReturnType<typeof pageMenu>, name: s
   await trigger.tap();
   const item = page.getByRole("menuitem", { name }).or(page.getByRole("dialog").getByRole("button", { name })).or(page.getByRole("dialog").getByRole("link", { name }));
   await expect(item).toBeVisible();
+  // Every row of the phone bottom sheet (or anchored menu) is a 44px tap target, not just the one tapped. In the sheet the
+  // pressable row is the <li> (the button inside sits in its padding), so the row is what is measured.
+  const rows = page.locator('[data-presentation="bottom-sheet"] li').or(page.getByRole("menuitem"));
+  const n = await rows.count();
+  expect(n).toBeGreaterThan(1);
+  for (let i = 0; i < n; i++) {
+    const box = await rows.nth(i).boundingBox();
+    expect(box, `row ${i} has a box`).not.toBeNull();
+    expect(box!.height, `row ${i} "${await rows.nth(i).innerText()}"`).toBeGreaterThanOrEqual(44);
+  }
   await item.tap();
 }
 

@@ -49,7 +49,8 @@ export function SharePageButton({ pageId, title }: { pageId: string; title: stri
         className={busy ? styles.busy : undefined}
       />
       {error ? (
-        <Card ref={errorRef} role="alert" elevation="med" padding={3} className={`${styles.notice} ${styles.error}`}>
+        <Card ref={errorRef} elevation="med" padding={3} className={`${styles.notice} ${styles.error}`}>
+          {/* FieldStatus announces through Astryx's own persistent assertive region; a role here would announce it twice. */}
           <FieldStatus type="error" message={error} variant="detached" />
         </Card>
       ) : null}
