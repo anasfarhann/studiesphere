@@ -80,7 +80,7 @@ export function DecksView({ decks, folders, actions = serverActions }: { decks: 
 
 function DeckTile({ deck }: { deck: DeckSummary }) {
   return (
-    <ClickableCard href={deckHref(deck.id)} label={deck.title} padding={4}>
+    <ClickableCard href={deckHref(deck.id)} label={deck.title} padding={4} data-press="">
       <HStack gap={4} vAlign="stretch">
         {/* The deck's colour, as a bar the height of the tile; no Astryx component is a bare colour bar. */}
         <span aria-hidden="true" className={styles.spine} style={{ background: spineColor(deck.color) }} />

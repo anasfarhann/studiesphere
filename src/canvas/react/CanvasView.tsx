@@ -298,7 +298,7 @@ export function CanvasView({ elements, attachments, onEditor, snapshots, topLeft
   };
 
   return (
-    <VStack className={styles.canvasView}>
+    <VStack className={styles.canvasView} data-canvas-root="">
       {/* The positioning context and clip for the canvas and the overlays above it: no Astryx component is a bare positioned box. */}
       <div ref={boxRef} className={styles.canvasBox}>
         <OnPaper>

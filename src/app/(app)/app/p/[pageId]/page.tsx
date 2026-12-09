@@ -12,7 +12,7 @@ export default async function CanvasPage({ params }: { params: Promise<{ pageId:
   const notebook = await getNotebook(page.notebook_id);
   const folder = await getSubject(notebook.subject_id);
   return (
-    <VStack as="main" className={styles.canvasMain}>
+    <VStack as="main" className={styles.canvasMain} data-canvas-root="">
       <PageCanvas
         pageId={page.id}
         ownerId={user.id}

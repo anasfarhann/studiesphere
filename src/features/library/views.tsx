@@ -73,7 +73,7 @@ export function FolderView({
             {pages.map((p) => (
               // The card is a link, so the actions button cannot sit inside it: it is laid over the card's corner.
               <div key={p.id} className={styles.tile}>
-                <ClickableCard href={`/app/p/${p.id}`} label={p.title || t("untitledPage")} padding={2}>
+                <ClickableCard href={`/app/p/${p.id}`} label={p.title || t("untitledPage")} padding={2} data-press="">
                   <VStack gap={2}>
                     {/* The paper: the page's real preview, or a blank sheet; no Astryx component paints a bordered sheet. */}
                     <div className={styles.paper}>

@@ -1,0 +1,115 @@
+/*
+ * Shared motion: entrances only, opacity and transform only, Astryx motion tokens only.
+ *
+ * Every animation uses `animation-fill-mode: backwards`: the first keyframe holds during any delay, and once it ends
+ * the animation stops applying anything, so the element rests at its plain static styles (opacity 1, transform none,
+ * no stacking context or containing block left behind). If animations never run, nothing here hides content.
+ *
+ * Reduced motion (prefers-reduced-motion: reduce): every class swaps to the transform-free fade below; the global rule
+ * in globals.css also cuts its duration to almost nothing, so content appears at once and nothing moves.
+ */
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes riseIn {
+  from {
+    opacity: 0;
+    transform: translateY(var(--spacing-2));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes slideFromRight {
+  from {
+    opacity: 0;
+    transform: translateX(var(--spacing-4));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes slideFromLeft {
+  from {
+    opacity: 0;
+    transform: translateX(calc(-1 * var(--spacing-4)));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Scale 1 -> 1.6 -> 1 with a dip in opacity, once. */
+@keyframes pulseOnce {
+  50% {
+    opacity: 0.6;
+    transform: scale(1.6);
+  }
+}
+
+@keyframes pulseOnceReduced {
+  50% {
+    opacity: 0.6;
+  }
+}
+
+/*
+ * The page wrapper the route-group templates render (PageArrival). It stands in for the template's parent, which is
+ * a flex column in every group (the shell's content column, the app frame, the body): it fills it the same way and
+ * lays its own children out the same way, so no page's layout changes.
+ */
+.pageIn {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+  animation: riseIn var(--duration-medium) var(--ease-entrance) backwards;
+}
+
+/*
+ * Cards: rise in a stagger. `--stagger-i` comes from staggerStyle(i) (0-7). 40ms per step is the one literal duration
+ * in the motion work: Astryx has no stagger token, and the spec fixes the step at 40ms.
+ */
+.riseIn {
+  animation: riseIn var(--duration-medium) var(--ease-entrance) backwards;
+  animation-delay: calc(var(--stagger-i, 0) * 40ms);
+}
+
+/* Timetable week change: in from the direction of travel. */
+.slideFromRight {
+  animation: slideFromRight var(--duration-medium) var(--ease-move) backwards;
+}
+
+.slideFromLeft {
+  animation: slideFromLeft var(--duration-medium) var(--ease-move) backwards;
+}
+
+/* The canvas Saved dot, once per save (re-trigger by re-keying the element). */
+.pulseOnce {
+  animation: pulseOnce var(--duration-medium) var(--ease-standard);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pageIn,
+  .riseIn,
+  .slideFromRight,
+  .slideFromLeft {
+    animation-name: fadeIn;
+  }
+
+  .pulseOnce {
+    animation-name: pulseOnceReduced;
+  }
+}

@@ -11,6 +11,8 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: "on-first-retry",
+    // Specs never wait on page arrival or card entrances; e2e/motion.spec.ts opts back in with "no-preference".
+    reducedMotion: "reduce",
   },
   projects: [{ name: "chromium", use: {
       ...devices["Desktop Chrome"],

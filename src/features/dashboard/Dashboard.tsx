@@ -55,6 +55,7 @@ function RecentCard({ page, today, folders }: { page: RecentPage; today: Date | 
       <ClickableCard href={`/app/p/${page.id}`}
         label={[title, page.folderName, today && formatEdited(page.editedAt, today)].filter(Boolean).join(", ")}
         padding={3}
+        data-press=""
       >
         <VStack gap={3}>
           {/* The paper: the page's real preview, on the folder's colour; no Astryx component paints a bordered sheet. */}
@@ -89,7 +90,7 @@ function RecentCard({ page, today, folders }: { page: RecentPage; today: Date | 
 
 function FolderCard({ s }: { s: FolderSummary }) {
   return (
-    <ClickableCard href={`/app/s/${s.id}`} label={`${s.name}, ${count(s.pages, "dashPageOne", "dashPageMany")}`} padding={5}>
+    <ClickableCard href={`/app/s/${s.id}`} label={`${s.name}, ${count(s.pages, "dashPageOne", "dashPageMany")}`} padding={5} data-press="">
       <VStack gap={1} paddingBlockStart={6}>
         {/* The folder's tab, in the folder's colour: the one place the colour sits. */}
         <span aria-hidden="true" className={styles.tab} style={{ background: subjectHueToken(s.tint) }} />
