@@ -18,6 +18,7 @@ import { t } from "@/i18n/en";
 import { Chip } from "@/ui/Chip";
 import { Dialog } from "@/ui/Dialog";
 import { Icon } from "@/ui/icons";
+import { useRise } from "@/ui/motion";
 import { Button, EmptyState } from "@/ui/kit";
 import { formatEdited, formatLongDate } from "./dates";
 import styles from "./dashboard.module.css";
@@ -47,14 +48,17 @@ const count = (n: number, one: string, many: string) => (n === 1 ? t(one as "das
 
 const cardColumns = { minWidth: 220, repeat: "fill" } as const;
 
-function RecentCard({ page, today, folders }: { page: RecentPage; today: Date | null; folders: FolderSummary[] }) {
+type Rise = ReturnType<ReturnType<typeof useRise>>;
+
+function RecentCard({ page, today, folders, rise }: { page: RecentPage; today: Date | null; folders: FolderSummary[]; rise: Rise }) {
   const title = page.title || t("untitledPage");
   return (
     // The card is a link, so the actions button cannot sit inside it: it is laid over the card's corner.
-    <div className={styles.tile}>
+    <div className={`${styles.tile} ${rise.className}`} style={rise.style}>
       <ClickableCard href={`/app/p/${page.id}`}
         label={[title, page.folderName, today && formatEdited(page.editedAt, today)].filter(Boolean).join(", ")}
         padding={3}
+        data-press=""
       >
         <VStack gap={3}>
           {/* The paper: the page's real preview, on the folder's colour; no Astryx component paints a bordered sheet. */}
@@ -87,9 +91,9 @@ function RecentCard({ page, today, folders }: { page: RecentPage; today: Date | 
   );
 }
 
-function FolderCard({ s }: { s: FolderSummary }) {
+function FolderCard({ s, rise }: { s: FolderSummary; rise: Rise }) {
   return (
-    <ClickableCard href={`/app/s/${s.id}`} label={`${s.name}, ${count(s.pages, "dashPageOne", "dashPageMany")}`} padding={5}>
+    <ClickableCard href={`/app/s/${s.id}`} label={`${s.name}, ${count(s.pages, "dashPageOne", "dashPageMany")}`} padding={5} data-press="" className={rise.className} style={rise.style}>
       <VStack gap={1} paddingBlockStart={6}>
         {/* The folder's tab, in the folder's colour: the one place the colour sits. */}
         <span aria-hidden="true" className={styles.tab} style={{ background: subjectHueToken(s.tint) }} />
@@ -123,6 +127,7 @@ export function Dashboard({
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string | null>(null); // folder id
   const [creating, setCreating] = useState(false);
+  const rise = useRise();
 
   const q = query.trim().toLowerCase();
   const shownFolders = folders.filter((s) => (!selected || s.id === selected) && s.name.toLowerCase().includes(q));
@@ -187,8 +192,8 @@ export function Dashboard({
           {!empty &&
             (shownRecent.length > 0 ? (
               <Grid columns={cardColumns} gap={3}>
-                {shownRecent.map((p) => (
-                  <RecentCard key={p.id} page={p} today={today} folders={folders} />
+                {shownRecent.map((p, i) => (
+                  <RecentCard key={p.id} page={p} today={today} folders={folders} rise={rise(`recent:${p.id}`, i)} />
                 ))}
               </Grid>
             ) : (
@@ -222,8 +227,8 @@ export function Dashboard({
             />
           ) : shownFolders.length > 0 ? (
             <Grid columns={cardColumns} gap={3}>
-              {shownFolders.map((s) => (
-                <FolderCard key={s.id} s={s} />
+              {shownFolders.map((s, i) => (
+                <FolderCard key={s.id} s={s} rise={rise(`folder:${s.id}`, i)} />
               ))}
             </Grid>
           ) : (

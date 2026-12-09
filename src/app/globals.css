@@ -41,6 +41,48 @@ body {
   overflow-x: clip;
 }
 
+/*
+ * Press feedback for our own pressable cards: an element opts in with `data-press` (the navigation ClickableCards on
+ * Home, the folder page and the flashcard decks). It shrinks to 0.98 while pressed and springs back on release.
+ * Two signals, following Astryx's press model: under a mouse or pen, `:active`; under a finger, the `data-astryx-press`
+ * attribute Astryx's press controller writes on the card (ClickableCard is an Astryx pressable). The controller waits
+ * out a possible scroll and clears the attribute on pointercancel / touchcancel, so a press that turns into a scroll
+ * never stays down; `:active` is not used under a coarse pointer, where it would flash at the start of every scroll.
+ *
+ * Scope, on purpose narrow:
+ * - Opt-in only. Astryx's own pressables (Button, IconButton, SegmentedControl, Switch, Tab, menu rows) already run
+ *   Astryx's press (0.98 under a mouse, a tap flash under a finger); a global button rule would double it or override
+ *   its touch behaviour, so they are left alone.
+ * - The individual `scale` property, not `transform`: it composes with any transform the element already has instead
+ *   of replacing it. Its transition list keeps ClickableCard's own border-colour hover (same duration and easing).
+ *   This file is unlayered and Astryx's atomic classes sit in @layer astryx-base, so this transition list wins over
+ *   ClickableCard's `transition-property: border-color` whatever that class's specificity (e2e/motion.spec.ts reads
+ *   the computed list and the running scale transition).
+ * - Never inside the canvas (`data-canvas-root`: the canvas page and the drawing view), never when disabled, and not at
+ *   all under reduced motion.
+ */
+:where([data-press]):not([data-canvas-root] *) {
+  transition-property: border-color, scale;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease-standard);
+}
+
+:where([data-press]):not([data-canvas-root] *, [aria-disabled="true"], :has(> [aria-disabled="true"]))[data-astryx-press="on"] {
+  scale: 0.98;
+}
+
+@media not (pointer: coarse) {
+  :where([data-press]):not([data-canvas-root] *, [aria-disabled="true"], :has(> [aria-disabled="true"])):active {
+    scale: 0.98;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where([data-press]) {
+    scale: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

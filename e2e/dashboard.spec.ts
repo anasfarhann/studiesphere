@@ -111,6 +111,7 @@ for (const [w, h] of [[320, 700], [390, 844]]) {
 test("Rename opened from a card is a viewport-covering dialog at 390", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/dev/dashboard");
+  await page.waitForLoadState("networkidle"); // a tap before hydration does nothing
   await page.getByRole("button", { name: "Actions for Cell walls and membranes" }).click();
   await page.getByRole("menuitem", { name: "Rename" }).click();
   const dlg = page.getByRole("dialog", { name: "Rename page" });
@@ -130,6 +131,7 @@ for (const [w, h] of [[320, 700], [390, 844]]) {
   test(`folder view page menu stays inside the viewport at ${w}`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await page.goto("/dev/folder");
+    await page.waitForLoadState("networkidle"); // hydrated: the menu button opens nothing before its handlers attach
     await expectMenuInsideViewport(page, /Actions for Cell walls/, w, h);
     // A tile near the bottom of the screen flips the popover upward.
     await page.setViewportSize({ width: w, height: 620 });

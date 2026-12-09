@@ -90,6 +90,7 @@ export function WeekGrid({
   today,
   now,
   onEdit,
+  slide,
 }: {
   entries: TimetableEntry[];
   monday: string;
@@ -97,6 +98,8 @@ export function WeekGrid({
   today: string | null;
   now: Date | null;
   onEdit: (e: TimetableEntry) => void;
+  /** The week-change slide class, if the week just changed. */
+  slide?: string;
 }) {
   const all = weekDates(monday);
   const days = visibleWeekdays(entries, monday).map((d) => all[d - 1]);
@@ -106,7 +109,7 @@ export function WeekGrid({
   const shape = { "--days": days.length, "--hours": range.end - range.start } as CSSProperties;
 
   return (
-    <section aria-label={copy.weekGrid} data-testid="week-grid" className={`${styles.weekOnly} ${styles.week}`} style={shape}>
+    <section aria-label={copy.weekGrid} data-testid="week-grid" className={slide ? `${styles.weekOnly} ${styles.week} ${slide}` : `${styles.weekOnly} ${styles.week}`} style={shape}>
       <Card padding={0} className={styles.clip}>
         <div aria-hidden="true" className={`${styles.cols} ${styles.headRow}`}>
           <span />
