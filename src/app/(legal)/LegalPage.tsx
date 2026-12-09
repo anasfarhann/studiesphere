@@ -27,8 +27,7 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
         </Link>
         <VStack gap={2}>
           <Heading level={1}>{doc.title}</Heading>
-          <Text as="p" weight="semibold">{legalShared.draftNotice}</Text>
-          <Text as="p" type="supporting" color="secondary">{legalShared.draftDetail}</Text>
+          <Text as="p" type="supporting" color="secondary">{legalShared.reviewNote}</Text>
           <Text as="p" type="supporting" color="secondary">
             {legalShared.lastUpdated} <time dateTime={TERMS_VERSION}>{readableDate(TERMS_VERSION)}</time>
           </Text>

@@ -1,3 +1,4 @@
+import { TERMS_VERSION } from "@/lib/site";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { en } from "@/i18n/en";
 
@@ -71,7 +72,7 @@ describe("completeDetails", () => {
       p_birth_date: "2001-04-03",
       p_role: "teacher",
       p_accept_terms: true,
-      p_terms_version: "2026-12-08",
+      p_terms_version: TERMS_VERSION,
     });
   });
 

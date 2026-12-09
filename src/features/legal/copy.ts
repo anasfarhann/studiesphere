@@ -1,6 +1,6 @@
 /**
- * Draft Terms and Privacy Policy copy. Plain English, short paragraphs. These are drafts: they have not had legal review,
- * and the pages say so. Payments are not live, so everyone is on the free plan.
+ * Terms and Privacy Policy copy. Plain English, short paragraphs. Reviewed by the owner (not by a lawyer, and the pages
+ * say so). Payments are not live, so everyone is on the free plan.
  */
 export type LegalSection = { heading: string; paragraphs: string[] };
 
@@ -13,8 +13,7 @@ export type LegalDoc = {
 };
 
 export const legalShared = {
-  draftNotice: "Draft — to be reviewed",
-  draftDetail: "This text is a plain-English draft. It has not been reviewed by a lawyer and may change.",
+  reviewNote: "This text is written in plain English. It has not been reviewed by a lawyer and may change.",
   lastUpdated: "Last updated",
   backHome: "Back to Studiesphere",
   contactLead: "Questions? Email",
@@ -120,6 +119,13 @@ export const privacyCopy: LegalDoc = {
       paragraphs: [
         "Your data is stored with Supabase, in their Singapore region. The app itself is hosted on Vercel.",
         "These companies process data for us so the app can work. We do not sell your data to anyone.",
+      ],
+    },
+    {
+      heading: "Cookies and emails",
+      paragraphs: [
+        "We use a few small cookies: some keep you signed in and keep password resets secure, and one remembers whether you chose light or dark mode. We do not use cookies for advertising or tracking.",
+        "Emails about your account, such as confirming your address or resetting your password, are sent through Supabase.",
       ],
     },
     {

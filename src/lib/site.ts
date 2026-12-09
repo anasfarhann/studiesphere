@@ -1,5 +1,5 @@
 export const CONTACT_EMAIL = "anasfarhan00@gmail.com";
-export const TERMS_VERSION = "2026-12-08";
+export const TERMS_VERSION = "2026-12-09";
 
 export const ROLES = ["student", "teacher", "parent"] as const;
 export type Role = (typeof ROLES)[number];
