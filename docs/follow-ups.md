@@ -14,3 +14,10 @@ remove the pin with the fix.
   pick **Pen**, double-click the text box. The text editor opens with the text, but it does not have focus, so typing
   does nothing until it is clicked.
 - **Pinned spec:** `e2e/canvas-text.spec.ts` › "double-click a text box with the pen tool edits it".
+
+## Motion build — small items left (2026-12-09)
+- Settings shows the token email for up to an hour after an email change; the delete dialog can refuse the old address.
+- `PageActionsMenu` catch around a redirecting action shows a false error banner (add `unstable_rethrow`).
+- Timetable week-slide class persists; an empty week that gains its first class slides in.
+- Skeleton colour is overridden locally in `PageSkeleton.module.css`; move to the theme.
+- Add a nightly Playwright project with `reducedMotion: "no-preference"`; replace `networkidle` waits with a hydration marker.
