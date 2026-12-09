@@ -79,12 +79,25 @@
 }
 
 /*
- * Cards: rise in a stagger. `--stagger-i` comes from staggerStyle(i) (0-7). 40ms per step is the one literal duration
- * in the motion work: Astryx has no stagger token, and the spec fixes the step at 40ms.
+ * Cards: rise in a stagger. `--stagger-i` comes from staggerStyle(i) (0-7). 25ms per step is the one literal duration
+ * in the motion work: Astryx has no stagger token, and the spec fixes the step at 25ms.
  */
 .riseIn {
   animation: riseIn var(--duration-medium) var(--ease-entrance) backwards;
-  animation-delay: calc(var(--stagger-i, 0) * 40ms);
+  animation-delay: calc(var(--stagger-i, 0) * 25ms);
+}
+
+/*
+ * Inside an arriving page the page wrapper already rises, so its cards only fade in their stagger (no second rise
+ * nested in the first). After a skeleton the layout is already on screen and the page fades as a whole, so cards
+ * do not animate at all: the grid never blanks and refills.
+ */
+.pageIn .riseIn {
+  animation-name: fadeIn;
+}
+
+.pageIn[data-after-skeleton] .riseIn {
+  animation: none;
 }
 
 /* Timetable week change: in from the direction of travel. */

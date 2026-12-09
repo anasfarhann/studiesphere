@@ -9,8 +9,8 @@ import { PageSkeleton } from "./PageSkeleton";
 import HomeLoading from "@/app/(app)/(shell)/app/(home)/loading";
 import FolderLoading from "@/app/(app)/(shell)/app/s/[subjectId]/loading";
 import TimetableLoading from "@/app/(app)/(shell)/app/timetable/loading";
-import FlashcardsLoading from "@/app/(app)/(shell)/app/flashcards/loading";
-import SettingsLoading from "@/app/(app)/(shell)/app/settings/loading";
+import FlashcardsLoading from "@/app/(app)/(shell)/app/flashcards/(index)/loading";
+import SettingsLoading from "@/app/(app)/(shell)/app/settings/(index)/loading";
 
 afterEach(cleanup);
 

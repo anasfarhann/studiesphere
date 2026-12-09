@@ -62,7 +62,7 @@ export function FolderView({
         <EmptyState figure={<Figure name="drawer" label={t("folderEmptyFigure")} />} title={t("noPages")} />
       ) : (
         <VStack as="section" aria-label={t("pagesLabel")}>
-          <FolderPages folderId={folder.id} pages={pages} audioPageIds={audioPageIds} folders={folders} previewUrls={previewUrls} />
+          <FolderPages folderId={folder.id} pages={pages.map(({ id, title }) => ({ id, title }))} audioPageIds={audioPageIds} folders={folders} previewUrls={previewUrls} />
         </VStack>
       )}
     </VStack>

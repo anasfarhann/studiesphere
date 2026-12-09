@@ -211,18 +211,18 @@ async function cardDelays(page: Page) {
 }
 
 test.describe("card stagger", () => {
-  test("folder cards rise 40ms apart for the first eight, then wait as long as the eighth", async ({ page }) => {
+  test("folder cards rise 25ms apart for the first eight, then wait as long as the eighth", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/dev/folder?pages=12");
     await expect(page.getByRole("heading", { level: 1, name: "Biology" })).toBeVisible();
-    expect(await cardDelays(page)).toEqual([0, 40, 80, 120, 160, 200, 240, 280, 280, 280, 280, 280]);
+    expect(await cardDelays(page)).toEqual([0, 25, 50, 75, 100, 125, 150, 175, 175, 175, 175, 175]);
   });
 
   test("Home: recent pages and folders each stagger from zero", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/dev/dashboard");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    expect(await cardDelays(page)).toEqual([0, 40, 80, 0, 40, 80, 120]);
+    expect(await cardDelays(page)).toEqual([0, 25, 50, 0, 25, 50, 75]);
   });
 
   test("a card ends fully shown and static, and searching does not replay the others", async ({ page }) => {

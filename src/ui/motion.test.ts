@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { motion, staggerStyle, useRise, useWeekSlide } from "./motion";
@@ -16,6 +17,19 @@ describe("staggerStyle", () => {
 
   it("never goes below 0", () => {
     expect(staggerStyle(-2)).toEqual({ "--stagger-i": 0 });
+  });
+});
+
+describe("motion.module.css", () => {
+  const css = readFileSync("src/ui/motion.module.css", "utf8");
+  it("steps the stagger 25ms", () => {
+    expect(css).toMatch(/animation-delay:\s*calc\(var\(--stagger-i, 0\) \* 25ms\)/);
+  });
+  it("skips card rises after a skeleton, which already holds the layout", () => {
+    expect(css).toMatch(/\.pageIn\[data-after-skeleton\] \.riseIn \{[^}]*animation:\s*none/);
+  });
+  it("makes cards inside an arriving page only fade, not rise again", () => {
+    expect(css).toMatch(/\.pageIn \.riseIn \{[^}]*animation-name:\s*fadeIn/);
   });
 });
 

@@ -14,7 +14,7 @@ export const motion = {
   pulseOnce: styles.pulseOnce,
 } as const;
 
-/** The highest stagger step: the first 8 cards are 40ms apart, every later one waits as long as the 8th. */
+/** The highest stagger step: the first 8 cards are 25ms apart, every later one waits as long as the 8th. */
 const MAX_STAGGER = 7;
 
 /** Inline style for a `riseIn` item at `index`: sets `--stagger-i`, clamped to 0-7. */
