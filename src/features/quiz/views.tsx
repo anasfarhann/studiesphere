@@ -508,6 +508,7 @@ export function PlayerQuestion({
                 variant={HUES[i % 4]}
                 padding={3}
                 isDisabled={closed}
+                data-press={closed ? undefined : ""}
                 onClick={() => onAnswer?.(i)}
                 className={tileClass(state)}
                 {...forwardedAttrs({ "aria-pressed": i === myChoice })}

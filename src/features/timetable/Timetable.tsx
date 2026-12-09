@@ -12,6 +12,7 @@ import { VStack } from "@astryxdesign/core/VStack";
 import { todayInKL } from "@/features/account/age";
 import { Figure } from "@/ui/Figure";
 import { Icon } from "@/ui/icons";
+import { useWeekSlide } from "@/ui/motion";
 import { Button, EmptyState, PageHeader } from "@/ui/kit";
 import { ClassDialog } from "./ClassDialog";
 import { DayList } from "./DayList";
@@ -32,6 +33,7 @@ export function PhoneDay({
   day,
   onDay,
   onEdit,
+  slide,
 }: {
   entries: TimetableEntry[];
   monday: string;
@@ -40,13 +42,15 @@ export function PhoneDay({
   day: number;
   onDay: (d: number) => void;
   onEdit: (e: TimetableEntry) => void;
+  /** The week-change slide class, if the week just changed. */
+  slide?: string;
 }) {
   const dates = weekDates(monday);
   const date = dates[day - 1];
   const list = classesOnDate(entries, date);
   const isToday = date === today;
   return (
-    <VStack as="section" aria-label={copy.dayPicker} data-testid="day-list" gap={4} className={styles.phoneOnly}>
+    <VStack as="section" aria-label={copy.dayPicker} data-testid="day-list" gap={4} className={slide ? `${styles.phoneOnly} ${slide}` : styles.phoneOnly}>
       <Grid role="group" aria-label={copy.dayPicker} columns={7} gap={0} className={styles.dayStrip}>
         {dates.map((d, i) => {
           const wd = i + 1;
@@ -193,6 +197,7 @@ export function Timetable({
   const day = picked ?? (dayToday && mondayOf(dayToday) === monday ? isoWeekdayOf(dayToday) : 1);
   const viewedDate = addDays(monday, day - 1);
   const empty = entries.length === 0;
+  const slide = useWeekSlide(monday);
   // A saved one-off in another week leaves the grid: say where it went and offer the way there.
   const onSaved = (onDate: string, wasEditing: boolean) => {
     const m = mondayOf(onDate);
@@ -224,8 +229,8 @@ export function Timetable({
         />
       ) : (
         <>
-          <WeekGrid entries={entries} monday={monday} today={today} now={now} onEdit={edit} />
-          <PhoneDay entries={entries} monday={monday} today={today} now={now} day={day} onDay={setPicked} onEdit={edit} />
+          <WeekGrid key={`grid-${monday}`} entries={entries} monday={monday} today={today} now={now} onEdit={edit} slide={slide} />
+          <PhoneDay key={`days-${monday}`} slide={slide} entries={entries} monday={monday} today={today} now={now} day={day} onDay={setPicked} onEdit={edit} />
         </>
       )}
       {dialog && (

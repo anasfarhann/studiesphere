@@ -199,3 +199,130 @@ test.describe("press", () => {
     await expect.poll(() => button.evaluate((el) => getComputedStyle(el).transform)).toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
   });
 });
+
+/** Elements inside <main> that run a riseIn animation (the page wrapper's own arrival excluded), in document order. */
+async function cardDelays(page: Page) {
+  return page.evaluate(() =>
+    Array.from(document.querySelectorAll("main *:not([data-page-arrival])"))
+      .map((el) => getComputedStyle(el))
+      .filter((cs) => /riseIn/.test(cs.animationName))
+      .map((cs) => parseFloat(cs.animationDelay) * 1000),
+  );
+}
+
+test.describe("card stagger", () => {
+  test("folder cards rise 40ms apart for the first eight, then wait as long as the eighth", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/dev/folder?pages=12");
+    await expect(page.getByRole("heading", { level: 1, name: "Biology" })).toBeVisible();
+    expect(await cardDelays(page)).toEqual([0, 40, 80, 120, 160, 200, 240, 280, 280, 280, 280, 280]);
+  });
+
+  test("Home: recent pages and folders each stagger from zero", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/dev/dashboard");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(await cardDelays(page)).toEqual([0, 40, 80, 0, 40, 80, 120]);
+  });
+
+  test("a card ends fully shown and static, and searching does not replay the others", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/dev/dashboard");
+    const card = page.getByRole("link", { name: /^Chemistry, 4 pages/ }).locator("xpath=ancestor::*[contains(@class,'riseIn')][1]");
+    await expect(card).toBeVisible();
+    await card.evaluate(async (el) => {
+      await Promise.all(el.getAnimations().map((a) => a.finished));
+    });
+    const rest = await card.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { opacity: cs.opacity, transform: cs.transform, running: el.getAnimations().length };
+    });
+    expect(rest).toEqual({ opacity: "1", transform: "none", running: 0 });
+    await page.getByRole("searchbox").fill("Chem");
+    await expect(page.getByRole("link", { name: /^Biology, 12 pages/ })).toHaveCount(0);
+    expect(await card.evaluate((el) => el.getAnimations().length)).toBe(0); // same element, nothing restarted
+  });
+
+  test.describe("with reduced motion", () => {
+    test.use({ reducedMotion: "reduce" });
+    test("cards only fade: no transform in the animation, content visible", async ({ page }) => {
+      await page.goto("/dev/folder");
+      await expect(page.getByRole("heading", { level: 1, name: "Biology" })).toBeVisible();
+      // The fade is ~instant, so by now it has ended: read the animation each card is assigned instead.
+      const names = await page.evaluate(() =>
+        Array.from(document.querySelectorAll("main *:not([data-page-arrival])"))
+          .map((el) => getComputedStyle(el).animationName)
+          .filter((n) => /fadeIn|riseIn/.test(n)),
+      );
+      expect(names).toHaveLength(4); // the four fixture pages
+      for (const n of names) expect(n).toMatch(/fadeIn/); // the transform-free keyframes
+    });
+  });
+});
+
+test.describe("timetable week slide", () => {
+  const url = "/dev/timetable?at=2026-12-09T10:40";
+  const slideOf = (page: Page, testId: string) =>
+    page.getByTestId(testId).evaluate(async (el) => {
+      const anims = el.getAnimations();
+      const name = getComputedStyle(el).animationName;
+      await Promise.all(anims.map((a) => a.finished));
+      const cs = getComputedStyle(el);
+      return { name, opacity: cs.opacity, transform: cs.transform };
+    });
+
+  test("first load does not slide the grid; next week slides from the right, previous from the left, then rests static", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 820 });
+    await page.goto(url);
+    const grid = page.getByTestId("week-grid");
+    await expect(grid).toBeVisible();
+    expect(await grid.evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+
+    await page.getByRole("link", { name: "Next week" }).click();
+    await expect(page).toHaveURL(/week=2026-12-14/);
+    await expect(page.getByTestId("week-range")).toContainText("14");
+    const next = await slideOf(page, "week-grid");
+    expect(next.name).toMatch(/slideFromRight/);
+    expect({ opacity: next.opacity, transform: next.transform }).toEqual({ opacity: "1", transform: "none" });
+
+    await page.getByRole("link", { name: "Previous week" }).click();
+    await expect(page).toHaveURL(/week=2026-12-07|\/dev\/timetable\?at=[^&]*$/);
+    await expect(page.getByTestId("week-range")).toContainText("7");
+    const prev = await slideOf(page, "week-grid");
+    expect(prev.name).toMatch(/slideFromLeft/);
+    expect({ opacity: prev.opacity, transform: prev.transform }).toEqual({ opacity: "1", transform: "none" });
+  });
+
+  test("phone: the day list slides the same way", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(url);
+    const list = page.getByTestId("day-list");
+    await expect(list).toBeVisible();
+    expect(await list.evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+    await page.getByRole("link", { name: "Next week" }).click();
+    await expect(page).toHaveURL(/week=2026-12-14/);
+    expect((await slideOf(page, "day-list")).name).toMatch(/slideFromRight/);
+    await page.getByRole("link", { name: "Previous week" }).click();
+    await expect(page).not.toHaveURL(/week=2026-12-14/);
+    const back = await slideOf(page, "day-list");
+    expect(back.name).toMatch(/slideFromLeft/);
+    expect({ opacity: back.opacity, transform: back.transform }).toEqual({ opacity: "1", transform: "none" });
+  });
+
+  test.describe("with reduced motion", () => {
+    test.use({ reducedMotion: "reduce" });
+    test("the week change only fades: no transform", async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 820 });
+      await page.goto(url);
+      await expect(page.getByTestId("week-grid")).toBeVisible();
+      await page.getByRole("link", { name: "Next week" }).click();
+      await expect(page).toHaveURL(/week=2026-12-14/);
+      const info = await page.getByTestId("week-grid").evaluate((el) => ({
+        props: el.getAnimations().flatMap((a) => (a.effect as KeyframeEffect).getKeyframes().flatMap((k) => Object.keys(k))),
+        name: getComputedStyle(el).animationName,
+      }));
+      expect(info.props).not.toContain("transform");
+      expect(info.name).toMatch(/fadeIn|none/);
+    });
+  });
+});

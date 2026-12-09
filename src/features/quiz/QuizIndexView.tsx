@@ -1,9 +1,12 @@
+"use client";
+
 import { Grid } from "@astryxdesign/core/Grid";
 import { List, ListItem } from "@astryxdesign/core/List";
 import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
 import { useId } from "react";
 import { Figure } from "@/ui/Figure";
+import { useRise } from "@/ui/motion";
 import { EmptyState, Meta, PageHeader, SectionHeading } from "@/ui/kit";
 import type { QuizFormState } from "./actions";
 import { quizCopy as c } from "./copy";
@@ -17,14 +20,19 @@ const dateFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short
 const panelColumns = { minWidth: 320, repeat: "fit" } as const;
 
 function HostedList({ rooms }: { rooms: HostedRoom[] }) {
+  const rise = useRise();
   if (rooms.length === 0) {
     return <EmptyState title={c.hostedEmptyTitle} body={c.hostedEmpty} figure={<Figure name="hub" label={c.hostedFigure} />} />;
   }
   return (
     <List hasDividers density="spacious">
-      {rooms.map((r) => (
+      {rooms.map((r, i) => {
+        const { className, style } = rise(r.id, i);
+        return (
         <ListItem
           key={r.id}
+          className={className}
+          style={style}
           itemKey={r.id}
           href={`/app/quiz/${r.id}`}
           {...forwardedAttrs({ "aria-label": c.openRoom(r.title, r.code) })}
@@ -40,7 +48,8 @@ function HostedList({ rooms }: { rooms: HostedRoom[] }) {
             </Text>
           }
         />
-      ))}
+        );
+      })}
     </List>
   );
 }

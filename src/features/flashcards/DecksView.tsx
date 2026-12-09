@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useId, useState } from "react";
+import { useActionState, useId, useState, type CSSProperties } from "react";
 import { ClickableCard } from "@astryxdesign/core/ClickableCard";
 import { Grid } from "@astryxdesign/core/Grid";
 import { Heading } from "@astryxdesign/core/Heading";
@@ -13,6 +13,7 @@ import { Figure } from "@/ui/Figure";
 import { Dialog } from "@/ui/Dialog";
 import { Button, ButtonLink, EmptyState, Meta, PageHeader, SectionHeading } from "@/ui/kit";
 import { Icon } from "@/ui/icons";
+import { useRise } from "@/ui/motion";
 import { spineColor } from "./bits";
 import { serverActions, type FlashcardActions } from "./client-actions";
 import { copy } from "./copy";
@@ -31,6 +32,7 @@ const nativeTitle = nativeInputProps({ required: true, maxLength: TITLE_MAX });
 export function DecksView({ decks, folders, actions = serverActions }: { decks: DeckSummary[]; folders: Folder[]; actions?: FlashcardActions }) {
   const [creating, setCreating] = useState(false);
   const headingId = useId();
+  const rise = useRise();
   const due = decks.reduce((n, d) => n + d.due, 0);
   const newDeck = (
     <Button variant={decks.length ? "secondary" : "primary"} icon="plus" onClick={() => setCreating(true)}>
@@ -63,8 +65,8 @@ export function DecksView({ decks, folders, actions = serverActions }: { decks: 
             {copy.decksHeading}
           </SectionHeading>
           <Grid columns={deckColumns} gap={4}>
-            {decks.map((d) => (
-              <DeckTile key={d.id} deck={d} />
+            {decks.map((d, i) => (
+              <DeckTile key={d.id} deck={d} rise={rise(d.id, i)} />
             ))}
           </Grid>
         </VStack>
@@ -78,9 +80,9 @@ export function DecksView({ decks, folders, actions = serverActions }: { decks: 
   );
 }
 
-function DeckTile({ deck }: { deck: DeckSummary }) {
+function DeckTile({ deck, rise }: { deck: DeckSummary; rise: { className: string; style: CSSProperties } }) {
   return (
-    <ClickableCard href={deckHref(deck.id)} label={deck.title} padding={4} data-press="">
+    <ClickableCard href={deckHref(deck.id)} label={deck.title} padding={4} data-press="" className={rise.className} style={rise.style}>
       <HStack gap={4} vAlign="stretch">
         {/* The deck's colour, as a bar the height of the tile; no Astryx component is a bare colour bar. */}
         <span aria-hidden="true" className={styles.spine} style={{ background: spineColor(deck.color) }} />
