@@ -1,0 +1,106 @@
+/*
+ * Loading placeholders, tokens only. They repeat the frame of the page they stand in for (the real pages' own
+ * modules: dashboard, library views, timetable, settings) so nothing moves when the page arrives.
+ */
+
+/* The region is the page's own column: it fills the shell's content column like the real page's <main>. */
+.region {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+  /* The blocks are a step darker than the theme's default so they read on white cards in light mode, and stay soft in dark. */
+  --color-skeleton: var(--color-border-control);
+}
+
+.column {
+  min-inline-size: 0;
+}
+
+/* The header's text block shrinks instead of overflowing on a narrow phone. */
+.headText {
+  min-inline-size: 0;
+  flex: 1 1 14rem;
+  max-inline-size: 100%;
+}
+
+/* Dashboard: main and side column, side by side when they fit (same flex as dashboard.module.css). */
+.homeMain {
+  flex: 999 1 35rem;
+  min-inline-size: 0;
+}
+
+.homeAside {
+  flex: 1 1 18.75rem;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+@media (min-width: 48em) {
+  .homeAside {
+    max-inline-size: 22.5rem;
+  }
+}
+
+.homeSearch {
+  flex: 1 1 17.5rem;
+  min-inline-size: 0;
+}
+
+.caption {
+  min-block-size: calc(var(--spacing-11) + var(--spacing-7));
+}
+
+.pageCaption {
+  min-block-size: var(--spacing-11);
+}
+
+/* Folder: two columns on phones, then as many as fit (same as views.module.css). Doubled: the Grid's rule is stronger. */
+.pages.pages {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 30em) {
+  .pages.pages {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+  }
+}
+
+/* Timetable: the week grid from 48em, the day strip and list below it. */
+.dayCell {
+  min-inline-size: 0;
+  padding-inline: var(--spacing-0-5);
+}
+
+.phoneOnly {
+  min-inline-size: 0;
+}
+
+@media (max-width: 47.99em) {
+  .weekOnly {
+    display: none;
+  }
+}
+
+@media (min-width: 48em) {
+  .phoneOnly {
+    display: none;
+  }
+}
+
+.settingsColumn {
+  inline-size: 100%;
+  max-inline-size: 40rem;
+}
+
+/* A header's description line: one line tall; two on phones when the real description wraps. */
+.desc,
+.descWraps {
+  block-size: var(--spacing-5);
+}
+
+@media (max-width: 47.99em) {
+  .descWraps {
+    block-size: var(--spacing-10);
+  }
+}

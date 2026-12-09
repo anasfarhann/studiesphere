@@ -101,6 +101,15 @@
   animation: pulseOnce var(--duration-medium) var(--ease-standard);
 }
 
+/*
+ * A page that replaces a loading placeholder (PageSkeleton marks the wrapper `data-after-skeleton` as it unmounts)
+ * fades in over the fast duration: opacity only, so the skeleton-to-page swap is not a hard cut. The wrapper's own
+ * arrival already played on the placeholder, and a page that needed no placeholder never gets this fade.
+ */
+.pageIn[data-after-skeleton] > :not([aria-busy="true"]) {
+  animation: fadeIn var(--duration-fast) var(--ease-standard) backwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pageIn,
   .riseIn,
