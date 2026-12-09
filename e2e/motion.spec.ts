@@ -49,6 +49,22 @@ test.describe("page arrival", () => {
     expect(a.transform).toBe("none");
   });
 
+  test("rapid navigation (terms -> privacy -> terms) leaves exactly one page, fully shown and static", async ({ page }) => {
+    await page.goto("/terms");
+    await page.waitForLoadState("networkidle");
+    const legal = page.getByRole("navigation", { name: "Legal pages" });
+    await legal.getByRole("link", { name: "Privacy" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Privacy policy" })).toBeVisible();
+    await legal.getByRole("link", { name: "Terms" }).click(); // well inside the 300ms arrival
+    const terms = wrapperOf(page, "Terms of use");
+    await expect(terms).toBeVisible();
+    await expect(page.locator("[data-page-arrival]")).toHaveCount(1);
+    const a = await arrival(terms);
+    expect(a.opacity).toBe("1");
+    expect(a.transform).toBe("none");
+    await expect(page.locator("[data-page-arrival]")).toHaveCount(1);
+  });
+
   test("the wrapper adds no box of its own: the page fills the viewport as before", async ({ page }) => {
     for (const width of [390, 1280]) {
       await page.setViewportSize({ width, height: 800 });
@@ -90,10 +106,22 @@ test.describe("press", () => {
     await page.evaluate(() => document.addEventListener("click", (e) => e.preventDefault(), true));
     const box = (await card.boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    // The press eases: our transition list wins over ClickableCard's own (border-color only).
+    const timing = await card.evaluate((el) => {
+      const c = getComputedStyle(el);
+      return { property: c.transitionProperty, duration: c.transitionDuration };
+    });
+    expect(timing.property.split(", ")).toEqual(expect.arrayContaining(["border-color", "scale"]));
+    expect(parseFloat(timing.duration)).toBeGreaterThan(0);
     await page.mouse.down();
     await expect.poll(() => scaleOf(card)).toBe("0.98");
     await page.mouse.move(box.x + box.width / 2, box.y + box.height + 200);
     await page.mouse.up();
+    // Straight after release a CSS transition on `scale` is running (no snap back).
+    const easing = await card.evaluate((el) =>
+      el.getAnimations().some((a) => a instanceof CSSTransition && a.transitionProperty === "scale"),
+    );
+    expect(easing).toBe(true);
     await expect.poll(() => scaleOf(card)).toBe("none");
   });
 

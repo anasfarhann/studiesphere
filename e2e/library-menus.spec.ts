@@ -27,7 +27,7 @@ async function tapItem(page: Page, trigger: ReturnType<typeof pageMenu>, name: s
 }
 
 test.describe("with motion on", () => {
-  // Fails under prefers-reduced-motion: reduce (focus is not where the test expects); kept on the motion path it was written for. See the motion task-1 report.
+  // Pinned to motion on: fails under reduced motion, an open bug listed in docs/follow-ups.md. Remove the pin with the fix.
   test.use({ reducedMotion: "no-preference" });
   test("page actions: every item fires on tap at 390px, and the dialogs return focus to the button", async ({ page }) => {
     await page.goto("/dev/folder");

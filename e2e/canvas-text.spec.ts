@@ -30,7 +30,7 @@ test("type text, commit by switching tool, reload: the text is still there", asy
 });
 
 test.describe("with motion on", () => {
-  // Fails under prefers-reduced-motion: reduce (focus is not where the test expects); kept on the motion path it was written for. See the motion task-1 report.
+  // Pinned to motion on: fails under reduced motion, an open bug listed in docs/follow-ups.md. Remove the pin with the fix.
   test.use({ reducedMotion: "no-preference" });
   test("double-click a text box with the pen tool edits it", async ({ page }) => {
     await page.goto("/dev/canvas");

@@ -89,11 +89,11 @@
 
 /* Timetable week change: in from the direction of travel. */
 .slideFromRight {
-  animation: slideFromRight var(--duration-medium) var(--ease-move) backwards;
+  animation: slideFromRight var(--duration-medium) var(--ease-entrance) backwards;
 }
 
 .slideFromLeft {
-  animation: slideFromLeft var(--duration-medium) var(--ease-move) backwards;
+  animation: slideFromLeft var(--duration-medium) var(--ease-entrance) backwards;
 }
 
 /* The canvas Saved dot, once per save (re-trigger by re-keying the element). */

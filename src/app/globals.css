@@ -55,6 +55,9 @@ body {
  *   its touch behaviour, so they are left alone.
  * - The individual `scale` property, not `transform`: it composes with any transform the element already has instead
  *   of replacing it. Its transition list keeps ClickableCard's own border-colour hover (same duration and easing).
+ *   This file is unlayered and Astryx's atomic classes sit in @layer astryx-base, so this transition list wins over
+ *   ClickableCard's `transition-property: border-color` whatever that class's specificity (e2e/motion.spec.ts reads
+ *   the computed list and the running scale transition).
  * - Never inside the canvas (`data-canvas-root`: the canvas page and the drawing view), never when disabled, and not at
  *   all under reduced motion.
  */
