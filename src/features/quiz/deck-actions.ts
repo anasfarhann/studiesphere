@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect, unstable_rethrow } from "next/navigation";
+import { planCopy } from "@/features/plans/copy";
+import { planLimitOf } from "@/features/plans/limits";
 import { getUser } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { quizCopy } from "./copy";
@@ -20,6 +22,8 @@ function toError(err: unknown): { error: string } {
   if (err instanceof UserError) return { error: err.message };
   const msg = err && typeof err === "object" && "message" in err ? String((err as { message: unknown }).message) : "";
   if (msg.includes("quiz_deck_full")) return { error: e.full };
+  const limit = planLimitOf(msg);
+  if (limit) return { error: planCopy.limit[limit] };
   return { error: e.generic };
 }
 

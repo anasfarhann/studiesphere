@@ -52,12 +52,15 @@ export function SettingsView({
   isAdmin,
   actions,
   accountSection,
+  planSection,
 }: {
   profile: SettingsProfile;
   theme: ThemePref;
   isAdmin: boolean;
   actions: SettingsActions;
   accountSection?: ReactNode;
+  /** Settings > Plan, filled by the plans feature; a plain Free line when left out. */
+  planSection?: ReactNode;
 }) {
   return (
     <VStack as="main" gap={6} paddingInline={2} paddingBlock={3} className={styles.main}>
@@ -77,14 +80,16 @@ export function SettingsView({
           <AppearanceSection initial={theme} setThemePref={actions.setThemePref} />
         </Section>
         <Section id="settings-plan" title={t("settingsPlan")}>
-          <VStack gap={1}>
-            <Text as="p" weight="semibold">
-              {t("settingsPlanFree")}
-            </Text>
-            <Text as="p" color="secondary">
-              {t("settingsPlanBody")}
-            </Text>
-          </VStack>
+          {planSection ?? (
+            <VStack gap={1}>
+              <Text as="p" weight="semibold">
+                {t("settingsPlanFree")}
+              </Text>
+              <Text as="p" color="secondary">
+                {t("settingsPlanBody")}
+              </Text>
+            </VStack>
+          )}
         </Section>
         <Section id="settings-help" title={t("settingsHelp")}>
           <VStack gap={1}>

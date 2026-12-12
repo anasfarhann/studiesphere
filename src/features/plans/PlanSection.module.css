@@ -1,0 +1,12 @@
+/* Usage list: no bullets, the list is just lines of text. */
+.usage {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* The comparison table may be wider than a small phone; it scrolls sideways inside its own box. */
+.compare {
+  overflow-x: auto;
+  max-inline-size: 100%;
+}

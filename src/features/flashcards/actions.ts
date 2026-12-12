@@ -2,6 +2,8 @@
 
 import { redirect, unstable_rethrow } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { planCopy } from "@/features/plans/copy";
+import { planLimitOf } from "@/features/plans/limits";
 import { getUser } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { copy } from "./copy";
@@ -24,6 +26,8 @@ class UserError extends Error {}
 function toError(e: unknown): { error: string } {
   unstable_rethrow(e);
   if (e instanceof UserError) return { error: e.message };
+  const limit = planLimitOf(e instanceof Error ? e.message : null);
+  if (limit) return { error: planCopy.limit[limit] };
   return { error: copy.genericError };
 }
 
