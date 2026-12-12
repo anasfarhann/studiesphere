@@ -29,20 +29,29 @@
   min-inline-size: 0;
 }
 
-/* Home's rows: cards of one width; the row clips what does not fit, like the real row before it scrolls. */
-.shelf {
+/*
+ * Home's rows: cards of one width, as many as fit on one line. The cards that do not fit go to rows of no height
+ * and are clipped, so no block reaches past the screen. A card narrower than the screen shrinks to fit it.
+ * Doubled class: the stack's own display rule.
+ */
+.shelf.shelf {
+  --shelf-card: 15rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--shelf-card), 100%), var(--shelf-card)));
+  grid-template-rows: auto;
+  grid-auto-rows: 0;
+  row-gap: 0;
   overflow: hidden;
   min-inline-size: 0;
 }
 
-.shelfCard,
-.shelfPage {
-  flex: none;
-  inline-size: 15rem;
+.shelf.shelf:has(.shelfPage) {
+  --shelf-card: 17.5rem;
 }
 
+.shelfCard,
 .shelfPage {
-  inline-size: 17.5rem;
+  min-inline-size: 0;
 }
 
 .homeSearch {
