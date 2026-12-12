@@ -90,7 +90,11 @@ export async function createCardAction(deckId: string, _prev: FormState, form: F
   await getUser();
   const db = await createServerClient();
   try {
-    ok(await db.from("cards").insert({ deck_id: deckId, front: card.value.front, back: card.value.back }));
+    // A card belongs to its deck's owner, also when someone the deck is shared with adds it.
+    const deckR = await db.from("decks").select("owner_id").eq("id", deckId).maybeSingle();
+    if (deckR.error) throw new Error(deckR.error.message);
+    if (!deckR.data) throw new UserError(copy.notFound);
+    ok(await db.from("cards").insert({ deck_id: deckId, owner_id: deckR.data.owner_id, front: card.value.front, back: card.value.back }));
   } catch (e) {
     return toError(e);
   }
@@ -139,11 +143,15 @@ export async function reviewCardAction(cardId: string, grade: number): Promise<F
   const g = parseGrade(grade);
   if (!g.ok) return { error: g.error };
   if (!isUuid(cardId)) return { error: copy.notFound };
-  await getUser();
+  const user = await getUser();
   const db = await createServerClient();
   try {
-    const card = ok(await db.from("cards").select("interval_days, ease, reps, lapses").eq("id", cardId).maybeSingle());
+    const cardR = await db.from("cards").select("interval_days, ease, reps, lapses, owner_id").eq("id", cardId).maybeSingle();
+    if (cardR.error) throw new Error(cardR.error.message);
+    const card = cardR.data;
     if (!card) throw new UserError(copy.notFound);
+    // A shared deck's schedule is its owner's: practising someone else's cards saves nothing.
+    if (card.owner_id !== user.id) return null;
     const now = new Date();
     const next = schedule(card, g.value, now);
     ok(await db.from("cards").update({ ...next, last_reviewed_at: now.toISOString() }).eq("id", cardId));

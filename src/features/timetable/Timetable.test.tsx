@@ -286,3 +286,19 @@ it("grid block titles hyphenate through the module class instead of breaking any
   expect(title.className).toMatch(/blockTitle/);
   expect(title.getAttribute("style") ?? "").not.toMatch(/word-break/);
 });
+
+describe("a timetable shared with the person", () => {
+  it("a viewer sees the classes under the owner's name, with no Add class and nothing to open", () => {
+    render(<Timetable entries={entries} folders={[]} actions={actions} today={monday1030} title="Aisha's timetable" readOnly headerActions={<span>switcher</span>} />);
+    expect(screen.getByRole("heading", { level: 1, name: "Aisha's timetable" })).toBeInTheDocument();
+    expect(screen.getByText("switcher")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /add class/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Maths/, hidden: true })).toBeNull();
+    expect(screen.getAllByText("Maths").length).toBeGreaterThan(0);
+  });
+  it("an editor can add and open classes", () => {
+    render(<Timetable entries={entries} folders={[]} actions={actions} today={monday1030} title="Aisha's timetable" />);
+    expect(screen.getByRole("button", { name: /add class/i })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /Maths/, hidden: true }).length).toBeGreaterThan(0);
+  });
+});
