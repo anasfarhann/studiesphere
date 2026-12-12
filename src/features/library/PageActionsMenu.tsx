@@ -216,7 +216,7 @@ export function PageActionsMenu({
       )}
       {dialog === "collab" && (
         <CollaborateDialog
-          pageId={page.id}
+          targetId={page.id}
           meId=""
           isOwner
           api={collabApi(createBrowserClient())}

@@ -3,7 +3,7 @@ import { AppRail } from "@/ui/AppRail";
 import { ShellFrame } from "@/ui/ShellFrame";
 import { FlashcardsFixture, type FixtureView } from "./Fixture";
 
-const VIEWS: FixtureView[] = ["decks", "deck", "study", "empty"];
+const VIEWS: FixtureView[] = ["decks", "deck", "study", "empty", "shared"];
 
 /** Dev-only flashcards screens with fixture data and no sign-in (?view=deck|study|empty). 404 in production. */
 export default async function DevFlashcardsPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {

@@ -95,6 +95,10 @@
   padding-block: var(--spacing-1);
 }
 
+.blockStatic.blockStatic {
+  cursor: default;
+}
+
 @media (hover: hover) {
   .block:hover {
     box-shadow: var(--shadow-low);

@@ -7,6 +7,7 @@ import { dateOf } from "@/features/timetable/layout";
 import { addDays, isoWeekdayOf, mondayOf, parseWeekParam } from "@/features/timetable/week";
 import { AppRail } from "@/ui/AppRail";
 import { ShellFrame } from "@/ui/ShellFrame";
+import { t } from "@/i18n/en";
 
 const folders: TimetableFolder[] = [
   { id: "s1", name: "Biology" },
@@ -51,7 +52,9 @@ async function noop(): Promise<FormState> {
  */
 export default async function DevTimetablePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   if (process.env.NODE_ENV === "production") notFound();
-  const { empty, at, week } = await searchParams;
+  const { empty, at, week, shared } = await searchParams;
+  // `?shared=viewer` or `?shared=editor`: Aisha's timetable, shared with the person.
+  const role = shared === "viewer" || shared === "editor" ? shared : null;
   const today = typeof at === "string" && !Number.isNaN(Date.parse(at)) ? new Date(at) : undefined;
   const thisWeek = mondayOf(today ? dateOf(today) : todayInKL());
   const weekStart = parseWeekParam(week, today ? dateOf(today) : todayInKL());
@@ -71,7 +74,14 @@ export default async function DevTimetablePage({ searchParams }: { searchParams:
         weekStart={weekStart}
         thisWeek={thisWeek}
         basePath="/dev/timetable"
-        query={Object.fromEntries(Object.entries({ empty, at }).filter((e): e is [string, string] => typeof e[1] === "string"))}
+        query={Object.fromEntries(Object.entries({ empty, at, shared }).filter((e): e is [string, string] => typeof e[1] === "string"))}
+        {...(role
+          ? {
+              title: t("timetableOf", { name: "Aisha Rahman" }),
+              description: role === "editor" ? t("collabTimetableMemberIntro") : t("collabTimetableViewerIntro"),
+              readOnly: role === "viewer",
+            }
+          : {})}
       />
     </ShellFrame>
   );

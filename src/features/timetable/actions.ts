@@ -37,6 +37,19 @@ export async function createClassAction(_prev: FormState, form: FormData): Promi
   return null;
 }
 
+/** An editor adds a class to a timetable shared with them: it belongs to the timetable's owner. */
+export async function createSharedClassAction(ownerId: string, _prev: FormState, form: FormData): Promise<FormState> {
+  await getUser();
+  const v = validateClass(form);
+  if (!v.ok) return { error: firstError(v.errors) ?? copy.errors.generic };
+  const supabase = await createServerClient();
+  // No folder: folders are the owner's own.
+  const { error } = await supabase.from("timetable_entries").insert({ ...toRow(v.value), subject_id: null, owner_id: ownerId });
+  if (error) return { error: friendlyDbError(error) };
+  refresh();
+  return null;
+}
+
 export async function updateClassAction(_prev: FormState, form: FormData): Promise<FormState> {
   await getUser();
   const id = idOf(form);
@@ -45,6 +58,23 @@ export async function updateClassAction(_prev: FormState, form: FormData): Promi
   if (!v.ok) return { error: firstError(v.errors) ?? copy.errors.generic };
   const supabase = await createServerClient();
   const { data, error } = await supabase.from("timetable_entries").update(toRow(v.value)).eq("id", id).select("id");
+  if (error) return { error: friendlyDbError(error) };
+  if (!data?.length) return { error: copy.errors.notFound };
+  refresh();
+  return null;
+}
+
+/** An editor changes a class on a timetable shared with them; the owner's folder link stays as it was. */
+export async function updateSharedClassAction(_prev: FormState, form: FormData): Promise<FormState> {
+  await getUser();
+  const id = idOf(form);
+  if (!id) return { error: copy.errors.notFound };
+  const v = validateClass(form);
+  if (!v.ok) return { error: firstError(v.errors) ?? copy.errors.generic };
+  const row: Partial<ReturnType<typeof toRow>> = toRow(v.value);
+  delete row.subject_id;
+  const supabase = await createServerClient();
+  const { data, error } = await supabase.from("timetable_entries").update(row).eq("id", id).select("id");
   if (error) return { error: friendlyDbError(error) };
   if (!data?.length) return { error: copy.errors.notFound };
   refresh();
