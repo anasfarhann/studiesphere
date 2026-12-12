@@ -10,7 +10,7 @@
 }
 
 /* The row's scroll buttons are a finger's width, like every other button. */
-.shelf.shelf > :not([role="group"]) > button {
+.shelf.shelf > :not([role="group"]) button {
   min-inline-size: var(--spacing-11);
   min-block-size: var(--spacing-11);
 }
