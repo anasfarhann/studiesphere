@@ -41,6 +41,10 @@
   border-radius: var(--radius-container);
   overflow: hidden;
   pointer-events: auto;
+  /* The edge is drawn inside the box, so the tools start where the box starts and line up with the undo row. */
+  border-width: 0;
+  outline: var(--border-width) solid var(--color-border);
+  outline-offset: calc(-1 * var(--border-width));
 }
 
 /*

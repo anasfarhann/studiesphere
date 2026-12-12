@@ -273,7 +273,12 @@ export function CanvasView({ elements, attachments, onEditor, snapshots, topLeft
   useEffect(() => {
     const bar = barRef.current;
     if (!bar) return;
-    const measure = () => setBarBottom(bar.offsetTop + bar.offsetHeight);
+    // The picked tool's settings sit inside the tool box but float over the page like a popover, so the
+    // history panel and the selection menu are placed against the bar without them.
+    const measure = () => {
+      const settings = bar.querySelector<HTMLElement>("[data-tool-settings]");
+      setBarBottom(bar.offsetTop + bar.offsetHeight - (settings?.offsetHeight ?? 0));
+    };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(bar);

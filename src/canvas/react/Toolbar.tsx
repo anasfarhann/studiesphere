@@ -171,7 +171,7 @@ export function Toolbar({ tool, onTool, renderOptions, canUndo, canRedo, onUndo,
           ) : null}
           {showOptions ? (
             // Inside the box, under the tools. Hidden (kept mounted) while the page itself must be visible.
-            <div style={optionsHidden ? { display: "none" } : undefined} className={styles.optionsWrap}>
+            <div style={optionsHidden ? { display: "none" } : undefined} className={styles.optionsWrap} data-tool-settings="">
               <Divider className={styles.optionsRule} />
               <div
                 ref={popRef}
