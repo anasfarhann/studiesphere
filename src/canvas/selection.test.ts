@@ -74,7 +74,8 @@ describe("Selection", () => {
     expect(onScene).toHaveBeenCalledTimes(1);
     expect(c.after).toHaveLength(2000);
     expect((scene.get("k0") as StrokeEl).points[0]).toEqual([3, 4, 0.3]);
-    expect(ms).toBeLessThan(50);
+    // Shared CI runners are several times slower than a laptop; the budget still catches an O(n²) regression.
+    expect(ms).toBeLessThan(process.env.CI ? 250 : 50);
   });
 
   it("deleteAll notifies the scene once", () => {

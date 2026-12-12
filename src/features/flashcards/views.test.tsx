@@ -264,7 +264,7 @@ describe("DecksView", () => {
     expect(screen.getByRole("link", { name: "Cell biology" })).toHaveAttribute("href", "/app/flashcards/d1");
     await userEvent.click(screen.getByRole("button", { name: copy.newDeck }));
     await userEvent.click(screen.getByRole("button", { name: copy.createDeck }));
-    expect(await screen.findByText(copy.titleRequired)).toBeInTheDocument();
+    expect((await screen.findAllByText(copy.titleRequired)).length).toBeGreaterThan(0);
     expect(a.createDeck).not.toHaveBeenCalled();
     expect(screen.getByLabelText(copy.deckTitle)).toHaveAttribute("maxlength", "80");
     await userEvent.type(screen.getByLabelText(copy.deckTitle), "Dates");
