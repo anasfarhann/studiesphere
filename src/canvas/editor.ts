@@ -23,6 +23,7 @@ import { Selection } from "./selection";
 import { clampSize, loadSettings, normalizeSettings, saveSettings, type StrokeToolId, type ToolSettings } from "./settings/tool-settings";
 import type { Rect } from "./model/types";
 import { Camera } from "./view/camera";
+import { SampleFilter } from "./input/samples";
 import { Renderer, type ImageLoader, type RendererOptions, type SnapshotOptions } from "./view/renderer";
 
 export interface EditorOptions {
@@ -112,6 +113,8 @@ export class Editor {
   private pointers = new Map<number, Active>();
   /** The pointer feeding the current tool, if any. */
   private drawing: { id: number; kind: InputKind; tool: Tool } | null = null;
+  /** Samples already passed to the tool for the current stroke; see freshSamples. */
+  private samples = new SampleFilter();
   private tap: Tap | null = null;
   private selectionListeners = new Set<() => void>();
   private toolListeners = new Set<(id: ToolId) => void>();
@@ -809,8 +812,9 @@ export class Editor {
   private worldPoint(e: PointerEvent, kind: InputKind): WorldPoint {
     const [sx, sy] = this.screenPoint(e);
     const [x, y] = this.camera.screenToWorld(sx, sy);
-    // Pencil reports real pressure; 0 can occur on the very first/last sample. Mouse/touch are simulated.
-    const pressure = kind === "pen" && e.pressure > 0 ? e.pressure : 0.5;
+    // Pencil reports real pressure, but 0 on samples as it lands or lifts: those keep the last real pressure
+    // (a stand-in of 0.5 is several times light writing and drew a blob). Mouse/touch are simulated.
+    const pressure = kind === "pen" ? this.samples.pressure(e.pressure) : 0.5;
     return [x, y, pressure];
   }
 
@@ -892,6 +896,7 @@ export class Editor {
       // A new press (never a palm: those are ignored or pan above) withdraws any Paste offer.
       this.setPasteAnchor(null);
       this.drawing = { id: e.pointerId, kind, tool };
+      this.samples.reset(e);
       tool.down(this.worldPoint(e, kind), this.info(e, kind));
     } else if (gesture.kind === "pan" || gesture.kind === "pinch") {
       this.pointers.set(e.pointerId, { kind, mode: "pan", lastX: sx, lastY: sy });
@@ -925,7 +930,9 @@ export class Editor {
     if (!isInputKind(kind)) return;
     if (p.mode === "draw" && this.drawing?.id === e.pointerId) {
       const list = typeof e.getCoalescedEvents === "function" ? e.getCoalescedEvents() : [];
-      const events = list.length > 0 ? list : [e];
+      // iPad Safari can repeat coalesced samples across events; only new ones go to the tool.
+      const events = this.samples.fresh(list.length > 0 ? list : [e]);
+      if (events.length === 0) return;
       this.drawing.tool.move(
         events.map((ev) => this.worldPoint(ev, kind)),
         this.info(e, kind),
