@@ -11,7 +11,7 @@ function fakeCtx() {
   };
 }
 
-class FakePath { moveTo() {} lineTo() {} quadraticCurveTo() {} closePath() {} }
+class FakePath { moveTo() {} lineTo() {} quadraticCurveTo() {} arc() {} closePath() {} }
 
 let frames: Array<() => void> = [];
 const flushFrames = () => {
@@ -76,14 +76,17 @@ describe("Editor input wiring", () => {
     expect(s.points.map(([x, y]) => [x, y])).toEqual([[105, 55], [110, 65]]);
   });
 
-  it("pen strokes keep the Pencil pressure, falling back to 0.5 when it reports 0", () => {
+  it("pen strokes keep the Pencil pressure, carrying the last reading over the 0 it reports as it lifts", () => {
     fire(canvas, "pointerdown", 2, "pen", 0, 0, { pressure: 0 });
-    fire(canvas, "pointermove", 2, "pen", 5, 5, { pressure: 0.8 });
-    fire(canvas, "pointerup", 2, "pen", 5, 5, { pressure: 0 });
+    fire(canvas, "pointermove", 2, "pen", 5, 5, { pressure: 0.08 });
+    fire(canvas, "pointermove", 2, "pen", 9, 7, { pressure: 0 });
+    fire(canvas, "pointerup", 2, "pen", 9, 7, { pressure: 0 });
     const s = editor.scene.all()[0] as StrokeEl;
     expect(s.simulatePressure).toBe(false);
-    expect(s.points[0][2]).toBe(0.5);
-    expect(s.points[1][2]).toBeCloseTo(0.8);
+    // No reading yet at pen-down: stored as 0 and drawn with the first real pressure.
+    expect(s.points[0][2]).toBe(0);
+    expect(s.points[1][2]).toBeCloseTo(0.08);
+    expect(s.points[2][2]).toBeCloseTo(0.08);
   });
 
   it("uses the chosen colour and size", () => {

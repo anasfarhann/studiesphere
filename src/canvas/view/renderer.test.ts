@@ -28,6 +28,7 @@ class FakePath {
   moveTo() {}
   lineTo() {}
   quadraticCurveTo() {}
+  arc() {}
   closePath() {}
 }
 

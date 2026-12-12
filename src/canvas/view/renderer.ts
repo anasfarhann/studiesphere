@@ -14,7 +14,7 @@ import { HANDLE_DRAW_PX } from "../tools/image-resize";
 import { cornerPoint, isScalable } from "../tools/selection-scale";
 import { textHandleCenter } from "../tools/text-resize";
 import { validCrop } from "../tools/image-crop";
-import { outlineToPath, strokeOutline, type PathFactory } from "./stroke-path";
+import { strokePath, type PathFactory } from "./stroke-path";
 
 export interface RendererOptions {
   raf?: (cb: () => void) => number;
@@ -427,7 +427,7 @@ export class Renderer {
   }
 
   private createStrokePath(el: StrokeEl): Path2D {
-    return outlineToPath(strokeOutline(el), this.createPath);
+    return strokePath(el, this.createPath);
   }
 
   /** Test/diagnostic hook: number of cached stroke paths. */

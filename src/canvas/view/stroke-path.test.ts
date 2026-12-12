@@ -127,3 +127,133 @@ describe("strokeOutline smoothness", () => {
     expect(Math.min(...mid)).toBeGreaterThan(4.5);
   });
 });
+
+// ---- Apple Pencil ink -------------------------------------------------------------------------------
+
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import {
+  cleanPoints, inkPath, inkRadii, INK_GAIN, INK_MIN, smoothingRadius, strokePath, trimHooks, usesInk,
+} from "./stroke-path";
+
+/** A Path2D stand-in that records the calls the stroke builders make. */
+class RecPath {
+  calls: Array<[string, ...number[]]> = [];
+  moveTo(x: number, y: number) { this.calls.push(["moveTo", x, y]); }
+  lineTo(x: number, y: number) { this.calls.push(["lineTo", x, y]); }
+  quadraticCurveTo(a: number, b: number, x: number, y: number) { this.calls.push(["quadraticCurveTo", a, b, x, y]); }
+  arc(x: number, y: number, r: number) { this.calls.push(["arc", x, y, r]); }
+  closePath() { this.calls.push(["closePath"]); }
+}
+const rec = () => new RecPath() as unknown as Path2D;
+const calls = (p: Path2D) => (p as unknown as RecPath).calls;
+
+/** The ten strokes of "testing" written with an Apple Pencil on an iPad (relative, rounded). */
+const fixture: Point[][] = readFileSync(
+  join(process.cwd(), "src/canvas/view/__fixtures__/pencil-testing.txt"), "utf8",
+).trim().split("\n").map((line) => line.split(";").map((t) => t.split(" ").map(Number) as Point));
+
+const pencil = (points: Point[], size = 4): StrokeEl => ({
+  id: "p", z: 1, updatedAt: 1, type: "stroke", tool: "pen", color: "#000", size, points, simulatePressure: false,
+});
+
+describe("cleanPoints", () => {
+  it("drops samples the browser handed over twice", () => {
+    const pts: Point[] = [[0, 0, 0.1], [1, 0, 0.1], [2, 0, 0.1], [1, 0, 0.1], [2, 0, 0.1], [3, 0, 0.1]];
+    expect(cleanPoints(pts, true)).toEqual([[0, 0, 0.1], [1, 0, 0.1], [2, 0, 0.1], [3, 0, 0.1]]);
+  });
+
+  it("fills the 0.5 placeholder and zero pressure from the nearest real reading", () => {
+    const pts: Point[] = [[0, 0, 0.5], [1, 0, 0.08], [2, 0, 0.12], [3, 0, 0.5], [4, 0, 0]];
+    expect(cleanPoints(pts, true).map((p) => p[2])).toEqual([0.08, 0.08, 0.12, 0.12, 0.12]);
+  });
+
+  it("leaves a stroke with no real pressure readings as it is", () => {
+    const pts: Point[] = [[0, 0, 0.5], [5, 0, 0.5], [9, 3, 0.5]];
+    expect(cleanPoints(pts, true)).toBe(pts);
+  });
+
+  it("draws a stylus that never reports pressure at the placeholder weight", () => {
+    const pts: Point[] = [[0, 0, 0], [5, 0, 0]];
+    expect(cleanPoints(pts, true).map((p) => p[2])).toEqual([0.5, 0.5]);
+  });
+
+  it("does not touch pressure for simulated strokes", () => {
+    const pts: Point[] = [[0, 0, 0.5], [1, 0, 0.2]];
+    expect(cleanPoints(pts, false)).toBe(pts);
+  });
+});
+
+describe("smoothingRadius", () => {
+  it("scales with the input grid, so small writing done zoomed in keeps its shape", () => {
+    const fine: Point[] = [[0, 0, 0.1], [0.1667, 0, 0.1], [0.3333, 0.1667, 0.1]];
+    const coarse: Point[] = [[0, 0, 0.1], [1, 0, 0.1], [2, 1, 0.1]];
+    expect(smoothingRadius(fine, 4)).toBeCloseTo(1.667, 2);
+    expect(smoothingRadius(coarse, 4)).toBe(4);
+  });
+
+  it("never smooths less than a tenth of the pen width", () => {
+    const fine: Point[] = [[0, 0, 0.1], [0.01, 0, 0.1], [0.02, 0, 0.1]];
+    expect(smoothingRadius(fine, 20)).toBe(2);
+  });
+});
+
+describe("trimHooks", () => {
+  it("cuts a small sharp flick off the end of a stroke", () => {
+    const line: Point[] = Array.from({ length: 41 }, (_, i) => [i, 0, 0.1] as Point);
+    const hooked: Point[] = [...line, [40, 0.5, 0.1], [40, 1, 0.1], [39.8, 1.4, 0.1]];
+    const out = trimHooks(hooked, 1.5);
+    const end = out[out.length - 1];
+    expect(Math.abs(end[1])).toBeLessThan(0.3);
+    expect(end[0]).toBeGreaterThan(38);
+  });
+
+  it("leaves a smooth curve alone", () => {
+    const arc: Point[] = Array.from({ length: 60 }, (_, i) => {
+      const a = (i / 59) * Math.PI;
+      return [Math.cos(a) * 20, Math.sin(a) * 20, 0.1] as Point;
+    });
+    expect(trimHooks(arc, 1.5)).toBe(arc);
+  });
+});
+
+describe("inkRadii", () => {
+  it("follows pressure between the thinnest and the widest line", () => {
+    const pts: Point[] = Array.from({ length: 50 }, (_, i) => [i, 0, i < 25 ? 0 : 1] as Point);
+    const r = inkRadii(pts, 4);
+    expect(r[0]).toBeCloseTo(4 * INK_MIN, 5);
+    expect(r[49]).toBeCloseTo(4 * (INK_MIN + INK_GAIN), 5);
+  });
+});
+
+describe("inkPath", () => {
+  it("is used for Pencil pen strokes only", () => {
+    expect(usesInk(pencil([[0, 0, 0.1]]))).toBe(true);
+    expect(usesInk({ ...pencil([[0, 0, 0.1]]), simulatePressure: true })).toBe(false);
+    expect(usesInk({ ...pencil([[0, 0, 0.1]]), tool: "highlighter" })).toBe(false);
+  });
+
+  it("draws a single tap as one round dot", () => {
+    const c = calls(strokePath(pencil([[10, 10, 0.5]]), rec));
+    expect(c.filter((x) => x[0] === "arc")).toHaveLength(1);
+  });
+
+  it("sweeps a disc along the stroke: a dot per sample and a band between neighbours", () => {
+    const pts: Point[] = Array.from({ length: 20 }, (_, i) => [i * 2, 0, 0.1] as Point);
+    const c = calls(inkPath(pencil(pts), rec));
+    const discs = c.filter((x) => x[0] === "arc").length;
+    expect(discs).toBeGreaterThan(5);
+    expect(c.filter((x) => x[0] === "closePath").length).toBe(discs - 1);
+  });
+
+  it("draws the iPad 'testing' strokes without a blob at either end", () => {
+    for (const pts of fixture) {
+      const radii = calls(inkPath(pencil(pts), rec)).filter((x) => x[0] === "arc").map((x) => x[3]);
+      const body = [...radii].sort((a, b) => a - b)[Math.floor(radii.length * 0.9)];
+      const ends = [...radii.slice(0, 3), ...radii.slice(-3)];
+      for (const r of ends) expect(r).toBeLessThanOrEqual(body * 1.05);
+      // The old renderer turned the placeholder 0.5 at pen-up into a dot over 2x the line width.
+      expect(Math.max(...radii)).toBeLessThan(4 * (INK_MIN + INK_GAIN * 0.3));
+    }
+  });
+});
