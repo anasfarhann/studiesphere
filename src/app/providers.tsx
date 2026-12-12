@@ -10,8 +10,8 @@ import { AnchorPositioningPolyfill } from "./AnchorPositioningPolyfill";
 
 // Astryx theme + Next.js client-side routing for every Astryx link + the layer host that mounts the toast viewport
 // (FlashNotice and later toasts). `mode` is the reader's theme (the ss-theme cookie, read by the root layout). Toasts
-// and anchored layers clear the phone bottom bar by its height (--app-bar-inset, zero from 48em up, where the bar is a
-// side nav; see globals.css).
+// and anchored layers keep --app-bar-inset clear at the bottom: zero now that navigation is a top bar and sidebar
+// (see globals.css).
 export function Providers({ mode, children }: { mode: ThemePref; children: React.ReactNode }) {
   return (
     <Theme theme={neutralTheme} mode={mode}>

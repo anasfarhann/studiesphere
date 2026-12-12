@@ -7,8 +7,7 @@ test.use({ viewport: { width: 390, height: 844 } });
 test("a custom colour from the wheel becomes a preset and draws", async ({ page }) => {
   await page.goto("/dev/canvas");
   await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);
-  const pen = page.getByRole("button", { name: "Pen", exact: true });
-  await pen.click(); // pen is already active -> opens its options
+  // The pen is active, so its settings strip shows at once.
   const opts = page.getByRole("group", { name: "Pen options" });
   await expect(opts).toBeVisible();
   await opts.getByRole("button", { name: "Colour #1B1A1F" }).click();
@@ -42,7 +41,6 @@ test("with 12 pen presets and the wheel open, the options popover stays on scree
   }, extra);
   await page.goto("/dev/canvas");
   await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);
-  await page.getByRole("button", { name: "Pen", exact: true }).click();
   const opts = page.getByRole("group", { name: "Pen options" });
   await expect(opts.getByRole("button", { name: /^Colour #/ })).toHaveCount(12);
   await opts.getByRole("button", { name: "Colour #1B1A1F" }).click();
@@ -65,7 +63,6 @@ test("with 12 pen presets and the wheel open, the options popover stays on scree
 test("Save preset replaces the selected preset and survives a reload", async ({ page }) => {
   await page.goto("/dev/canvas");
   await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);
-  await page.getByRole("button", { name: "Pen", exact: true }).click();
   const opts = page.getByRole("group", { name: "Pen options" });
   await opts.getByRole("button", { name: "Colour #2563EB" }).click();
   await opts.getByRole("button", { name: "Colour #2563EB" }).click(); // selected -> opens the wheel
@@ -75,8 +72,8 @@ test("Save preset replaces the selected preset and survives a reload", async ({ 
   await expect(opts.getByRole("button", { name: "Colour #2563EB" })).toHaveCount(0);
   await page.reload();
   await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);
-  await page.getByRole("button", { name: "Pen", exact: true }).click();
   await expect(page.getByRole("group", { name: "Pen options" }).getByRole("button", { name: "Colour #00aa55" })).toBeVisible();
+  await page.getByRole("group", { name: "Pen options" }).getByRole("button", { name: "Colour picker" }).click();
   await page.getByRole("group", { name: "Pen options" }).getByRole("button", { name: "Reset colours" }).click();
   await expect(page.getByRole("group", { name: "Pen options" }).getByRole("button", { name: "Colour #2563EB" })).toBeVisible();
 });
@@ -86,7 +83,6 @@ test("the eyedropper picks a stroke's colour from the page, then draws with it",
   await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);
   const canvas = (await page.getByTestId("canvas").boundingBox())!;
   const pen = page.getByRole("button", { name: "Pen", exact: true });
-  await pen.click();
   const opts = page.getByRole("group", { name: "Pen options" });
   await opts.getByRole("button", { name: "Colour #DC2626" }).click();
   await page.keyboard.press("Escape");
@@ -107,8 +103,7 @@ test("the eyedropper picks a stroke's colour from the page, then draws with it",
     return { color: e.settings.pen.color, count: e.scene.all().length };
   });
   expect(state).toEqual({ color: "#DC2626", count: 1 });
-  // Escape cancels an armed pick without changing anything.
-  await pen.click();
+  // Escape cancels an armed pick without changing anything (the strip is still showing).
   await opts.getByRole("button", { name: "Pick a colour from the page" }).click();
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("eyedropper-hint")).toHaveCount(0);
@@ -124,7 +119,6 @@ test.describe("at 320 x 640", () => {
     }, extra);
     await page.goto("/dev/canvas");
     await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);
-    await page.getByRole("button", { name: "Pen", exact: true }).click();
     const opts = page.getByRole("group", { name: "Pen options" });
     const swatches = opts.getByRole("button", { name: /^Colour #/ });
     await expect(swatches).toHaveCount(12);

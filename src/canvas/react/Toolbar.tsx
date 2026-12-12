@@ -16,7 +16,10 @@ import styles from "./Toolbar.module.css";
 export interface ToolbarProps {
   tool: ToolId;
   onTool: (id: ToolId) => void;
-  /** Content of the tool-options popover (shown on tapping the already-active pen, highlighter, eraser or text tool). */
+  /**
+   * Content of the tool's settings strip, shown under the tool pill while the pen, highlighter, eraser or text tool
+   * is picked. Tapping the active tool again hides or shows it.
+   */
   renderOptions?: (tool: ToolId) => ReactNode;
   canUndo: boolean;
   canRedo: boolean;
@@ -24,8 +27,6 @@ export interface ToolbarProps {
   onRedo: () => void;
   /** Shows the Photo button when set; called with the picked (or camera) image. */
   onPhoto?: (file: File) => void;
-  /** Shows the File button when set; called with the picked file (any type). */
-  onFile?: (file: File) => void;
   /** Shows the Record button when set; called straight from the tap (microphone prompt needs the gesture). */
   onRecord?: () => void;
   recordDisabled?: boolean;
@@ -35,7 +36,7 @@ export interface ToolbarProps {
   left?: ReactNode;
   /** Right of the bar, after undo/redo/history: the save status pill. */
   status?: ReactNode;
-  /** Hides the open options popover (kept mounted) while the page itself must be visible, e.g. during an eyedropper pick. */
+  /** Hides the open settings strip (kept mounted) while the page itself must be visible, e.g. during an eyedropper pick. */
   optionsHidden?: boolean;
   /** The bar element, so the host can measure it (panels sit below it). */
   barRef?: Ref<HTMLDivElement>;
@@ -51,13 +52,13 @@ const TOOLS: ReadonlyArray<{ id: ToolId; icon: IconName; label: keyof typeof en 
 ];
 
 /**
- * The canvas top bar, floating over the drawing: title pill, tool pill, undo/redo/history and
- * save status. The bar itself ignores pointer events so strokes can start between the pills.
+ * The canvas top bar, floating over the drawing: title pill, tool pill with the picked tool's settings strip under
+ * it, undo/redo/history and save status. The bar itself ignores pointer events so strokes can start between the pills.
  */
-export function Toolbar({ tool, onTool, renderOptions, canUndo, canRedo, onUndo, onRedo, onPhoto, onFile, onRecord, recordDisabled, onHistory, left, status, optionsHidden, barRef }: ToolbarProps) {
+export function Toolbar({ tool, onTool, renderOptions, canUndo, canRedo, onUndo, onRedo, onPhoto, onRecord, recordDisabled, onHistory, left, status, optionsHidden, barRef }: ToolbarProps) {
   const fileRef = useRef<HTMLInputElement>(null);
-  const anyFileRef = useRef<HTMLInputElement>(null);
-  const [open, setOpen] = useState(false);
+  // The strip shows by default; tapping the active tool hides it until a tool is picked or tapped again.
+  const [open, setOpen] = useState(true);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const popRef = useRef<HTMLDivElement>(null);
   const close = useCallback((refocus: boolean) => {
@@ -67,17 +68,15 @@ export function Toolbar({ tool, onTool, renderOptions, canUndo, canRedo, onUndo,
   const showOptions = open && !!renderOptions && hasOptions(tool);
   useEffect(() => {
     if (!showOptions || optionsHidden) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close(true);
-    const onDown = (e: PointerEvent) => {
+    // Escape hides the strip, from inside it or from the tool that shows it. Drawing on the page leaves it open:
+    // it is the tool's settings, not a menu.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
       const n = e.target as Node;
-      if (!popRef.current?.contains(n) && !triggerRef.current?.contains(n)) close(false);
+      if (popRef.current?.contains(n) || triggerRef.current?.contains(n)) close(true);
     };
     document.addEventListener("keydown", onKey);
-    document.addEventListener("pointerdown", onDown);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("pointerdown", onDown);
-    };
+    return () => document.removeEventListener("keydown", onKey);
   }, [showOptions, optionsHidden, close]);
   // The panel hangs below the bar, whose height varies (it wraps on phones): cap it at the viewport bottom
   // from its measured top, scrolling inside. The top doesn't depend on the panel's height, so one pass is enough.
@@ -94,10 +93,10 @@ export function Toolbar({ tool, onTool, renderOptions, canUndo, canRedo, onUndo,
       setOpen((v) => !v);
       return;
     }
-    setOpen(false);
+    setOpen(true);
     onTool(id);
   };
-  const hasInserts = !!(onPhoto || onFile || onRecord);
+  const hasInserts = !!(onPhoto || onRecord);
 
   return (
     <HStack ref={barRef} data-testid="canvas-topbar" wrap="wrap" justify="between" align="start" gap={3} padding={3} className={styles.bar}>
@@ -112,7 +111,7 @@ export function Toolbar({ tool, onTool, renderOptions, canUndo, canRedo, onUndo,
             variant="section"
             className={styles.pill}
             startContent={
-              // One row with the inserts after a vertical divider when it fits; on phones an even six-column grid
+              // One row with photo and record after a vertical divider when it fits; on phones an even six-column grid
               // (Toolbar.module.css): the drawing tools on the first row, a rule, the inserts under the first columns.
               <HStack align="center" className={styles.tools}>
                 <ToggleButtonGroup
@@ -149,7 +148,6 @@ export function Toolbar({ tool, onTool, renderOptions, canUndo, canRedo, onUndo,
                         <IconButton icon="photo" label={t("toolPhoto")} tone="panel" className={styles.tool} onClick={() => fileRef.current?.click()} />
                       ) : null}
                       {onRecord ? <IconButton icon="mic" label={t("toolRecord")} tone="panel" className={styles.tool} disabled={recordDisabled} onClick={onRecord} /> : null}
-                      {onFile ? <IconButton icon="paperclip" label={t("toolFile")} tone="panel" className={styles.tool} onClick={() => anyFileRef.current?.click()} /> : null}
                     </HStack>
                   </>
                 ) : null}
@@ -169,20 +167,6 @@ export function Toolbar({ tool, onTool, renderOptions, canUndo, canRedo, onUndo,
                 const file = e.target.files?.[0];
                 e.target.value = "";
                 if (file) onPhoto(file);
-              }}
-            />
-          ) : null}
-          {onFile ? (
-            <input
-              ref={anyFileRef}
-              type="file"
-              hidden
-              data-testid="file-input"
-              aria-label={t("filePickerLabel")}
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                e.target.value = "";
-                if (file) onFile(file);
               }}
             />
           ) : null}

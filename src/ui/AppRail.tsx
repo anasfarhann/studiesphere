@@ -1,46 +1,51 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState, type ReactElement } from "react";
+import { Avatar } from "@astryxdesign/core/Avatar";
 import { Button } from "@astryxdesign/core/Button";
+import { Drawer } from "@astryxdesign/core/Drawer";
 import { HStack } from "@astryxdesign/core/HStack";
-import { VStack } from "@astryxdesign/core/VStack";
 import { Popover } from "@astryxdesign/core/Popover";
 import { SideNav, SideNavItem, SideNavSection } from "@astryxdesign/core/SideNav";
 import { Text } from "@astryxdesign/core/Text";
+import { VStack } from "@astryxdesign/core/VStack";
 import { NewPageForm } from "@/features/library/NewPageForm";
 import { clearDeviceClipboard } from "@/canvas/clipboard";
 import { t } from "@/i18n/en";
+import { IconButton } from "./Button";
 import { Icon, type IconName } from "./icons";
 import { Wordmark } from "./Logo";
 import styles from "./AppRail.module.css";
 
-export type RailAccount = { email: string; signOut: () => void | Promise<void> };
+/** The signed-in account: its email, the name the avatar's initials come from, and sign-out. */
+export type RailAccount = { email: string; name?: string | null; signOut: () => void | Promise<void> };
 
-/** "settings" matches no destination: on /app/settings nothing in the rail is current and the Settings trigger is shown pressed. */
-export type RailSection = "home" | "folders" | "timetable" | "flashcards" | "quiz" | "settings";
+/** "settings" matches no destination: on /app/settings nothing in the nav is current and the Settings trigger is shown pressed. */
+export type RailSection = "home" | "notes" | "timetable" | "flashcards" | "quiz" | "settings";
 
 type Dest = { href: string; label: string; icon: IconName; on: (a: RailSection) => boolean };
 
-// Home and Folders point at the same place, so they are one item (keeps the phone bar inside 320 px).
 const DESTINATIONS: Dest[] = [
-  { href: "/app", label: t("navHome"), icon: "home", on: (a) => a === "home" || a === "folders" },
+  { href: "/app", label: t("navHome"), icon: "home", on: (a) => a === "home" },
+  { href: "/app/notes", label: t("navNotes"), icon: "book", on: (a) => a === "notes" },
   { href: "/app/timetable", label: t("navTimetable"), icon: "calendar", on: (a) => a === "timetable" },
   { href: "/app/flashcards", label: t("navFlashcards"), icon: "cards", on: (a) => a === "flashcards" },
   { href: "/app/quiz", label: t("navQuiz"), icon: "trophy", on: (a) => a === "quiz" },
 ];
 
 /** Account panel in an Astryx Popover: the signed-in email, a link to Settings, and sign-out (which first clears the device clipboard). */
-function AccountMenu({ account, trigger, placement }: { account?: RailAccount; trigger: ReactElement; placement: "above" | "end" }) {
+function AccountMenu({ account, trigger, onNavigate }: { account?: RailAccount; trigger: ReactElement; onNavigate: () => void }) {
   const [open, setOpen] = useState(false);
   return (
-    <Popover isOpen={open} onOpenChange={setOpen} label={t("navAccount")} placement={placement} alignment="end" width="15rem"
+    <Popover isOpen={open} onOpenChange={setOpen} label={t("navAccount")} placement="above" alignment="start" width="15rem"
       content={
         <VStack gap={3}>
           {account ? (
             <>
               <Text type="supporting" maxLines={1}>{account.email}</Text>
-              <Button href="/app/settings" variant="secondary" size="lg" label={t("navSettings")} onClick={() => setOpen(false)} width="100%" className={styles.item} />
+              <Button href="/app/settings" variant="secondary" size="lg" label={t("navSettings")} onClick={() => { setOpen(false); onNavigate(); }} width="100%" className={styles.item} />
               <form action={account.signOut} onSubmit={() => clearDeviceClipboard()} className={styles.menuForm}>
                 <Button type="submit" variant="primary" size="lg" label={t("signOut")} width="100%" className={styles.item} />
               </form>
@@ -57,28 +62,61 @@ function AccountMenu({ account, trigger, placement }: { account?: RailAccount; t
 }
 
 /**
- * Navigation: an Astryx SideNav column on >= md, a bottom bar built from Astryx buttons below it.
- * Sign-out lives in the Settings popover.
+ * Navigation: a slim top bar with the menu button and the Studiesphere wordmark, on every screen size. The menu
+ * button opens the sidebar (an Astryx SideNav in a Drawer from the start edge): New page, Home, My Notes, Timetable,
+ * Flashcards, Quiz rooms, and at the bottom Settings, shown with the person's own avatar.
  */
 export function AppRail({ active, account }: { active: RailSection; account?: RailAccount }) {
+  const path = usePathname();
+  // The sidebar remembers the page it was opened on, so arriving on another page closes it (a tap on the current
+  // page's own item closes it too).
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const open = openOn !== null && openOn === path;
+  const setOpen = (o: boolean) => setOpenOn(o ? path : null);
+  const close = () => setOpen(false);
+  const who = account?.name?.trim() || account?.email || t("navAccount");
+
   return (
     <>
-      <div className={styles.wide}>
+      <header data-shell-bar className={styles.bar}>
+        <HStack align="center" gap={2}>
+          <IconButton icon="menu" label={t("navOpenMenu")} tone="panel" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(true)} />
+          <Link href="/app" aria-label={t("navHomeLogo")} className={styles.logo}>
+            <Wordmark size={28} />
+          </Link>
+        </HStack>
+      </header>
+
+      <Drawer isOpen={open} onOpenChange={setOpen} side="start" width={300} label={t("navMenu")} padding={0}>
         <SideNav
           aria-label={t("navMain")}
           header={
-            <Link href="/app" aria-label={t("navHomeLogo")} className={styles.item}>
-              <Wordmark size={32} />
-            </Link>
+            <HStack align="center" justify="between" gap={2}>
+              <Link href="/app" aria-label={t("navHomeLogo")} className={styles.logo} onClick={close}>
+                <Wordmark size={32} />
+              </Link>
+              <IconButton icon="close" label={t("navCloseMenu")} tone="panel" onClick={close} />
+            </HStack>
           }
           topContent={<NewPageForm variant="pill" />}
           footer={
             <AccountMenu
               account={account}
-              placement="end"
-              trigger={<Button variant={active === "settings" ? "secondary" : "ghost"} size="lg" label={t("navSettings")} icon={<Icon name="settings" />} className={styles.item} />}
+              onNavigate={close}
+              trigger={
+                <Button
+                  variant={active === "settings" ? "secondary" : "ghost"}
+                  size="lg"
+                  label={t("navSettings")}
+                  // The person's own avatar (their initials) stands in for a settings cog: Settings is their account. The button's
+                  // name stays "Settings", so the avatar is hidden from assistive tech.
+                  icon={<span aria-hidden="true" className={styles.avatar}><Avatar name={who} size="sm" tooltip={false} /></span>}
+                  className={styles.item}
+                />
+              }
             />
           }
+          className={styles.sideNav}
         >
           <SideNavSection title={t("navMain")} isHeaderHidden>
             {DESTINATIONS.map((d) => (
@@ -89,35 +127,12 @@ export function AppRail({ active, account }: { active: RailSection; account?: Ra
                 size="lg"
                 icon={<Icon name={d.icon} />}
                 isSelected={d.on(active)}
+                onClick={close}
               />
             ))}
           </SideNavSection>
         </SideNav>
-      </div>
-
-      <nav aria-label={t("navMain")} data-shell-bar className={styles.phone}>
-        <HStack gap={1} hAlign="around" vAlign="center">
-          <NewPageForm variant="rail" className={styles.item} />
-          {DESTINATIONS.map((d) => (
-            <Button
-              key={d.href}
-              isIconOnly
-              href={d.href}
-              label={d.label}
-              size="lg"
-              variant={d.on(active) ? "primary" : "secondary"}
-              aria-current={d.on(active) ? "page" : undefined}
-              icon={<Icon name={d.icon} size={20} />}
-              className={styles.item}
-            />
-          ))}
-          <AccountMenu
-            account={account}
-            placement="above"
-            trigger={<Button isIconOnly variant={active === "settings" ? "primary" : "secondary"} size="lg" label={t("navSettings")} icon={<Icon name="settings" size={20} />} className={styles.item} />}
-          />
-        </HStack>
-      </nav>
+      </Drawer>
     </>
   );
 }

@@ -184,9 +184,9 @@ test.describe("a file card at the selection's corner", () => {
       setTool(id: string): void;
       getSelectionBounds(): { minX: number; minY: number; maxX: number; maxY: number };
     };
-    await page.goto("/dev/canvas");
+    // The File button is gone; the dev page's demo file stands in for an attached PDF.
+    await page.goto("/dev/canvas?demo=thumb");
     await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);
-    await page.getByTestId("file-input").setInputFiles({ name: "notes.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF\n") });
     await page.waitForFunction(() => (window as unknown as EditorHook).__editor!.scene.all().some((e) => e.type === "file"));
     const canvas = (await page.getByTestId("canvas").boundingBox())!;
     const card = await page.evaluate(() => {
@@ -220,7 +220,7 @@ test.describe("a file card at the selection's corner", () => {
     // The press lands on the open button's area and inside the top-left handle's target.
     const px = canvas.x + b0.x0 + 14;
     const py = canvas.y + b0.y0 + 14;
-    const open = page.getByRole("button", { name: "Open notes.pdf" });
+    const open = page.getByRole("button", { name: "Open demo.pdf" });
     const ob = (await open.boundingBox())!;
     expect(px >= ob.x && px <= ob.x + ob.width && py >= ob.y && py <= ob.y + ob.height).toBe(true);
     await expect(open).toHaveCSS("pointer-events", "none");

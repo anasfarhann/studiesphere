@@ -45,16 +45,10 @@ test("under a dark system theme the app stays light: text is dark, the page is w
   await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute("content", "light");
 });
 
-/** A file that is too big shows the FileStatus overlay (on the paper) without touching the network. */
+/** The dev page's notice demo shows the FileStatus overlay (on the paper) without touching the network. */
 async function showFileStatus(page: Page) {
-  await page.evaluate(() => {
-    const input = document.querySelector('[data-testid="file-input"]') as HTMLInputElement;
-    const big = new File([new Uint8Array(51 * 1024 * 1024)], "huge.pdf", { type: "application/pdf" });
-    const dt = new DataTransfer();
-    dt.items.add(big);
-    input.files = dt.files;
-    input.dispatchEvent(new Event("change", { bubbles: true }));
-  });
+  await page.goto("/dev/canvas?demo=notices");
+  await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);
   const status = page.getByTestId("file-status");
   await expect(status).toBeVisible();
   return status;
@@ -114,7 +108,7 @@ test.describe("with the dark theme chosen (ss-theme=dark)", () => {
   test("the unselected default ink swatch keeps a visible edge on the dark options panel", async ({ page }) => {
     await page.goto("/dev/canvas");
     await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);
-    await page.getByRole("button", { name: "Pen", exact: true }).click();
+    // The pen's settings strip shows at once.
     await page.getByRole("button", { name: "Colour #2563EB" }).click();
     const black = page.getByRole("button", { name: "Colour #1B1A1F" });
     await expect(black).toHaveAttribute("aria-pressed", "false");

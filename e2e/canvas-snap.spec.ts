@@ -8,7 +8,7 @@ test.use({ viewport: { width: 834, height: 1194 } });
 test("with snap on, a rough rectangle held still for 700 ms becomes a clean rectangle", async ({ page }) => {
   await page.goto("/dev/canvas");
   await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);
-  await page.getByRole("button", { name: "Pen", exact: true }).click(); // already active -> opens its options
+  // The pen is active, so its settings strip shows at once.
   const opts = page.getByRole("group", { name: "Pen options" });
   const snap = opts.getByRole("switch", { name: "Snap to shape" });
   await expect(snap).not.toBeChecked();
@@ -58,7 +58,6 @@ test("with snap on, a rough rectangle held still for 700 ms becomes a clean rect
 test("with snap on, lifting without a hold keeps the raw stroke", async ({ page }) => {
   await page.goto("/dev/canvas");
   await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);
-  await page.getByRole("button", { name: "Pen", exact: true }).click();
   await page.getByRole("group", { name: "Pen options" }).getByRole("switch", { name: "Snap to shape" }).click();
   await page.keyboard.press("Escape");
   const c = (await page.getByTestId("canvas").boundingBox())!;

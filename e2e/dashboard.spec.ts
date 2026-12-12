@@ -25,10 +25,10 @@ test("laptop: right panel sits beside the main column", async ({ page }) => {
   expect(await noOverflow(page)).toBe(true);
 });
 
-test("phone: stacked, bottom bar, no overflow", async ({ page }) => {
+test("phone: stacked, top bar, no overflow", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/dev/dashboard");
-  await expect(page.getByRole("link", { name: "Home", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open menu" })).toBeVisible();
   const main = await page.getByRole("main").boundingBox();
   const panel = await page.getByRole("complementary", { name: "Today" }).boundingBox();
   expect(panel!.y).toBeGreaterThanOrEqual(main!.y + main!.height - 1);

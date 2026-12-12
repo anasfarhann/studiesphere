@@ -17,20 +17,19 @@ async function expectTouchSize(loc: Locator, label: string) {
 
 test("every toolbar button is at least 44x44 at 390px", async ({ page }) => {
   await open(page);
-  for (const name of ["Pen", "Highlighter", "Eraser", "Select (lasso)", "Text", "Hand (pan)", "Photo", "Record", "File", "Undo", "Redo", "Page history"]) {
+  for (const name of ["Pen", "Highlighter", "Eraser", "Select (lasso)", "Text", "Hand (pan)", "Photo", "Record", "Undo", "Redo", "Page history"]) {
     await expectTouchSize(page.getByRole("button", { name, exact: true }), name);
   }
 });
 
 test("the options controls are at least 44px tall at 390px (text tool: fonts, B/I/U, swatches; pen: snap switch)", async ({ page }) => {
   await open(page);
-  await page.getByRole("button", { name: "Text", exact: true }).click();
+  // Picking a tool shows its settings strip at once.
   await page.getByRole("button", { name: "Text", exact: true }).click();
   const opts = page.getByRole("group", { name: "Text options" });
   for (const r of await opts.getByRole("radio").all()) expect((await r.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   for (const name of ["Bold", "Italic", "Underline"]) await expectTouchSize(opts.getByRole("button", { name }), name);
   await expectTouchSize(opts.getByRole("button", { name: /^Colour/ }).first(), "swatch");
-  await page.getByRole("button", { name: "Pen", exact: true }).click();
   await page.getByRole("button", { name: "Pen", exact: true }).click();
   const pen = page.getByRole("group", { name: "Pen options" });
   const sw = pen.getByRole("switch", { name: "Snap to shape" });
@@ -43,10 +42,9 @@ test("the options controls are at least 44px tall at 390px (text tool: fonts, B/
   await expect(sw).toBeChecked();
 });
 
-test("with the options open, a stroke started on the page still draws and closes them", async ({ page }) => {
+test("with the settings strip open, a stroke started on the page still draws and the strip stays", async ({ page }) => {
   await open(page);
   const pen = page.getByRole("button", { name: "Pen", exact: true });
-  await pen.click();
   await expect(pen).toHaveAttribute("aria-expanded", "true");
   const canvas = page.getByTestId("canvas");
   const box = (await canvas.boundingBox())!;
@@ -54,7 +52,7 @@ test("with the options open, a stroke started on the page still draws and closes
   await page.mouse.down();
   await page.mouse.move(box.x + 160, box.y + 740, { steps: 8 });
   await page.mouse.up();
-  await expect(pen).toHaveAttribute("aria-expanded", "false");
+  await expect(pen).toHaveAttribute("aria-expanded", "true");
   expect(await page.evaluate(() => (window as unknown as EditorHook).__editor!.scene.all().length)).toBe(1);
 });
 
@@ -62,7 +60,6 @@ test("the eraser options switch the mode and the tool buttons select by tap", as
   await open(page);
   await page.getByRole("button", { name: "Eraser", exact: true }).click();
   await expect(page.getByRole("button", { name: "Eraser", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "Eraser", exact: true }).click();
   const modes = page.getByRole("radiogroup", { name: "Eraser mode" });
   await modes.getByRole("radio", { name: "Whole stroke" }).click();
   await expect(modes.getByRole("radio", { name: "Whole stroke" })).toHaveAttribute("aria-checked", "true");
@@ -75,7 +72,6 @@ test.describe("on a touch screen at 390px", () => {
     await page.goto("/dev/canvas");
     await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);
     const pen = page.getByRole("button", { name: "Pen", exact: true });
-    await pen.tap();
     await expect(pen).toHaveAttribute("aria-expanded", "true");
     const slider = page.getByRole("slider", { name: "Pen size" });
     await expect(slider).toHaveAttribute("aria-valuenow", "3");

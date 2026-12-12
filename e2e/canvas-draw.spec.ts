@@ -59,8 +59,9 @@ test("strokes can start in the gap between top-bar pills and just below the tool
   // Top row, centred: empty space between the title slot and the undo/redo cluster.
   await draw(bar.x + bar.width / 2, Math.max(8, bar.y - 30));
   expect(await count()).toBe(1);
-  // Just below the toolbar pill.
-  await draw(bar.x + bar.width / 2, bar.y + bar.height + 6);
+  // Just below the pen's settings strip, which hangs under the toolbar pill.
+  const strip = (await page.locator("#tool-options").boundingBox())!;
+  await draw(bar.x + bar.width / 2, strip.y + strip.height + 6);
   expect(await count()).toBe(2);
 });
 
@@ -117,11 +118,11 @@ for (const vp of [
   { name: "iPad portrait", width: 834, height: 1194 },
   { name: "phone", width: 390, height: 844 },
 ]) {
-  test(`toolbar keeps the pen, File and Record fully inside the viewport (${vp.name})`, async ({ page }) => {
+  test(`toolbar keeps the pen, Photo and Record fully inside the viewport (${vp.name})`, async ({ page }) => {
     await page.setViewportSize({ width: vp.width, height: vp.height });
     await page.goto("/dev/canvas");
     await expect(page.getByTestId("canvas")).toBeVisible();
-    for (const name of ["Pen", "File", "Record"]) {
+    for (const name of ["Pen", "Photo", "Record"]) {
       const box = await page.getByRole("button", { name, exact: true }).boundingBox();
       if (!box) throw new Error(`${name} has no box`);
       expect(box.x).toBeGreaterThanOrEqual(0);
@@ -137,13 +138,11 @@ for (const vp of [
 type SettingsHook = { __editor?: { scene: { all(): Array<{ size?: number; color?: string }> }; settings: { pen: { size: number; color: string } } } };
 
 for (const [w, h] of [[834, 1194], [390, 844]] as const) {
-  test(`tapping the active Pen opens its options, the slider sets the stroke size, Escape closes (${w}px)`, async ({ page }) => {
+  test(`the Pen's settings strip shows at once, the slider sets the stroke size, Escape hides it (${w}px)`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await page.goto("/dev/canvas");
     await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);
     const pen = page.getByRole("button", { name: "Pen", exact: true });
-    await expect(pen).toHaveAttribute("aria-expanded", "false");
-    await pen.click();
     await expect(pen).toHaveAttribute("aria-expanded", "true");
     const slider = page.getByRole("slider", { name: "Pen size" });
     await expect(slider).toBeVisible();
@@ -186,18 +185,21 @@ for (const [w, h] of [[834, 1194], [390, 844]] as const) {
   });
 }
 
-test("tapping outside closes the tool options", async ({ page }) => {
+test("tapping the page keeps the settings strip; tapping the active tool hides and shows it", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/dev/canvas");
   const pen = page.getByRole("button", { name: "Pen", exact: true });
-  await pen.click();
   await expect(pen).toHaveAttribute("aria-expanded", "true");
   await page.mouse.click(200, 700);
+  await expect(pen).toHaveAttribute("aria-expanded", "true");
+  await pen.click();
   await expect(pen).toHaveAttribute("aria-expanded", "false");
+  await pen.click();
+  await expect(pen).toHaveAttribute("aria-expanded", "true");
 });
 
 test.describe("tool pill arrangement", () => {
-  const buttons = ["Pen", "Highlighter", "Eraser", "Select (lasso)", "Text", "Hand (pan)", "Photo", "Record", "File"];
+  const buttons = ["Pen", "Highlighter", "Eraser", "Select (lasso)", "Text", "Hand (pan)", "Photo", "Record"];
   const boxes = async (page: import("@playwright/test").Page) => {
     const out = [];
     for (const name of buttons) {
@@ -209,7 +211,7 @@ test.describe("tool pill arrangement", () => {
   };
 
   for (const w of [320, 390]) {
-    test(`at ${w}px: an even grid, inserts under the first three tools, aligned with the undo row`, async ({ page }) => {
+    test(`at ${w}px: an even grid, inserts under the first two tools, aligned with the undo row`, async ({ page }) => {
       await page.setViewportSize({ width: w, height: 700 });
       await page.goto("/dev/canvas?demo=title");
       await expect(page.getByTestId("canvas")).toBeVisible();
@@ -225,8 +227,8 @@ test.describe("tool pill arrangement", () => {
         expect(b[i].y).toBeCloseTo(b[0].y, 0);
         expect(b[i].x - b[i - 1].x).toBeCloseTo(pitch, 0);
       }
-      // Row 2: Photo, Record, File in the first three columns.
-      for (let i = 0; i < 3; i++) {
+      // Row 2: Photo and Record in the first two columns.
+      for (let i = 0; i < 2; i++) {
         expect(b[6 + i].y).toBeGreaterThan(b[0].y + b[0].height);
         expect(b[6 + i].x).toBeCloseTo(b[i].x, 0);
       }

@@ -25,5 +25,5 @@ async function touchLastSeen(): Promise<void> {
 export default async function ShellLayout({ children }: { children: React.ReactNode }) {
   const [profile] = await Promise.all([getMyProfile(), touchLastSeen()]);
   if (needsDetails(profile) || needsWelcome(profile)) redirect("/app/welcome");
-  return <ShellFrame rail={<ShellRail account={{ email: profile.email, signOut }} />}>{children}</ShellFrame>;
+  return <ShellFrame rail={<ShellRail account={{ email: profile.email, name: profile.display_name, signOut }} />}>{children}</ShellFrame>;
 }

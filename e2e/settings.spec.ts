@@ -60,6 +60,7 @@ for (const width of [320, 1280]) {
 
     test("the account menu has a 44px Settings link", async ({ page }) => {
       await page.goto("/dev/settings");
+      await page.getByRole("button", { name: "Open menu" }).click();
       await page.getByRole("button", { name: "Settings" }).filter({ visible: true }).click();
       const link = page.getByRole("link", { name: "Settings" }).filter({ visible: true });
       await expect(link).toHaveAttribute("href", "/app/settings");

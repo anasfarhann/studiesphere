@@ -30,6 +30,33 @@ afterEach(() => {
 });
 
 describe("ToolOptions", () => {
+  it("lays out as one strip: size, colours with a colour picker, then snap to shape", () => {
+    render(<ToolOptions editor={editor} tool="pen" />);
+    const strip = screen.getByTestId("tool-strip");
+    const order = [
+      screen.getByRole("slider", { name: "Pen size" }),
+      screen.getByRole("group", { name: "Colours" }),
+      screen.getByRole("switch", { name: "Snap to shape" }),
+    ];
+    for (const el of order) expect(strip.contains(el)).toBe(true);
+    expect(order[0].compareDocumentPosition(order[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(order[1].compareDocumentPosition(order[2]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const picker = screen.getByRole("button", { name: "Colour picker" });
+    expect(screen.queryByRole("group", { name: "Colour wheel" })).toBeNull();
+    fireEvent.click(picker);
+    expect(screen.getByRole("group", { name: "Colour wheel" })).toBeTruthy();
+    fireEvent.click(picker);
+    expect(screen.queryByRole("group", { name: "Colour wheel" })).toBeNull();
+  });
+
+  it("the eraser strip shows only its size and pixel or whole-stroke mode", () => {
+    render(<ToolOptions editor={editor} tool="eraser" />);
+    expect(screen.getByRole("slider", { name: "Eraser size" })).toBeTruthy();
+    expect(screen.getByRole("radiogroup", { name: "Eraser mode" })).toBeTruthy();
+    expect(screen.queryByRole("group", { name: "Colours" })).toBeNull();
+    expect(screen.queryByRole("switch", { name: "Snap to shape" })).toBeNull();
+  });
+
   it("shows a labelled size slider with SIZE_RANGE limits and a px readout", () => {
     render(<ToolOptions editor={editor} tool="pen" />);
     const slider = screen.getByRole("slider", { name: "Pen size" });
@@ -339,6 +366,9 @@ describe("ToolOptions text styles", () => {
   it("Reset colours restores the three defaults", () => {
     act(() => editor.updateSettings((s) => ({ ...s, pen: { ...s.pen, presets: ["#111111", "#222222", "#333333", "#444444"] } })));
     render(<ToolOptions editor={editor} tool="pen" />);
+    // In the strip, Reset colours sits with the colour picker.
+    expect(screen.queryByRole("button", { name: "Reset colours" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Colour picker" }));
     fireEvent.click(screen.getByRole("button", { name: "Reset colours" }));
     expect(editor.settings.pen.presets).toEqual(["#1B1A1F", "#2563EB", "#DC2626", "#444444"]);
     expect(screen.getByTestId("preset-message").textContent).toBe("Colours reset");

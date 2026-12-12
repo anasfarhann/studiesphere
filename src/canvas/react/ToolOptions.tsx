@@ -5,7 +5,8 @@ import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/Segme
 import { Slider } from "@astryxdesign/core/Slider";
 import { Switch } from "@astryxdesign/core/Switch";
 import { VisuallyHidden } from "@astryxdesign/core/VisuallyHidden";
-import { VStack } from "@astryxdesign/core/VStack";
+import { Divider } from "@astryxdesign/core/Divider";
+import { HStack } from "@astryxdesign/core/HStack";
 import { t } from "@/i18n/en";
 import type { Editor } from "../editor";
 import { addPreset, clampSize, MAX_PRESET_COUNT, PRESET_SLOTS, removePreset, resetPresets, savePreset, SIZE_RANGE, type StrokeToolId, type ToolSettings } from "../settings/tool-settings";
@@ -28,7 +29,7 @@ function presetsFor(s: ToolSettings, tool: OptionsToolId): string[] {
   return [];
 }
 
-/** Size slider, colour presets and colour wheel for one tool, bound to the editor's settings. */
+/** The settings strip under the tool pill: size, the tool's own controls and colour, bound to the editor's settings. */
 export function ToolOptions({ editor, tool }: { editor: Editor; tool: OptionsToolId }) {
   const s = useSyncExternalStore(
     (cb) => editor.onSettingsChange(cb),
@@ -95,46 +96,38 @@ export function ToolOptions({ editor, tool }: { editor: Editor; tool: OptionsToo
   };
 
   return (
-    <VStack
-      gap={1}
+    // One strip under the tool pill: size first, then the tool's own controls, then colour. It wraps on narrow
+    // screens; the colour wheel and preset editing open as a full-width row underneath.
+    <HStack
+      wrap="wrap"
+      align="center"
+      gap={3}
       paddingInline={2}
       paddingBlock={1}
+      data-testid="tool-strip"
+      className={styles.strip}
       // Tapping an option must not pull focus out of a text box being typed in (it would end the edit). The size
       // slider and the hex field are the exceptions: they need focus to work.
       onMouseDown={tool === "text" ? (e) => { if (!(e.target instanceof Element && e.target.closest(`input, .${styles.size}`))) e.preventDefault(); } : undefined}
       data-keeps-text-open={tool === "text" ? "" : undefined}
     >
-      <Slider
-        label={t(SIZE_LABEL[tool])}
-        isLabelHidden
-        min={min}
-        max={max}
-        step={1}
-        value={size}
-        valueDisplay="text"
-        formatValue={(n) => t("sizePx", { n })}
-        onChange={setSize}
-        onChangeEnd={endDrag}
-        onBlur={endDrag}
-        containerClassName={styles.size}
-      />
-      {tool === "eraser" ? (
-        <SegmentedControl
-          label={t("eraserMode")}
-          size="lg"
-          layout="fill"
-          value={s.eraser.mode}
-          onChange={(m) => editor.updateSettings((cur) => ({ ...cur, eraser: { ...cur.eraser, mode: m as "stroke" | "pixel" } }))}
-        >
-          {(["stroke", "pixel"] as const).map((m) => (
-            <SegmentedControlItem key={m} value={m} label={t(m === "stroke" ? "eraserModeStroke" : "eraserModePixel")} className={styles.mode} />
-          ))}
-        </SegmentedControl>
-      ) : null}
-      {tool === "text" ? <TextStyleControls editor={editor} /> : null}
-      {tool === "pen" || tool === "highlighter" ? (
-        <>
-          {/* The preview dot's size and colour are the setting being shown, so they stay inline. */}
+      <HStack align="center" gap={2} className={styles.sizeGroup}>
+        <Slider
+          label={t(SIZE_LABEL[tool])}
+          isLabelHidden
+          min={min}
+          max={max}
+          step={1}
+          value={size}
+          valueDisplay="text"
+          formatValue={(n) => t("sizePx", { n })}
+          onChange={setSize}
+          onChangeEnd={endDrag}
+          onBlur={endDrag}
+          containerClassName={styles.size}
+        />
+        {tool === "pen" || tool === "highlighter" ? (
+          // The preview dot's size and colour are the setting being shown, so they stay inline.
           <div aria-label={t("sizePreview")} role="img" className={styles.preview}>
             <span
               data-testid="size-preview"
@@ -142,10 +135,50 @@ export function ToolOptions({ editor, tool }: { editor: Editor; tool: OptionsToo
               style={{ width: size, height: size, backgroundColor: color, opacity: tool === "highlighter" ? HIGHLIGHTER_ALPHA : undefined }}
             />
           </div>
+        ) : null}
+      </HStack>
+      {tool === "eraser" ? (
+        <>
+          <Divider orientation="vertical" variant="strong" className={styles.rule} />
+          <SegmentedControl
+            label={t("eraserMode")}
+            size="lg"
+            value={s.eraser.mode}
+            onChange={(m) => editor.updateSettings((cur) => ({ ...cur, eraser: { ...cur.eraser, mode: m as "stroke" | "pixel" } }))}
+          >
+            {(["pixel", "stroke"] as const).map((m) => (
+              <SegmentedControlItem key={m} value={m} label={t(m === "stroke" ? "eraserModeStroke" : "eraserModePixel")} className={styles.mode} />
+            ))}
+          </SegmentedControl>
+        </>
+      ) : null}
+      {tool === "text" ? (
+        <>
+          <Divider orientation="vertical" variant="strong" className={styles.rule} />
+          <TextStyleControls editor={editor} />
+        </>
+      ) : null}
+      {hasColor ? (
+        <>
+          <Divider orientation="vertical" variant="strong" className={styles.rule} />
+          <ColorSwatches
+            key={tool}
+            layout="strip"
+            presets={presets}
+            value={color}
+            onPick={(c) => setColor(c)}
+            onWheelChange={(c) => setColor(c, { deferSave: true })}
+            onWheelCommit={endDrag}
+            editing={{ isDefault, add: addCurrent, remove: removeAt, save: saveAt, reset: resetAll }}
+            eyedropper={{ active: picking, onToggle: toggleEyedropper }}
+          />
+        </>
+      ) : null}
+      {tool === "pen" || tool === "highlighter" ? (
+        <>
+          <Divider orientation="vertical" variant="strong" className={styles.rule} />
           <Switch
             label={t("snapToShape")}
-            labelSpacing="spread"
-            width="100%"
             value={s[tool].snap}
             aria-describedby={snapHintId}
             onChange={() => editor.updateSettings((cur) => ({ ...cur, [tool]: { ...cur[tool], snap: !cur[tool].snap } }))}
@@ -154,18 +187,6 @@ export function ToolOptions({ editor, tool }: { editor: Editor; tool: OptionsToo
           <VisuallyHidden id={snapHintId}>{t("snapToShapeHint")}</VisuallyHidden>
         </>
       ) : null}
-      {hasColor ? (
-        <ColorSwatches
-          key={tool}
-          presets={presets}
-          value={color}
-          onPick={(c) => setColor(c)}
-          onWheelChange={(c) => setColor(c, { deferSave: true })}
-          onWheelCommit={endDrag}
-          editing={{ isDefault, add: addCurrent, remove: removeAt, save: saveAt, reset: resetAll }}
-          eyedropper={{ active: picking, onToggle: toggleEyedropper }}
-        />
-      ) : null}
-    </VStack>
+    </HStack>
   );
 }

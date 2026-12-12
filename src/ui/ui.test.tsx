@@ -200,27 +200,31 @@ describe("Dialog", () => {
 });
 
 vi.mock("@/features/library/actions", () => ({ createQuickPageAction: async () => null }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/app" }));
 
 describe("AppRail", () => {
-  // jsdom ignores the media query, so the wide SideNav is the visible one; the phone bar has its own test in ShellRail.test.ts.
-  const wide = (c: HTMLElement) => within(c.querySelector(".astryx-side-nav") as HTMLElement);
-  const acct = { email: "a@b.co", signOut: async () => {} };
-  it("marks Home current for both home and folders", () => {
-    const first = renderIn(<AppRail active="folders" />);
-    expect(wide(first.container).getByRole("link", { name: "Home" }).getAttribute("aria-current")).toBe("page");
-    expect(wide(first.container).queryByRole("link", { name: "Folders" })).toBeNull();
-    first.unmount();
-    const second = renderIn(<AppRail active="home" />);
-    expect(wide(second.container).getByRole("link", { name: "Home" }).getAttribute("aria-current")).toBe("page");
+  /** The sidebar lives in a drawer: open it with the menu button, then query inside the SideNav. */
+  const openMenu = async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    const side = await waitForSideNav();
+    return within(side);
+  };
+  const waitForSideNav = async () => {
+    await screen.findByRole("link", { name: "Home" });
+    return document.querySelector(".astryx-side-nav") as HTMLElement;
+  };
+  const acct = { email: "a@b.co", name: "Anna Lee", signOut: async () => {} };
+  it("shows only the menu button and the wordmark until the menu is opened", () => {
+    renderIn(<AppRail active="home" />);
+    expect(screen.getByRole("button", { name: "Open menu" }).getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getByRole("link", { name: "Studiesphere home" }).getAttribute("href")).toBe("/app");
+    expect(screen.queryByRole("link", { name: "Timetable" })).toBeNull();
   });
-  it("has a New page submit button in the nav", () => {
-    const { container } = renderIn(<AppRail active="home" />);
-    const b = wide(container).getByRole("button", { name: "New page" });
-    expect(b.getAttribute("type")).toBe("submit");
-  });
-  it("links to the timetable, flashcards and quiz rooms, marking the active one", () => {
-    const { container } = renderIn(<AppRail active="flashcards" />);
-    const w = wide(container);
+  it("lists Home, My Notes, Timetable, Flashcards and Quiz rooms, marking the active one", async () => {
+    renderIn(<AppRail active="flashcards" />);
+    const w = await openMenu();
+    expect(w.getAllByRole("link").map((a) => a.textContent)).toEqual(expect.arrayContaining(["Home", "My Notes", "Timetable", "Flashcards", "Quiz rooms"]));
+    expect(w.getByRole("link", { name: "My Notes" }).getAttribute("href")).toBe("/app/notes");
     expect(w.getByRole("link", { name: "Timetable" }).getAttribute("href")).toBe("/app/timetable");
     const cards = w.getByRole("link", { name: "Flashcards" });
     expect(cards.getAttribute("href")).toBe("/app/flashcards");
@@ -228,26 +232,36 @@ describe("AppRail", () => {
     expect(w.getByRole("link", { name: "Quiz rooms" }).getAttribute("href")).toBe("/app/quiz");
     expect(w.getByRole("link", { name: "Home" }).getAttribute("aria-current")).toBeNull();
   });
+  it("marks My Notes current in the notes section", async () => {
+    renderIn(<AppRail active="notes" />);
+    const w = await openMenu();
+    expect(w.getByRole("link", { name: "My Notes" }).getAttribute("aria-current")).toBe("page");
+  });
+  it("has a New page submit button in the sidebar", async () => {
+    renderIn(<AppRail active="home" />);
+    const w = await openMenu();
+    expect(w.getByRole("button", { name: "New page" }).getAttribute("type")).toBe("submit");
+  });
+  it("shows Settings with the person's avatar (their initials) in place of a cog", async () => {
+    renderIn(<AppRail active="home" account={acct} />);
+    const w = await openMenu();
+    const settings = w.getByRole("button", { name: "Settings" });
+    expect(settings.querySelector(".astryx-avatar")?.getAttribute("aria-label")).toBe("Anna Lee");
+  });
   it("offers sign out when an account is given", async () => {
-    const { container } = renderIn(<AppRail active="home" account={acct} />);
-    fireEvent.click(wide(container).getByRole("button", { name: "Settings" }));
+    renderIn(<AppRail active="home" account={acct} />);
+    const w = await openMenu();
+    fireEvent.click(w.getByRole("button", { name: "Settings" }));
     expect((await screen.findAllByRole("button", { name: "Sign out", hidden: true }))[0]).toBeTruthy();
     expect(screen.getAllByText("a@b.co").length).toBeGreaterThan(0);
   });
   it("signing out clears the device canvas clipboard first", async () => {
     localStorage.setItem("ss.clipboard.v1", "{}");
-    const { container } = renderIn(<AppRail active="home" account={acct} />);
-    fireEvent.click(wide(container).getByRole("button", { name: "Settings" }));
+    renderIn(<AppRail active="home" account={acct} />);
+    const w = await openMenu();
+    fireEvent.click(w.getByRole("button", { name: "Settings" }));
     fireEvent.submit((await screen.findAllByRole("button", { name: "Sign out", hidden: true }))[0].closest("form")!);
     expect(localStorage.getItem("ss.clipboard.v1")).toBeNull();
-  });
-  it("toggles aria-expanded on the Settings trigger and moves focus into the account panel", async () => {
-    const { container } = renderIn(<AppRail active="home" account={acct} />);
-    const trigger = wide(container).getByRole("button", { name: "Settings" });
-    expect(trigger.getAttribute("aria-expanded")).toBe("false");
-    fireEvent.click(trigger);
-    expect(trigger.getAttribute("aria-expanded")).toBe("true");
-    expect((await screen.findAllByRole("dialog", { name: "Account", hidden: true })).length).toBeGreaterThan(0);
   });
 });
 
