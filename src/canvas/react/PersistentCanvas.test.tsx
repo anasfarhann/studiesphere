@@ -17,6 +17,13 @@ const stroke = (id: string, updatedAt: number): StrokeEl => ({
 
 type EditorHook = { __editor?: { scene: { all(): Array<{ id: string }> } } };
 
+
+/** The editor the canvas exposes for tests; it is set in an effect just after the canvas mounts. */
+async function editorHook() {
+  await waitFor(() => expect((window as unknown as EditorHook).__editor).toBeDefined());
+  return (window as unknown as EditorHook).__editor!;
+}
+
 describe("PersistentCanvas", () => {
   beforeEach(() => {
     const noop = () => {};
@@ -57,7 +64,7 @@ describe("PersistentCanvas", () => {
     await act(async () => release());
 
     expect(await screen.findByTestId("canvas")).toBeInTheDocument();
-    const ids = (window as unknown as EditorHook).__editor!.scene.all().map((e) => e.id).sort();
+    const ids = (await editorHook()).scene.all().map((e) => e.id).sort();
     expect(ids).toEqual(["queued", "server"]);
     // The queued batch is replayed to the store on start.
     expect(await screen.findByText("Saved")).toBeInTheDocument();
@@ -75,7 +82,7 @@ describe("PersistentCanvas", () => {
     await queue.park({ id: "pk", pageId: "p", upserts: [stroke("refused", 2000)], deletes: [], queuedAt: 2000 });
     render(<PersistentCanvas pageId="p" store={store} queue={queue} />);
     expect(await screen.findByTestId("canvas")).toBeInTheDocument();
-    expect((window as unknown as EditorHook).__editor!.scene.all().map((e) => e.id)).toEqual(["refused"]);
+    expect((await editorHook()).scene.all().map((e) => e.id)).toEqual(["refused"]);
     expect(await screen.findByText("Some changes couldn't be saved")).toBeInTheDocument();
     expect(await queue.parked()).toHaveLength(1);
   });
@@ -87,7 +94,7 @@ describe("PersistentCanvas", () => {
     await queue.push({ id: "other", pageId: "other-page", upserts: [stroke("foreign", 2000)], deletes: [], queuedAt: 2001 });
     render(<PersistentCanvas pageId="p" store={store} queue={queue} />);
     expect(await screen.findByTestId("canvas")).toBeInTheDocument();
-    expect((window as unknown as EditorHook).__editor!.scene.all().map((e) => e.id)).toEqual(["mine"]);
+    expect((await editorHook()).scene.all().map((e) => e.id)).toEqual(["mine"]);
   });
 
   it("mounts and saves a stroke within 2 s when IndexedDB hangs", async () => {
@@ -97,7 +104,7 @@ describe("PersistentCanvas", () => {
     const hanging: OfflineQueue = { push: () => never(), drain: () => never(), remove: () => never(), park: () => never(), parked: () => never(), unpark: () => never() };
     render(<PersistentCanvas pageId="p" store={store} queue={hanging} />);
     expect(await screen.findByTestId("canvas", {}, { timeout: 3000 })).toBeInTheDocument();
-    const scene = (window as unknown as EditorHook).__editor!.scene as unknown as Scene;
+    const scene = (await editorHook()).scene as unknown as Scene;
     expect(scene.all().map((e) => e.id)).toEqual(["server"]);
     const before = Date.now();
     act(() => scene.add(stroke("new", Date.now())));
