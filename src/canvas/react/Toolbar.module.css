@@ -31,16 +31,16 @@
   }
 }
 
-/* Positioning context for the tool options that hang below the pill. */
-.pillWrap {
-  position: relative;
-  max-inline-size: 100%;
-  pointer-events: auto;
-}
-
-.pill {
+/*
+ * The tool box: one rounded, raised panel holding the tool buttons and, under a rule, the picked tool's settings. It
+ * hugs its contents up to the screen width; the settings wrap inside it.
+ */
+.box.box {
+  inline-size: max-content;
+  max-inline-size: calc(100vw - var(--spacing-6));
   border-radius: var(--radius-container);
-  box-shadow: var(--shadow-med);
+  overflow: hidden;
+  pointer-events: auto;
 }
 
 /*
@@ -59,7 +59,7 @@
 }
 
 /* Astryx renders the role="toolbar" element and the buttons itself; this opts them out of double-tap zoom. */
-.pillWrap :is([role="toolbar"], button),
+.box :is([role="toolbar"], button),
 .cluster button {
   touch-action: manipulation;
 }
@@ -139,12 +139,6 @@
     display: none;
   }
 
-  /* The options hang from the pill's start edge, as the pill does from the page's. */
-  .pillWrap .options {
-    inset-inline-start: 0;
-    translate: none;
-  }
-
   .ruleGrid.ruleGrid {
     display: block;
     grid-column: 1 / -1;
@@ -161,27 +155,30 @@
 }
 
 /*
- * The picked tool's settings strip hangs below the pill, capped at the viewport bottom from its measured top
- * (--tool-options-top, set in Toolbar.tsx) and scrolling inside. It is as wide as its contents, up to the screen.
- * It is not an Astryx Popover: its light dismiss, focus handling and input shield would sit over the drawing
- * surface, which must keep every pointer event.
+ * The picked tool's settings, inside the box under the tools: capped at the viewport bottom from their measured top
+ * (--tool-options-top, set in Toolbar.tsx) and scrolling inside. Not an Astryx Popover: its light dismiss, focus
+ * handling and input shield would sit over the drawing surface, which must keep every pointer event.
  */
+/* The rule and the settings, as one block under the tools. */
+.optionsWrap {
+  display: block;
+}
+
+.optionsRule.optionsRule {
+  margin-inline: var(--spacing-1-5);
+  inline-size: auto;
+}
+
 .options {
-  position: absolute;
-  inset-block-start: 100%;
-  inset-inline-start: 50%;
-  z-index: 30;
-  translate: -50% 0;
-  margin-block-start: var(--spacing-2);
-  inline-size: max-content;
-  max-inline-size: calc(100vw - var(--spacing-6));
+  padding: var(--spacing-1-5);
   max-block-size: calc(100dvh - var(--tool-options-top, 8.75rem) - var(--spacing-3));
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 
+/* On phones the box takes the screen width while the settings are open, so they wrap evenly. */
 @media (max-width: 32.9375em) {
-  .pillWrap .options {
+  .box.box[data-settings="open"] {
     inline-size: calc(100vw - var(--spacing-6));
   }
 }

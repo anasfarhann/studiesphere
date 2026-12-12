@@ -35,10 +35,19 @@ describe("Toolbar (canvas top bar)", () => {
   it("optionsHidden keeps the options mounted but out of sight, and outside taps do not close them", () => {
     const { rerender } = render(<Toolbar {...base} renderOptions={(id) => <span>opts for {id}</span>} />);
     rerender(<Toolbar {...base} optionsHidden renderOptions={(id) => <span>opts for {id}</span>} />);
-    expect(screen.getByText("opts for pen").closest("#tool-options")?.getAttribute("style")).toContain("display: none");
+    expect(screen.getByText("opts for pen").closest("#tool-options")?.parentElement?.getAttribute("style")).toContain("display: none");
+    expect(screen.getByTestId("tool-box").getAttribute("data-settings")).toBeNull();
     fireEvent.pointerDown(document.body);
     rerender(<Toolbar {...base} renderOptions={(id) => <span>opts for {id}</span>} />);
     expect(screen.getByText("opts for pen")).toBeTruthy();
+  });
+
+  it("puts the picked tool's settings in the same box as the tool buttons", () => {
+    render(<Toolbar {...base} renderOptions={(id) => <span>opts for {id}</span>} />);
+    const box = screen.getByTestId("tool-box");
+    expect(box.contains(screen.getByRole("button", { name: "Pen" }))).toBe(true);
+    expect(box.contains(screen.getByText("opts for pen"))).toBe(true);
+    expect(box.getAttribute("data-settings")).toBe("open");
   });
 
   it("shows the picked tool's settings strip at once; tapping the active tool hides and shows it; Escape hides it", () => {
