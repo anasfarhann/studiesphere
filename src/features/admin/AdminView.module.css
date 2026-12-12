@@ -27,3 +27,19 @@
 .filters > * {
   min-inline-size: 0;
 }
+
+/* Promo codes read in a fixed-width face so similar letters stay apart. */
+.code {
+  font-family: var(--font-family-code);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.codes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--spacing-12) * 3)), 1fr));
+  gap: var(--spacing-1) var(--spacing-3);
+}

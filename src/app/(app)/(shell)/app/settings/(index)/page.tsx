@@ -5,6 +5,9 @@ import { saveProfile } from "@/features/account/profile-actions";
 import { changeEmail, changePassword, deleteAccount, signOutEverywhere } from "@/features/account/security-actions";
 import { SettingsView } from "@/features/account/SettingsView";
 import { setThemePref } from "@/features/account/theme-actions";
+import { redeemPromoAction } from "@/features/plans/actions";
+import { PlanSection } from "@/features/plans/PlanSection";
+import { getMyPlan } from "@/features/plans/queries";
 import { t } from "@/i18n/en";
 import { readThemePref } from "@/lib/read-theme-pref";
 import { createServerClient } from "@/lib/supabase/server";
@@ -26,7 +29,7 @@ async function countHostedRooms(userId: string): Promise<number | null> {
 }
 
 export default async function SettingsPage() {
-  const [profile, theme] = await Promise.all([getMyProfile(), readThemePref()]);
+  const [profile, theme, plan] = await Promise.all([getMyProfile(), readThemePref(), getMyPlan()]);
   const hostedRooms = await countHostedRooms(profile.id);
   return (
     <SettingsView
@@ -41,6 +44,7 @@ export default async function SettingsPage() {
       theme={theme}
       isAdmin={profile.is_admin}
       actions={{ saveProfile, setThemePref }}
+      planSection={<PlanSection plan={plan} redeem={redeemPromoAction} />}
       accountSection={
         <AccountSection
           email={profile.email}

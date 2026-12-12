@@ -122,3 +122,25 @@ test("?admin=1 shows the Admin link; without it there is none", async ({ page })
   await expect(page.getByRole("heading", { level: 2, name: "Admin" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Open admin" })).toHaveAttribute("href", "/app/settings/admin");
 });
+
+test("the plan section shows usage, compares Free and Pro, and redeems a code", async ({ page }) => {
+  await page.goto("/dev/settings");
+  const m = main(page);
+  await expect(m.getByText("You're on the Free plan.")).toBeVisible();
+  await expect(m.getByText("4 of 5 pages")).toBeVisible();
+  const compare = m.getByRole("region", { name: "Free and Pro compared" });
+  await expect(compare.getByRole("cell", { name: "RM19.90 launch price (usually RM29)" })).toBeVisible();
+  await expect(m.getByText("Buying Pro is coming soon. For now, Pro comes with a promo code.")).toBeVisible();
+  await expectTouchTargets([m.locator(".astryx-text-input").filter({ has: page.getByLabel("Promo code") }), m.getByRole("button", { name: "Redeem" })]);
+
+  await m.getByLabel("Promo code").fill("nope-nope-nope");
+  await m.getByRole("button", { name: "Redeem" }).click();
+  await expect(m.getByText("That code doesn't exist. Check it and try again.")).toBeVisible();
+  await m.getByLabel("Promo code").fill("test-test-test");
+  await m.getByRole("button", { name: "Redeem" }).click();
+  await expect(m.getByText("Code redeemed. You're on Pro until 12 March 2027.")).toBeVisible();
+
+  await page.goto("/dev/settings?plan=pro");
+  await expect(main(page).getByText("You're on Pro until 12 March 2027.")).toBeVisible();
+  await expect(main(page).getByText("42 pages")).toBeVisible();
+});

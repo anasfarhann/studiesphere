@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const ROUTES = ["/", "/login", "/signup", "/dev/home", "/dev/dashboard", "/dev/folder", "/dev/timetable", "/dev/flashcards", "/dev/quiz", "/dev/canvas", "/dev/settings", "/dev/settings?admin=1", "/dev/admin", "/dev/welcome", "/dev/welcome?details=1", "/terms", "/privacy"];
+const ROUTES = ["/", "/login", "/signup", "/dev/home", "/dev/dashboard", "/dev/folder", "/dev/timetable", "/dev/flashcards", "/dev/quiz", "/dev/canvas", "/dev/settings", "/dev/settings?admin=1", "/dev/settings?plan=pro", "/dev/admin", "/dev/welcome", "/dev/welcome?details=1", "/terms", "/privacy"];
 const WIDTHS = [320, 390, 768, 1280];
 
 /** Elements whose right edge sticks out of the viewport and are not inside a deliberate scroller or clip. */
@@ -47,7 +47,7 @@ for (const width of WIDTHS) {
 for (const width of [320, 390]) {
   test.describe(`buttons are at least 44px at ${width}px`, () => {
     test.use({ viewport: { width, height: 800 }, hasTouch: true });
-    for (const route of ["/login", "/signup", "/dev/home", "/dev/dashboard", "/dev/folder", "/dev/timetable", "/dev/flashcards", "/dev/quiz", "/dev/settings", "/dev/settings?admin=1", "/dev/admin", "/dev/welcome", "/dev/welcome?details=1", "/terms", "/privacy"]) {
+    for (const route of ["/login", "/signup", "/dev/home", "/dev/dashboard", "/dev/folder", "/dev/timetable", "/dev/flashcards", "/dev/quiz", "/dev/settings", "/dev/settings?admin=1", "/dev/settings?plan=pro", "/dev/admin", "/dev/welcome", "/dev/welcome?details=1", "/terms", "/privacy"]) {
       for (const theme of ["light", "dark"] as const) {
         test(`${route} (${theme})`, async ({ page, context, baseURL }) => {
           if (theme === "dark") await context.addCookies([{ name: "ss-theme", value: "dark", url: baseURL ?? "http://localhost:3100" }]);

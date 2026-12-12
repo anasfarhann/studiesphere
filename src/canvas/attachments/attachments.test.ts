@@ -43,6 +43,14 @@ describe("AttachmentService", () => {
     });
   });
 
+  it("maps a storage policy refusal to storage_full with a plan message", async () => {
+    const a = new AttachmentService(fakeStorage({ upload: async () => ({ error: { message: "new row violates row-level security policy" } }) }));
+    await expect(a.uploadAttachment(new Blob(["a"]), { ownerId: "o", pageId: "p", ext: "png" })).rejects.toMatchObject({
+      code: "storage_full",
+      message: expect.stringContaining("2 GB"),
+    });
+  });
+
   it("forgetSignedUrl makes the next call re-sign", async () => {
     const storage = fakeStorage();
     const svc = new AttachmentService(storage);

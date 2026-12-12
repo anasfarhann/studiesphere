@@ -7,6 +7,8 @@ insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data)
 select '00000000-0000-0000-0000-000000000000', ('00000000-0000-4000-8000-0000000000' || n)::uuid, 'authenticated',
        'authenticated', 'tc' || n || '@example.test', jsonb_build_object('display_name', 'C' || n)
 from generate_series(93, 96) as n;
+-- Sharing and large decks need Pro once 0013 runs; these users have it. (plan exists from 0001.)
+update public.profiles set plan = 'pro' where id in (select ('00000000-0000-4000-8000-0000000000' || n)::uuid from generate_series(93, 96) as n);
 
 create temp table ids (k text primary key, v uuid);
 grant select, insert on ids to authenticated;

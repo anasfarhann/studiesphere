@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Selector } from "@astryxdesign/core/Selector";
 import { Table, pixel, proportional } from "@astryxdesign/core/Table";
@@ -17,7 +17,7 @@ import styles from "./AdminView.module.css";
 export const ADMIN_PATH = "/app/settings/admin";
 
 const roleLabel = { student: c.roleStudent, teacher: c.roleTeacher, parent: c.roleParent } as const;
-const planLabel: Record<string, string> = { free: c.planFree };
+const planLabel: Record<string, string> = { free: c.planFree, pro: c.planPro };
 
 const dayFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kuala_Lumpur" });
 
@@ -88,6 +88,7 @@ export function AdminView({
   stats,
   query,
   basePath = ADMIN_PATH,
+  promoSection,
 }: {
   users: AdminUser[];
   total: number;
@@ -95,6 +96,8 @@ export function AdminView({
   query: AdminQuery;
   /** Where the form and paging links point; only the dev fixture changes it. */
   basePath?: string;
+  /** Pro promo codes, under the user list. */
+  promoSection?: ReactNode;
 }) {
   const [search, setSearch] = useState(query.search);
   const [role, setRole] = useState<string>(query.role ?? "any");
@@ -191,6 +194,7 @@ export function AdminView({
           </HStack>
         </VStack>
       </section>
+      {promoSection}
     </VStack>
   );
 }

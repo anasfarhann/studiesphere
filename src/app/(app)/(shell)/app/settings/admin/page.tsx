@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { AdminView } from "@/features/admin/AdminView";
 import { adminCopy } from "@/features/admin/copy";
-import { loadAdmin, parseAdminQuery, requireAdmin } from "@/features/admin/queries";
+import { PromoSection } from "@/features/admin/PromoSection";
+import { createPromoCodesAction } from "@/features/admin/promo-actions";
+import { loadAdmin, loadPromoCodes, parseAdminQuery, requireAdmin } from "@/features/admin/queries";
 
 export const metadata: Metadata = { title: adminCopy.metaTitle, robots: { index: false } };
 
@@ -9,6 +11,6 @@ export const metadata: Metadata = { title: adminCopy.metaTitle, robots: { index:
 export default async function AdminPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireAdmin();
   const query = parseAdminQuery(await searchParams);
-  const { users, total, stats } = await loadAdmin(query);
-  return <AdminView users={users} total={total} stats={stats} query={query} />;
+  const [{ users, total, stats }, codes] = await Promise.all([loadAdmin(query), loadPromoCodes()]);
+  return <AdminView users={users} total={total} stats={stats} query={query} promoSection={<PromoSection codes={codes} create={createPromoCodesAction} />} />;
 }

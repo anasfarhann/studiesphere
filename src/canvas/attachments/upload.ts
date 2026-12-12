@@ -5,7 +5,7 @@ export const MAX_ATTACHMENT_BYTES = 50 * 1024 * 1024;
 export const SIGNED_URL_TTL_S = 60 * 60;
 export const SIGNED_URL_CACHE_MS = 50 * 60 * 1000;
 
-export type AttachmentErrorCode = "too_large" | "upload_failed";
+export type AttachmentErrorCode = "too_large" | "upload_failed" | "storage_full";
 
 export class AttachmentError extends Error {
   constructor(
@@ -62,7 +62,11 @@ export class AttachmentService {
     } catch (e) {
       failure = e instanceof Error ? e.message : "upload failed";
     }
-    if (failure !== null) throw new AttachmentError("upload_failed", failure);
+    if (failure !== null) {
+      // The storage policy refuses new files once the owner's plan limit is reached (migration 0013).
+      if (/row-level security/i.test(failure)) throw new AttachmentError("storage_full", t("attachmentStorageFull"));
+      throw new AttachmentError("upload_failed", failure);
+    }
     return { assetPath };
   }
 
