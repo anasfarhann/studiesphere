@@ -4,7 +4,7 @@ import { leaderboard } from "@/features/quiz/logic";
 import { QuizIndexView } from "@/features/quiz/QuizIndexView";
 import type { QuizFormState } from "@/features/quiz/actions";
 import type { QuizDeckActions } from "@/features/quiz/deck-client-actions";
-import type { DeckFormState, QuizDeckDetail, QuizDeckSummary } from "@/features/quiz/deck-types";
+import type { DeckFormState, QuizDeckDetail, QuizDeckSummary, SharedQuizDeck } from "@/features/quiz/deck-types";
 import { QuizDeckView } from "@/features/quiz/QuizDeckView";
 import type { DeckOption, HostedRoom, QuizPlayer } from "@/features/quiz/types";
 import { HostFinished, HostLobby, HostQuestion, HostReveal, PlayerFinished, PlayerLobby, PlayerQuestion, PlayerReveal, RoomShell } from "@/features/quiz/views";
@@ -26,6 +26,10 @@ const rooms: HostedRoom[] = [
 ];
 
 const quizDecks: QuizDeckSummary[] = decks.map((d) => ({ id: d.id, title: d.title, questions: d.cards, updatedAt: "2026-12-06T10:00:00Z" }));
+const sharedQuizDecks: SharedQuizDeck[] = [
+  { id: "00000000-0000-4000-8000-000000000011", title: "Organic chemistry reactions and their mechanisms", ownerName: "Maya", role: "editor" },
+  { id: "00000000-0000-4000-8000-000000000012", title: "Physics formulas", ownerName: null, role: "viewer" },
+];
 const quizDeck: QuizDeckDetail = {
   id: decks[0].id,
   title: decks[0].title,
@@ -155,7 +159,13 @@ export default async function DevQuizPage({ searchParams }: { searchParams: Prom
       );
       break;
     case "deck":
-      content = <QuizDeckView deck={one(params.questions) === "none" ? { ...quizDeck, questions: [] } : quizDeck} actions={devDeckActions} />;
+      {
+        // ?shared=editor|viewer shows the deck as a member sees it.
+        const shared = one(params.shared);
+        const base = one(params.questions) === "none" ? { ...quizDeck, questions: [] } : quizDeck;
+        const member: QuizDeckDetail = shared === "editor" || shared === "viewer" ? { ...base, role: shared, ownerId: "u1", ownerName: "Maya" } : base;
+        content = <QuizDeckView deck={member} actions={devDeckActions} />;
+      }
       break;
     default:
       content = (
@@ -168,6 +178,7 @@ export default async function DevQuizPage({ searchParams }: { searchParams: Prom
           initialName="Anas"
           initialDeck={one(params.deck)}
           quizDecks={one(params.decks) === "none" ? [] : quizDecks}
+          sharedQuizDecks={one(params.decks) === "none" ? [] : sharedQuizDecks}
           deckActions={devDeckActions}
           newDeckOpen={one(params.new) === "1"}
         />

@@ -220,15 +220,15 @@ export type Database = {
         Relationships: [];
       };
       item_shares: {
-        Row: { kind: "timetable" | "deck"; item_id: string; owner_id: string; token: string; created_at: string };
-        Insert: { kind: "timetable" | "deck"; item_id: string; owner_id: string; token?: string; created_at?: string };
-        Update: { kind?: "timetable" | "deck"; item_id?: string; owner_id?: string; token?: string; created_at?: string };
+        Row: { kind: "timetable" | "deck" | "quiz_deck"; item_id: string; owner_id: string; token: string; created_at: string };
+        Insert: { kind: "timetable" | "deck" | "quiz_deck"; item_id: string; owner_id: string; token?: string; created_at?: string };
+        Update: { kind?: "timetable" | "deck" | "quiz_deck"; item_id?: string; owner_id?: string; token?: string; created_at?: string };
         Relationships: [];
       };
       item_members: {
-        Row: { kind: "timetable" | "deck"; item_id: string; user_id: string; role: "viewer" | "editor"; joined_at: string };
-        Insert: { kind: "timetable" | "deck"; item_id: string; user_id: string; role?: "viewer" | "editor"; joined_at?: string };
-        Update: { kind?: "timetable" | "deck"; item_id?: string; user_id?: string; role?: "viewer" | "editor"; joined_at?: string };
+        Row: { kind: "timetable" | "deck" | "quiz_deck"; item_id: string; user_id: string; role: "viewer" | "editor"; joined_at: string };
+        Insert: { kind: "timetable" | "deck" | "quiz_deck"; item_id: string; user_id: string; role?: "viewer" | "editor"; joined_at?: string };
+        Update: { kind?: "timetable" | "deck" | "quiz_deck"; item_id?: string; user_id?: string; role?: "viewer" | "editor"; joined_at?: string };
         Relationships: [];
       };
       page_members: {
@@ -575,18 +575,18 @@ export type Database = {
         Returns: { page_id: string; title: string; owner_name: string | null; role: "viewer" | "editor"; updated_at: string }[];
       };
       touch_shared_page: { Args: { p_page: string }; Returns: undefined };
-      share_item: { Args: { p_kind: "timetable" | "deck"; p_item: string }; Returns: string };
-      reset_item_share: { Args: { p_kind: "timetable" | "deck"; p_item: string }; Returns: string };
-      join_shared_item: { Args: { p_token: string }; Returns: { kind: "timetable" | "deck"; item_id: string }[] };
-      item_role: { Args: { p_kind: "timetable" | "deck"; p_item: string }; Returns: "owner" | "viewer" | "editor" | null };
+      share_item: { Args: { p_kind: "timetable" | "deck" | "quiz_deck"; p_item: string }; Returns: string };
+      reset_item_share: { Args: { p_kind: "timetable" | "deck" | "quiz_deck"; p_item: string }; Returns: string };
+      join_shared_item: { Args: { p_token: string }; Returns: { kind: "timetable" | "deck" | "quiz_deck"; item_id: string }[] };
+      item_role: { Args: { p_kind: "timetable" | "deck" | "quiz_deck"; p_item: string }; Returns: "owner" | "viewer" | "editor" | null };
       item_people: {
-        Args: { p_kind: "timetable" | "deck"; p_item: string };
+        Args: { p_kind: "timetable" | "deck" | "quiz_deck"; p_item: string };
         Returns: { user_id: string; display_name: string | null; role: "owner" | "viewer" | "editor"; is_owner: boolean }[];
       };
       items_shared_with_me: {
         Args: Record<PropertyKey, never>;
         Returns: {
-          kind: "timetable" | "deck";
+          kind: "timetable" | "deck" | "quiz_deck";
           item_id: string;
           title: string | null;
           owner_id: string;

@@ -6,7 +6,7 @@ import { isToken } from "./share-link";
 export type JoinResult = { href: string } | { error: string };
 
 /**
- * Joins whatever an invite token is for (a page, a timetable or a deck) and says where to go next; a failure comes
+ * Joins whatever an invite token is for (a page, a timetable, a flashcard deck or a quiz deck) and says where to go next; a failure comes
  * back as the sentence to show. Page tokens and item tokens are both random, so trying pages first is safe.
  */
 export async function joinShared(db: SupabaseClient<Database>, token: string): Promise<JoinResult> {
@@ -24,5 +24,7 @@ export async function joinShared(db: SupabaseClient<Database>, token: string): P
   }
   const row = item.data?.[0];
   if (!row) return { error: t("joinError") };
-  return { href: row.kind === "deck" ? `/app/flashcards/${row.item_id}` : `/app/timetable?of=${row.item_id}` };
+  if (row.kind === "deck") return { href: `/app/flashcards/${row.item_id}` };
+  if (row.kind === "quiz_deck") return { href: `/app/quiz/decks/${row.item_id}` };
+  return { href: `/app/timetable?of=${row.item_id}` };
 }

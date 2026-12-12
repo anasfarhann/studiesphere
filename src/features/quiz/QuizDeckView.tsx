@@ -13,6 +13,8 @@ import { TextArea } from "@astryxdesign/core/TextArea";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { VisuallyHidden } from "@astryxdesign/core/VisuallyHidden";
 import { VStack } from "@astryxdesign/core/VStack";
+import { ShareItemButton } from "@/features/collab/ShareItemButton";
+import { t } from "@/i18n/en";
 import { IconButton } from "@/ui/Button";
 import { Dialog } from "@/ui/Dialog";
 import { Icon } from "@/ui/icons";
@@ -29,7 +31,20 @@ const status = (message?: string | null) => (message ? { type: "error" as const,
 const nativeTitle = nativeInputProps({ required: true, maxLength: DECK_TITLE_MAX });
 
 /** /app/quiz/decks/[deckId]: the quiz deck's header, an always-open question form and the numbered questions. */
-export function QuizDeckView({ deck, actions = quizDeckServerActions }: { deck: QuizDeckDetail; actions?: QuizDeckActions }) {
+export function QuizDeckView({
+  deck,
+  meId,
+  actions = quizDeckServerActions,
+}: {
+  deck: QuizDeckDetail;
+  /** The signed-in person; with deck.ownerId it shows Open collaborate. */
+  meId?: string;
+  actions?: QuizDeckActions;
+}) {
+  // Only the owner renames, deletes or hosts; editors write questions; viewers read.
+  const role = deck.role ?? "owner";
+  const isOwner = role === "owner";
+  const canEdit = role !== "viewer";
   const [dialog, setDialog] = useState<"rename" | "delete" | null>(null);
   const close = () => setDialog(null);
   const hintId = useId();
@@ -52,34 +67,46 @@ export function QuizDeckView({ deck, actions = quizDeckServerActions }: { deck: 
               {c.questions(n)}
             </Text>
           </VStack>
-          <VStack gap={1.5}>
-            {n > 0 ? (
-              <ButtonLink href={`/app/quiz?deck=${deck.id}`} icon="trophy">
-                {c.hostThis}
-              </ButtonLink>
-            ) : (
-              <>
-                <Button icon="trophy" disabled aria-describedby={hintId}>
+          {isOwner ? (
+            <VStack gap={1.5}>
+              {n > 0 ? (
+                <ButtonLink href={`/app/quiz?deck=${deck.id}`} icon="trophy">
                   {c.hostThis}
-                </Button>
-                <Text as="p" id={hintId} type="supporting">
-                  {c.hostThisHint}
-                </Text>
-              </>
-            )}
-          </VStack>
+                </ButtonLink>
+              ) : (
+                <>
+                  <Button icon="trophy" disabled aria-describedby={hintId}>
+                    {c.hostThis}
+                  </Button>
+                  <Text as="p" id={hintId} type="supporting">
+                    {c.hostThisHint}
+                  </Text>
+                </>
+              )}
+            </VStack>
+          ) : (
+            <Text type="supporting">
+              {t("sharedBy", { name: deck.ownerName || t("collabSomeone") })}
+              {canEdit ? "" : ` · ${t("sharedViewOnly")}`}
+            </Text>
+          )}
         </HStack>
         <HStack wrap="wrap" gap={1}>
-          <Button variant="ghost" icon="pen" onClick={() => setDialog("rename")}>
-            {c.rename}
-          </Button>
-          <Button variant="danger" icon="trash" onClick={() => setDialog("delete")}>
-            {c.deleteDeck}
-          </Button>
+          {meId && deck.ownerId ? <ShareItemButton kind="quiz_deck" itemId={deck.id} meId={meId} isOwner={isOwner} leftHref="/app/quiz" /> : null}
+          {isOwner && (
+            <>
+              <Button variant="ghost" icon="pen" onClick={() => setDialog("rename")}>
+                {c.rename}
+              </Button>
+              <Button variant="danger" icon="trash" onClick={() => setDialog("delete")}>
+                {c.deleteDeck}
+              </Button>
+            </>
+          )}
         </HStack>
       </VStack>
 
-      <AddQuestion deckId={deck.id} action={actions.createQuestion} />
+      {canEdit && <AddQuestion deckId={deck.id} action={actions.createQuestion} />}
 
       <VStack as="section" aria-labelledby={listId} gap={3}>
         <SectionHeading id={listId}>{c.questionsHeading(n)}</SectionHeading>
@@ -88,7 +115,7 @@ export function QuizDeckView({ deck, actions = quizDeckServerActions }: { deck: 
             {c.noQuestions}
           </Text>
         ) : (
-          <QuestionList deckId={deck.id} questions={deck.questions} actions={actions} />
+          <QuestionList deckId={deck.id} questions={deck.questions} actions={actions} canEdit={canEdit} />
         )}
       </VStack>
 
@@ -257,7 +284,7 @@ function EditQuestion({ deckId, question, action, onDone }: { deckId: string; qu
   );
 }
 
-function QuestionList({ deckId, questions, actions }: { deckId: string; questions: QuizDeckQuestion[]; actions: QuizDeckActions }) {
+function QuestionList({ deckId, questions, actions, canEdit }: { deckId: string; questions: QuizDeckQuestion[]; actions: QuizDeckActions; canEdit: boolean }) {
   const [editing, setEditing] = useState<{ q: QuizDeckQuestion; n: number } | null>(null);
   const [deleting, setDeleting] = useState<{ q: QuizDeckQuestion; n: number } | null>(null);
   return (
@@ -292,10 +319,12 @@ function QuestionList({ deckId, questions, actions }: { deckId: string; question
                 </VStack>
               }
               endContent={
+                canEdit && (
                 <HStack gap={1}>
                   <IconButton icon="pen" tone="panel" label={c.editQuestionLabel(i + 1)} onClick={() => setEditing({ q, n: i + 1 })} />
                   <IconButton icon="trash" tone="panel" label={c.deleteQuestionLabel(i + 1)} onClick={() => setDeleting({ q, n: i + 1 })} />
                 </HStack>
+                )
               }
             />
           ))}
