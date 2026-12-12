@@ -68,3 +68,21 @@
   overflow-y: auto;
   align-content: flex-start;
 }
+
+/* Quiz deck editor: long questions and options wrap instead of widening the list. */
+.copy {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  min-inline-size: 0;
+}
+
+.qNumber {
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+}
+
+.optionList.optionList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 const noOverflow = (page: import("@playwright/test").Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
-const views = ["index", "host-lobby", "host-question", "host-reveal", "host-finished", "player-lobby", "player-question", "player-reveal", "player-finished"];
+const views = ["index", "deck", "host-lobby", "host-question", "host-reveal", "host-finished", "player-lobby", "player-question", "player-reveal", "player-finished"];
 
 for (const view of views) {
   test(`quiz ${view}: one h1 and no horizontal overflow at 320, 390 and 1280`, async ({ page }) => {
@@ -30,8 +30,19 @@ test("join code is prefilled from ?code=", async ({ page }) => {
 
 test("decks that are too small are disabled in the host form", async ({ page }) => {
   await page.goto("/dev/quiz?view=index");
-  await page.getByRole("combobox", { name: /Deck/ }).click();
+  await page.getByRole("combobox", { name: "Quiz deck" }).click();
   await expect(page.getByRole("option", { name: /Periodic table/ })).toHaveAttribute("aria-disabled", "true");
+});
+
+test("quiz deck editor: labelled A to D fields and a correct answer choice", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/dev/quiz?view=deck");
+  await expect(page.getByRole("heading", { level: 1, name: "Cell biology basics" })).toBeVisible();
+  const form = page.getByRole("region", { name: "New question" });
+  await expect(form.getByLabel("Question")).toBeVisible();
+  for (const l of ["A", "B"]) await expect(form.getByLabel(new RegExp(`^Option ${l}`))).toBeVisible();
+  await expect(form.getByRole("radiogroup", { name: "Correct answer" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Host this quiz" })).toBeVisible();
 });
 
 test("host lobby with 35 players keeps Start on screen at 1180x820", async ({ page }) => {
@@ -79,7 +90,8 @@ test("host form: question count and seconds are segmented controls, 44 px tall a
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/dev/quiz?view=index");
   const counts = page.getByRole("radiogroup", { name: "Questions" });
-  await expect(counts.getByRole("radio")).toHaveCount(3);
+  // The first deck has 24 questions: 5, 10, 20 and all 24.
+  await expect(counts.getByRole("radio")).toHaveCount(4);
   await counts.getByRole("radio", { name: "5" }).click();
   await expect(counts.getByRole("radio", { name: "5" })).toHaveAttribute("aria-checked", "true");
   for (const group of ["Questions", "Seconds per question"]) {

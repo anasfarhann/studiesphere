@@ -205,15 +205,11 @@ const deck = (backs: string[]): DeckDetail => ({
 
 describe("DeckView", () => {
   const NOW = "2026-12-07T09:00:00.000Z";
-  it("enables Host a quiz only with two different backs", () => {
-    const { unmount } = render(<DeckView deck={deck(["a", "a"])} now={NOW} actions={actions()} />);
-    expect(screen.getByRole("button", { name: copy.hostQuiz })).toHaveAttribute("aria-disabled", "true");
-    expect(screen.getByText(copy.hostQuizHint)).toBeInTheDocument();
-    unmount();
+  it("has Study and no quiz hosting: quizzes have their own decks", () => {
     render(<DeckView deck={deck(["a", "b"])} now={NOW} actions={actions()} />);
-    expect(screen.getByRole("link", { name: copy.hostQuiz })).toHaveAttribute("href", "/app/quiz?deck=d1");
+    expect(screen.getByRole("link", { name: copy.study })).toHaveAttribute("href", "/app/flashcards/d1/study");
+    expect(screen.queryByRole("link", { name: /host a quiz/i })).toBeNull();
   });
-
   it("lists cards with their next review and deletes after confirming", async () => {
     const a = actions();
     render(<DeckView deck={deck(["a", "b"])} now={NOW} actions={a} />);
@@ -246,7 +242,6 @@ describe("DeckView shared with the person", () => {
     expect(screen.getByRole("link", { name: copy.study })).toHaveAttribute("href", "/app/flashcards/d1/study");
     expect(screen.queryByRole("button", { name: copy.rename })).toBeNull();
     expect(screen.queryByRole("button", { name: copy.deleteDeck })).toBeNull();
-    expect(screen.queryByRole("link", { name: copy.hostQuiz })).toBeNull();
     expect(screen.queryByRole("button", { name: copy.editCardLabel("F0") })).toBeNull();
     expect(screen.queryByText("in 3 days")).toBeNull();
     expect(screen.queryByLabelText(copy.front)).toBeNull();

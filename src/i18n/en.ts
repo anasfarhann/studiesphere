@@ -329,7 +329,7 @@ export const en = {
   homeNotesEmpty: "Pages you make will show up here.",
   homeTimetableEmpty: "No classes in the next 7 days.",
   homeFlashcardsEmpty: "Your flashcard decks will show up here.",
-  homeQuizEmpty: "Quiz rooms you host will show up here.",
+  homeQuizEmpty: "Your quiz decks and the rooms you host will show up here.",
   homeToday: "Today",
   homeTomorrow: "Tomorrow",
   homeCardOne: "1 card",

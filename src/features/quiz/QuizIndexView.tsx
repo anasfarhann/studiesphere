@@ -7,12 +7,15 @@ import { quizCopy as c } from "./copy";
 import { HostedList } from "./HostedList";
 import { HostPanel, JoinPanel } from "./QuizIndex";
 import type { DeckOption, HostedRoom } from "./types";
+import type { QuizDeckActions } from "./deck-client-actions";
+import type { QuizDeckSummary } from "./deck-types";
+import { QuizDecksSection } from "./QuizDecksSection";
 
 type FormAction = (prev: QuizFormState, form: FormData) => Promise<QuizFormState>;
 
 const panelColumns = { minWidth: 320, repeat: "fit" } as const;
 
-/** /app/quiz: join by code beside host from a deck, then the rooms you hosted. */
+/** /app/quiz: join by code beside host from a quiz deck, then your quiz decks and the rooms you hosted. */
 export function QuizIndexView({
   joinAction,
   createAction,
@@ -21,6 +24,9 @@ export function QuizIndexView({
   initialCode,
   initialName,
   initialDeck,
+  quizDecks = [],
+  deckActions,
+  newDeckOpen = false,
 }: {
   joinAction: FormAction;
   createAction: FormAction;
@@ -29,6 +35,10 @@ export function QuizIndexView({
   initialCode?: string;
   initialName?: string;
   initialDeck?: string;
+  quizDecks?: QuizDeckSummary[];
+  deckActions?: QuizDeckActions;
+  /** `?new=1`: open New quiz deck straight away. */
+  newDeckOpen?: boolean;
 }) {
   const hostedId = useId();
   return (
@@ -38,6 +48,7 @@ export function QuizIndexView({
         <JoinPanel action={joinAction} initialCode={initialCode} initialName={initialName} />
         <HostPanel action={createAction} decks={decks} initialDeck={initialDeck} />
       </Grid>
+      <QuizDecksSection decks={quizDecks} actions={deckActions} startOpen={newDeckOpen} />
       <VStack as="section" aria-labelledby={hostedId} gap={2}>
         <SectionHeading id={hostedId}>{c.hostedTitle}</SectionHeading>
         <HostedList rooms={rooms} />

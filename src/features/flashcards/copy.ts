@@ -25,8 +25,6 @@ export const copy = {
 
   // Deck page
   backToDecks: "All decks",
-  hostQuiz: "Host a quiz",
-  hostQuizHint: "Needs at least two cards with different answers.",
   rename: "Rename",
   renameDeckTitle: "Rename deck",
   save: "Save",

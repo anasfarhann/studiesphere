@@ -12,6 +12,7 @@ import type { FolderSummary, RecentPage } from "@/features/dashboard/queries";
 import type { DeckSummary } from "@/features/flashcards/types";
 import { NewPageForm } from "@/features/library/NewPageForm";
 import { quizCopy } from "@/features/quiz/copy";
+import type { QuizDeckSummary } from "@/features/quiz/deck-types";
 import type { HostedRoom } from "@/features/quiz/types";
 import { dayShort } from "@/features/timetable/copy";
 import { dateOf, minutesOfDay, timeRange } from "@/features/timetable/layout";
@@ -117,8 +118,29 @@ function RoomCard({ r }: { r: HostedRoom }) {
   );
 }
 
+function QuizDeckCard({ d }: { d: QuizDeckSummary }) {
+  const questions = quizCopy.questions(d.questions);
+  return (
+    <ClickableCard href={`/app/quiz/decks/${d.id}`} label={[d.title, questions, quizCopy.deckLabel].join(", ")} padding={4} data-press="" className={styles.card}>
+      <VStack gap={1}>
+        <span aria-hidden="true" className={styles.swatch} style={{ background: "var(--color-background-muted)" }} />
+        <Text type="large" weight="medium" maxLines={1}>
+          {d.title}
+        </Text>
+        <Text type="supporting" maxLines={1} hasTabularNumbers>
+          {questions}
+        </Text>
+        <Text type="supporting" maxLines={1}>
+          {quizCopy.deckLabel}
+        </Text>
+      </VStack>
+    </ClickableCard>
+  );
+}
+
 /**
  * Home: My Notes, Timetable, Flashcards and Quiz room, each a row of cards that scrolls sideways with a See all link.
+ * The quiz row shows hosted rooms first, then quiz decks.
  * The timetable row shows the classes in the next 7 days, from now (Kuala Lumpur time, read on the client).
  */
 export function Home({
@@ -128,6 +150,7 @@ export function Home({
   classes,
   decks,
   rooms,
+  quizDecks = [],
   today: todayOverride,
   now: nowOverride,
 }: {
@@ -137,6 +160,7 @@ export function Home({
   classes: TimetableEntry[];
   decks: DeckSummary[];
   rooms: HostedRoom[];
+  quizDecks?: QuizDeckSummary[];
   /** Test/fixture overrides; normally read on the client. */
   today?: Date;
   now?: Date;
@@ -175,9 +199,7 @@ export function Home({
       </Shelf>
 
       <Shelf title={t("homeQuiz")} href="/app/quiz" empty={t("homeQuizEmpty")}>
-        {rooms.map((r) => (
-          <RoomCard key={r.id} r={r} />
-        ))}
+        {[...rooms.map((r) => <RoomCard key={`room:${r.id}`} r={r} />), ...quizDecks.map((d) => <QuizDeckCard key={`deck:${d.id}`} d={d} />)]}
       </Shelf>
     </VStack>
   );
