@@ -65,9 +65,9 @@ async function expectMenuInsideViewport(page: import("@playwright/test").Page, t
   expect(mb!.x + mb!.width).toBeLessThanOrEqual(width);
   expect(mb!.y + mb!.height).toBeLessThanOrEqual(height);
   const items = page.getByRole("menuitem");
-  await expect(items).toHaveCount(6);
+  await expect(items).toHaveCount(7); // Open, Duplicate, Open collaborate, Rename, Move to folder, Share as PDF, Delete
   // A mouse gets Astryx's compact rows (about 30px); touch rows are 44px+ (e2e/library-menus.spec.ts).
-  for (let i = 0; i < 6; i++) expect((await items.nth(i).boundingBox())!.height).toBeGreaterThanOrEqual(28);
+  for (let i = 0; i < 7; i++) expect((await items.nth(i).boundingBox())!.height).toBeGreaterThanOrEqual(28);
   expect(await noOverflow(page)).toBe(true);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toHaveCount(0);
