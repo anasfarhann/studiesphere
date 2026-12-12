@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Providers } from "@/app/providers";
@@ -90,7 +90,8 @@ describe("AccountSection", () => {
     await userEvent.type(within(dialog).getByLabelText(accountCopy.currentPassword), "hunter22");
     await userEvent.click(within(dialog).getByRole("button", { name: accountCopy.deleteConfirm }));
     expect(await within(dialog).findByText(accountCopy.deleteStorageFailed)).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: accountCopy.deleteConfirm })).not.toHaveAttribute("aria-disabled", "true");
+    // The button gets its label back when the action settles, which can land just after the error shows.
+    await waitFor(() => expect(within(dialog).getByRole("button", { name: accountCopy.deleteConfirm })).not.toHaveAttribute("aria-disabled", "true"));
   });
 
   it("changes the email and tells the person to check both inboxes", async () => {
