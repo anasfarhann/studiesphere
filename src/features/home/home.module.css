@@ -1,0 +1,37 @@
+/* Home: one column of rows that scroll sideways. */
+.main {
+  min-inline-size: 0;
+}
+
+/* A row may scroll, the page never does. */
+.shelf {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+/* The row's scroll buttons are a finger's width, like every other button. */
+.shelf.shelf > :not([role="group"]) button {
+  min-inline-size: var(--spacing-11);
+  min-block-size: var(--spacing-11);
+}
+
+/* Every card in a row has the same width, so the next one peeks in at the edge. */
+.card,
+.pageSlide {
+  flex: none;
+  inline-size: 15rem;
+}
+
+/* A page card is wider: its preview is a sheet of paper. */
+.pageSlide {
+  inline-size: 17.5rem;
+}
+
+/* The card's colour, as a short bar at its top. */
+.swatch {
+  display: block;
+  inline-size: calc(var(--spacing-8) * 2);
+  block-size: var(--spacing-2);
+  border-radius: var(--radius-full);
+  margin-block-end: var(--spacing-2);
+}

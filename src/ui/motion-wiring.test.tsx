@@ -48,14 +48,14 @@ describe("card stagger", () => {
   const today = new Date(2026, 10, 23, 12);
 
   it("Home: recent pages and folders rise in a stagger of 0-7, then stay at 7", () => {
-    render(<Dashboard name="Anas" folders={folders} recent={recent} today={today} />);
+    render(<Dashboard folders={folders} recent={recent} today={today} />);
     const els = rising();
     expect(els).toHaveLength(12);
     expect(steps(els)).toEqual(["0", "1", "0", "1", "2", "3", "4", "5", "6", "7", "7", "7"]);
   });
 
   it("Home: searching or filtering never changes a surviving card's delay or class", () => {
-    render(<Dashboard name="Anas" folders={folders} recent={recent} today={today} />);
+    render(<Dashboard folders={folders} recent={recent} today={today} />);
     const card = (name: string) => screen.getByRole("link", { name: new RegExp(`^${name},`) }).closest(`.${motion.riseIn}`) as HTMLElement;
     const f5 = card("Folder 5");
     expect(stepOf(f5)).toBe("5");
@@ -66,8 +66,8 @@ describe("card stagger", () => {
   });
 
   it("Home: a folder added after mount rises with no delay", () => {
-    const { rerender } = render(<Dashboard name="Anas" folders={folders.slice(0, 2)} recent={[]} today={today} />);
-    rerender(<Dashboard name="Anas" folders={[...folders.slice(0, 2), folders[9]]} recent={[]} today={today} />);
+    const { rerender } = render(<Dashboard folders={folders.slice(0, 2)} recent={[]} today={today} />);
+    rerender(<Dashboard folders={[...folders.slice(0, 2), folders[9]]} recent={[]} today={today} />);
     expect(steps(rising())).toEqual(["0", "1", "0"]);
   });
 
