@@ -7,16 +7,24 @@ import { Card } from "@/ui/kit";
 import { t } from "@/i18n/en";
 import styles from "./CanvasTitlePill.module.css";
 import { SharePageButton } from "./SharePageButton";
+import { CollaborateButton } from "@/features/collab/CollaborateButton";
 
 export interface CanvasTitlePillProps {
   backHref: string;
   title: string;
   folder: string;
   pageId: string;
+  /** Shows the Collaborate button (people on the page; the owner also gets the QR code and link). */
+  collab?: { meId: string; isOwner: boolean };
+  /** A viewer on a shared page: says so under the title. */
+  viewOnly?: boolean;
 }
 
-/** Left pill of the canvas top bar: back to the folder, then the page title over its folder ("Page · Folder"), then Share as PDF. */
-export function CanvasTitlePill({ backHref, title, folder, pageId }: CanvasTitlePillProps) {
+/**
+ * Left pill of the canvas top bar: back to the folder, then the page title over its folder ("Page · Folder"), then
+ * Collaborate and Share as PDF.
+ */
+export function CanvasTitlePill({ backHref, title, folder, pageId, collab, viewOnly = false }: CanvasTitlePillProps) {
   return (
     <Card elevation="med" padding={1} className={styles.pill}>
       <HStack align="center" gap={2}>
@@ -26,9 +34,10 @@ export function CanvasTitlePill({ backHref, title, folder, pageId }: CanvasTitle
             {title}
           </Text>
           <Text as="p" type="supporting" maxLines={1}>
-            {folder}
+            {viewOnly ? `${folder} · ${t("sharedViewOnly")}` : folder}
           </Text>
         </VStack>
+        {collab ? <CollaborateButton pageId={pageId} meId={collab.meId} isOwner={collab.isOwner} /> : null}
         <SharePageButton pageId={pageId} title={title} />
       </HStack>
     </Card>

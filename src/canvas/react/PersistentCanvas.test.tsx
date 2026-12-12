@@ -7,6 +7,7 @@ import type { Editor } from "../editor";
 import { ElementStoreError, type OfflineQueue } from "../persistence/store";
 import { MemoryElementStore, MemoryOfflineQueue } from "../persistence/memory-store";
 import { PersistentCanvas } from "./PersistentCanvas";
+import { MemoryLiveSource } from "../persistence/live";
 import { MemoryRecordingOutbox } from "../attachments/recording-outbox";
 import type { AttachmentService } from "../attachments/upload";
 
@@ -69,6 +70,33 @@ describe("PersistentCanvas", () => {
     // The queued batch is replayed to the store on start.
     expect(await screen.findByText("Saved")).toBeInTheDocument();
     expect((await store.load("p")).map((e) => e.id).sort()).toEqual(["queued", "server"]);
+  });
+
+  it("a shared page merges others' changes as they arrive and does not save them back", async () => {
+    const store = new MemoryElementStore();
+    await store.save("p", [stroke("mine", 1000)], []);
+    const save = vi.spyOn(store, "save");
+    const live = new MemoryLiveSource();
+    render(<PersistentCanvas pageId="p" store={store} queue={new MemoryOfflineQueue("p")} live={live} />);
+    expect(await screen.findByTestId("canvas")).toBeInTheDocument();
+    act(() => live.emit("p", { upserts: [stroke("theirs", 3000)], deletes: [{ id: "mine", updatedAt: 2000 }] }));
+    const ids = () => (window as unknown as EditorHook).__editor!.scene.all().map((e) => e.id);
+    expect(ids()).toEqual(["theirs"]);
+    await new Promise((r) => setTimeout(r, 400));
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("a viewer sees the page and others' changes, with no tools, undo or save status", async () => {
+    const store = new MemoryElementStore();
+    await store.save("p", [stroke("a", 1000)], []);
+    const live = new MemoryLiveSource();
+    render(<PersistentCanvas pageId="p" store={store} queue={new MemoryOfflineQueue("p")} live={live} readOnly />);
+    expect(await screen.findByTestId("canvas")).toBeInTheDocument();
+    expect(screen.queryByRole("toolbar", { name: "Drawing tools" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+    expect(screen.queryByTestId("save-status")).toBeNull();
+    act(() => live.emit("p", { upserts: [stroke("b", 3000)], deletes: [] }));
+    expect((window as unknown as EditorHook).__editor!.scene.all().map((e) => e.id).sort()).toEqual(["a", "b"]);
   });
 
   it("shows parked (server-refused) edits after a reload and says some changes couldn't be saved", async () => {

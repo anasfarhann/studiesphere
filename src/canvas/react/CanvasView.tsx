@@ -94,10 +94,12 @@ export interface CanvasViewProps {
   status?: ReactNode;
   /** Extra notices for the bottom stack, rendered above the photo/file/recording statuses. */
   notices?: ReactNode;
+  /** View only (a viewer on a shared page): no tools, inserts, undo or history in the bar. */
+  readOnly?: boolean;
 }
 
 /** Full-size drawing canvas with the top bar floating over it. Fills its (flex) container. */
-export function CanvasView({ elements, attachments, onEditor, snapshots, topLeft, status, notices }: CanvasViewProps) {
+export function CanvasView({ elements, attachments, onEditor, snapshots, topLeft, status, notices, readOnly = false }: CanvasViewProps) {
   const [historyOpen, setHistoryOpen] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
@@ -323,14 +325,14 @@ export function CanvasView({ elements, attachments, onEditor, snapshots, topLeft
             }}
           />
         </OnPaper>
-        <Toolbar barRef={barRef} left={topLeft} status={status} tool={tool} onTool={pickTool} optionsHidden={pickState === "armed" || historyOpen} renderOptions={(id) => (editor && hasOptions(id) ? <ToolOptions editor={editor} tool={id} /> : null)}
+        <Toolbar barRef={barRef} readOnly={readOnly} left={topLeft} status={status} tool={tool} onTool={pickTool} optionsHidden={pickState === "armed" || historyOpen} renderOptions={(id) => (editor && hasOptions(id) ? <ToolOptions editor={editor} tool={id} /> : null)}
           canUndo={hist.canUndo && !cropping}
           canRedo={hist.canRedo && !cropping}
           onUndo={() => editorRef.current?.undo()}
           onRedo={() => editorRef.current?.redo()}
-          onPhoto={files ? (file) => void photosRef.current?.insert(file) : undefined}
-          onRecord={files ? () => void audioRef.current?.start() : undefined}
-          onHistory={snapshots ? () => setHistoryOpen((o) => !o) : undefined}
+          onPhoto={files && !readOnly ? (file) => void photosRef.current?.insert(file) : undefined}
+          onRecord={files && !readOnly ? () => void audioRef.current?.start() : undefined}
+          onHistory={snapshots && !readOnly ? () => setHistoryOpen((o) => !o) : undefined}
           recordDisabled={audioState.kind === "recording" || audioState.kind === "uploading" || audioState.kind === "oversize"}
         />
         <OnPaper>

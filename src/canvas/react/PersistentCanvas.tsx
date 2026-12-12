@@ -18,6 +18,7 @@ import {
   type SaveState,
 } from "../persistence/store";
 import { MemoryRecordingOutbox, type OutboxEntry, type RecordingOutbox } from "../attachments/recording-outbox";
+import type { LiveSource } from "../persistence/live";
 import type { SnapshotStore } from "../persistence/snapshot-store";
 import { SnapshotScheduler } from "../persistence/snapshots";
 import { recoverRecordings } from "../tools/recover-recordings";
@@ -49,14 +50,23 @@ export interface PersistentCanvasProps {
   extraNotices?: ReactNode;
   /** Where the page's card preview goes; omit for no previews. */
   preview?: PreviewSink;
+  /** Others' saved changes (another device, or people on a shared page) arrive through this. */
+  live?: LiveSource;
+  /** A shared page: edits save sooner so the others see them quickly. */
+  liveSave?: boolean;
+  /** A viewer on a shared page: look and pan only, nothing is saved. */
+  readOnly?: boolean;
 }
+
+/** Shared pages save after a short pause, so the others see a stroke soon after it is drawn. */
+const LIVE_SAVE = { debounceMs: 300, maxWaitMs: 1000 };
 
 /**
  * Loads a page's elements (plus any edits still waiting in the offline queue), then mounts the
  * canvas with autosave. The editor is never shown before the load finished, so an empty canvas
  * always means an empty page.
  */
-export function PersistentCanvas({ pageId, store, queue, attachments: attachmentProps, outbox, snapshots, header, extraNotices, preview }: PersistentCanvasProps) {
+export function PersistentCanvas({ pageId, store, queue, attachments: attachmentProps, outbox, snapshots, header, extraNotices, preview, live, liveSave = false, readOnly = false }: PersistentCanvasProps) {
   const [attachments] = useState<AttachmentConfig | undefined>(() =>
     attachmentProps ? { ...attachmentProps, store, outbox: outbox ?? new MemoryRecordingOutbox() } : undefined,
   );
@@ -99,12 +109,28 @@ export function PersistentCanvas({ pageId, store, queue, attachments: attachment
 
   const onEditor = useCallback(
     (editor: Editor) => {
-      const autosave = new Autosave(editor.scene, store, pageId, { queue });
-      const offState = autosave.onState(setSaveState);
-      const offParked = autosave.onParked(setParked);
+      if (readOnly) editor.setReadOnly(true);
+      // A viewer saves nothing (the server would refuse it anyway).
+      const autosave = readOnly ? null : new Autosave(editor.scene, store, pageId, { queue, ...(liveSave ? LIVE_SAVE : {}) });
+      const offState = autosave?.onState(setSaveState);
+      const offParked = autosave?.onParked(setParked);
+      // Others' changes merge into the scene (last write wins, not saved back). Each (re)connect reloads the page
+      // once to catch up on what arrived while the connection was down.
+      const stopLive = live?.subscribe(pageId, {
+        onChanges: (c) => editor.scene.applyRemote(c.upserts, c.deletes),
+        onReady: () => {
+          store.load(pageId).then(
+            (els) => {
+              if (mounted) editor.scene.applyRemote(els, []);
+            },
+            () => {},
+          );
+        },
+      });
       const off = () => {
-        offState();
-        offParked();
+        offState?.();
+        offParked?.();
+        stopLive?.();
       };
       const target: PreviewTarget = {
         elements: () => editor.scene.all(),
@@ -173,10 +199,10 @@ export function PersistentCanvas({ pageId, store, queue, attachments: attachment
         previews?.dispose();
         off();
         // Final flush; whatever cannot be saved now stays queued for the next visit.
-        void autosave.dispose();
+        void autosave?.dispose();
       };
     },
-    [store, pageId, queue, attachments, snapshots, preview],
+    [store, pageId, queue, attachments, snapshots, preview, live, liveSave, readOnly],
   );
 
   // While loading or after a failure there is no canvas bar yet: keep the way back reachable.
@@ -223,7 +249,8 @@ export function PersistentCanvas({ pageId, store, queue, attachments: attachment
         onEditor={onEditor}
         snapshots={snapshots ? { store: snapshots, pageId } : undefined}
         topLeft={header}
-        status={<SaveStatus state={saveState} parked={parked > 0} />}
+        readOnly={readOnly}
+        status={readOnly ? undefined : <SaveStatus state={saveState} parked={parked > 0} />}
         notices={
           <>
             {recovered > 0 ? (

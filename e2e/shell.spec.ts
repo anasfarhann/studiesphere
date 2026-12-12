@@ -24,7 +24,7 @@ for (const [w, h] of [[320, 640], [390, 844], [834, 1194], [1280, 800]] as const
   });
 }
 
-test("the menu button opens the sidebar with every destination, New page and Settings, each 44 px or more", async ({ page }) => {
+test("the menu button opens the sidebar with every destination, New and Settings, each 44 px or more", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/dev/shell");
   const nav = await openMenu(page);
@@ -36,7 +36,7 @@ test("the menu button opens the sidebar with every destination, New page and Set
   await expect(nav.getByRole("link", { name: "Quiz rooms" })).toHaveAttribute("href", "/app/quiz");
   const targets = [
     ...DESTINATIONS.map((name) => nav.getByRole("link", { name, exact: true })),
-    nav.getByRole("button", { name: "New page" }),
+    nav.getByRole("button", { name: "New", exact: true }),
     nav.getByRole("button", { name: "Settings" }),
     page.getByRole("button", { name: "Close menu" }),
   ];

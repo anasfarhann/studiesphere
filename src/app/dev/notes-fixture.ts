@@ -1,4 +1,5 @@
 import type { FolderSummary, RecentPage } from "@/features/dashboard/queries";
+import type { SharedPage } from "@/features/dashboard/Dashboard";
 import { SUBJECT_COLORS } from "@/features/library/colors";
 import { DEV_PREVIEW_URL } from "./preview-fixture";
 
@@ -17,3 +18,9 @@ export const recent: RecentPage[] = [
   { id: "p3", folderId: "s4", title: long + " page title", folderName: long, tint: SUBJECT_COLORS[3].hex, editedAt: new Date(now - 5 * 86_400_000).toISOString() },
 ];
 
+
+/** Fixture pages others shared with the person (My Notes → Shared with me). */
+export const shared: SharedPage[] = [
+  { id: "sh1", title: "Group project: enzymes poster", ownerName: "Aisha Rahman", role: "editor", updatedAt: new Date(now - 2 * 3_600_000).toISOString() },
+  { id: "sh2", title: "Revision notes for the history test", ownerName: "Daniel Lim", role: "viewer", updatedAt: new Date(now - 2 * 86_400_000).toISOString() },
+];

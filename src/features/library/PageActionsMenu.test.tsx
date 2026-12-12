@@ -89,6 +89,7 @@ describe("PageActionsMenu", () => {
     expect(items).toEqual([
       "Open",
       "Duplicate",
+      "Open collaborate",
       "Rename",
       "Move to folder",
       "Share as PDF",

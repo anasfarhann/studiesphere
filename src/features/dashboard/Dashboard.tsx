@@ -10,6 +10,7 @@ import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { VStack } from "@astryxdesign/core/VStack";
 import { subjectHueToken } from "@/features/library/colors";
+import { JoinDialog } from "@/features/collab/JoinDialog";
 import { FolderForm } from "@/features/library/forms";
 import { NewPageForm } from "@/features/library/NewPageForm";
 import { PageActionsMenu } from "@/features/library/PageActionsMenu";
@@ -23,6 +24,9 @@ import { Button, EmptyState } from "@/ui/kit";
 import { formatEdited } from "./dates";
 import styles from "./dashboard.module.css";
 import type { FolderSummary, RecentPage } from "./queries";
+
+/** A page someone else shared with the signed-in person. */
+export type SharedPage = { id: string; title: string; ownerName: string | null; role: "viewer" | "editor"; updatedAt: string };
 
 const localDay = () => {
   const d = new Date();
@@ -107,14 +111,51 @@ function FolderCard({ s, rise }: { s: FolderSummary; rise: Rise }) {
   );
 }
 
+function SharedCard({ page, today, rise }: { page: SharedPage; today: Date | null; rise: Rise }) {
+  const title = page.title || t("untitledPage");
+  const by = t("sharedBy", { name: page.ownerName || t("collabSomeone") });
+  const viewOnly = page.role === "viewer";
+  return (
+    <ClickableCard
+      href={`/app/p/${page.id}`}
+      label={t("sharedPageLabel", {
+        title,
+        name: page.ownerName || t("collabSomeone"),
+        suffix: viewOnly ? `, ${t("sharedViewOnly").toLowerCase()}` : "",
+      })}
+      padding={5}
+      data-press=""
+      className={rise.className}
+      style={rise.style}
+    >
+      <VStack gap={1}>
+        <Text type="large" weight="medium" maxLines={1}>
+          {title}
+        </Text>
+        <Text type="supporting" maxLines={1}>
+          {viewOnly ? `${by} · ${t("sharedViewOnly")}` : by}
+        </Text>
+        {today && (
+          <Text type="supporting" maxLines={1}>
+            {formatEdited(page.updatedAt, today)}
+          </Text>
+        )}
+      </VStack>
+    </ClickableCard>
+  );
+}
+
 /** My Notes: search, folder chips, the most recently edited pages and every folder. */
 export function Dashboard({
   folders,
   recent,
+  shared = [],
   today: todayOverride,
 }: {
   folders: FolderSummary[];
   recent: RecentPage[];
+  /** Pages others shared with this person ("Shared with me"). */
+  shared?: SharedPage[];
   /** Test/fixture override; normally the user's local date, read on the client. */
   today?: Date;
 }) {
@@ -122,6 +163,7 @@ export function Dashboard({
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string | null>(null); // folder id
   const [creating, setCreating] = useState(false);
+  const [joining, setJoining] = useState(false);
   const rise = useRise();
 
   const q = query.trim().toLowerCase();
@@ -132,6 +174,7 @@ export function Dashboard({
       [p.title, p.folderName].some((v) => v.toLowerCase().includes(q)),
   );
   const empty = folders.length === 0;
+  const shownShared = shared.filter((p) => !selected && [p.title, p.ownerName ?? ""].some((v) => v.toLowerCase().includes(q)));
 
   return (
     <>
@@ -226,7 +269,43 @@ export function Dashboard({
             </Text>
           )}
         </VStack>
+
+        <VStack as="section" aria-labelledby="shared-h" gap={4}>
+          <HStack wrap="wrap" justify="between" align="center" gap={3}>
+            <Heading level={2} id="shared-h" color="secondary" weight="medium">
+              {t("sharedWithMe")}
+            </Heading>
+            <Button icon="users" variant="secondary" size="lg" onClick={() => setJoining(true)}>
+              {t("joinTitle")}
+            </Button>
+          </HStack>
+          {shared.length === 0 ? (
+            <Text type="body" color="secondary">
+              {t("sharedEmpty")}
+            </Text>
+          ) : shownShared.length > 0 ? (
+            <Grid columns={cardColumns} gap={3}>
+              {shownShared.map((p, i) => (
+                <SharedCard key={p.id} page={p} today={today} rise={rise(`shared:${p.id}`, i)} />
+              ))}
+            </Grid>
+          ) : (
+            <Text type="body" color="secondary">
+              {t("dashNoMatches")}
+            </Text>
+          )}
+        </VStack>
       </VStack>
+
+      {joining && (
+        <JoinDialog
+          onClose={() => setJoining(false)}
+          onJoin={(path) => {
+            setJoining(false);
+            window.location.assign(path);
+          }}
+        />
+      )}
 
       {creating && (
         <Dialog title={t("newFolder")} onClose={() => setCreating(false)}>
