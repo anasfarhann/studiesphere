@@ -68,7 +68,7 @@ describe("ShellRail", () => {
     expect(w.getByRole("link", { name: "Timetable" }).getAttribute("aria-current")).toBe("page");
     expect(w.getByRole("link", { name: "Flashcards" }).getAttribute("href")).toBe("/app/flashcards");
     expect(w.getByRole("link", { name: "Quiz rooms" }).getAttribute("href")).toBe("/app/quiz");
-    expect(w.getByRole("button", { name: "New page" })).toBeTruthy();
+    expect(w.getByRole("button", { name: "New" })).toBeTruthy();
     expect(w.getByRole("button", { name: "Settings" })).toBeTruthy();
   });
 

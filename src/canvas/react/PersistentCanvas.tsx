@@ -50,8 +50,10 @@ export interface PersistentCanvasProps {
   extraNotices?: ReactNode;
   /** Where the page's card preview goes; omit for no previews. */
   preview?: PreviewSink;
-  /** A shared page: others' saved changes arrive through this, and edits save sooner so they see them quickly. */
+  /** Others' saved changes (another device, or people on a shared page) arrive through this. */
   live?: LiveSource;
+  /** A shared page: edits save sooner so the others see them quickly. */
+  liveSave?: boolean;
   /** A viewer on a shared page: look and pan only, nothing is saved. */
   readOnly?: boolean;
 }
@@ -64,7 +66,7 @@ const LIVE_SAVE = { debounceMs: 300, maxWaitMs: 1000 };
  * canvas with autosave. The editor is never shown before the load finished, so an empty canvas
  * always means an empty page.
  */
-export function PersistentCanvas({ pageId, store, queue, attachments: attachmentProps, outbox, snapshots, header, extraNotices, preview, live, readOnly = false }: PersistentCanvasProps) {
+export function PersistentCanvas({ pageId, store, queue, attachments: attachmentProps, outbox, snapshots, header, extraNotices, preview, live, liveSave = false, readOnly = false }: PersistentCanvasProps) {
   const [attachments] = useState<AttachmentConfig | undefined>(() =>
     attachmentProps ? { ...attachmentProps, store, outbox: outbox ?? new MemoryRecordingOutbox() } : undefined,
   );
@@ -109,7 +111,7 @@ export function PersistentCanvas({ pageId, store, queue, attachments: attachment
     (editor: Editor) => {
       if (readOnly) editor.setReadOnly(true);
       // A viewer saves nothing (the server would refuse it anyway).
-      const autosave = readOnly ? null : new Autosave(editor.scene, store, pageId, { queue, ...(live ? LIVE_SAVE : {}) });
+      const autosave = readOnly ? null : new Autosave(editor.scene, store, pageId, { queue, ...(liveSave ? LIVE_SAVE : {}) });
       const offState = autosave?.onState(setSaveState);
       const offParked = autosave?.onParked(setParked);
       // Others' changes merge into the scene (last write wins, not saved back). Each (re)connect reloads the page
@@ -200,7 +202,7 @@ export function PersistentCanvas({ pageId, store, queue, attachments: attachment
         void autosave?.dispose();
       };
     },
-    [store, pageId, queue, attachments, snapshots, preview, live, readOnly],
+    [store, pageId, queue, attachments, snapshots, preview, live, liveSave, readOnly],
   );
 
   // While loading or after a failure there is no canvas bar yet: keep the way back reachable.

@@ -1,0 +1,5 @@
+.main.main {
+  inline-size: 100%;
+  max-inline-size: 36rem;
+  margin-inline: auto;
+}

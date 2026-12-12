@@ -1,0 +1,24 @@
+/* The QR code: square, on white so every camera reads it, as wide as a phone allows. */
+.qr {
+  display: block;
+  inline-size: min(15rem, 70vw);
+  aspect-ratio: 1;
+  border-radius: var(--radius-element);
+  background-color: var(--color-background-card);
+}
+
+.link {
+  text-align: center;
+  user-select: all;
+}
+
+.list.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Each person keeps a 44px row so the role switch and Remove are easy to hit. */
+.row.row {
+  min-block-size: var(--spacing-11);
+}

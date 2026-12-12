@@ -31,6 +31,30 @@ const recent: RecentPage[] = [
 ];
 
 describe("Dashboard", () => {
+  it("lists pages shared with the person under Shared with me, marking view-only ones", () => {
+    render(
+      <Dashboard
+        folders={folders}
+        recent={recent}
+        today={today}
+        shared={[
+          { id: "x1", title: "Enzymes poster", ownerName: "Aisha", role: "editor", updatedAt: new Date(2026, 10, 23, 8).toISOString() },
+          { id: "x2", title: "History notes", ownerName: "Dan", role: "viewer", updatedAt: new Date(2026, 10, 21, 8).toISOString() },
+        ]}
+      />,
+    );
+    const section = screen.getByRole("region", { name: "Shared with me" });
+    expect(within(section).getByRole("link", { name: /Enzymes poster, shared by Aisha$/ }).getAttribute("href")).toBe("/app/p/x1");
+    expect(within(section).getByRole("link", { name: /History notes, shared by Dan, view only/ }).getAttribute("href")).toBe("/app/p/x2");
+    expect(within(section).getByText("Shared by Dan · View only")).toBeTruthy();
+  });
+  it("says where shared pages appear when there are none, and offers Join shared page", () => {
+    render(<Dashboard folders={folders} recent={recent} today={today} />);
+    const section = screen.getByRole("region", { name: "Shared with me" });
+    expect(within(section).getByText("Pages others share with you show up here.")).toBeTruthy();
+    fireEvent.click(within(section).getByRole("button", { name: "Join shared page" }));
+    expect(screen.getByRole("dialog", { name: "Join shared page" })).toBeTruthy();
+  });
   it("offers a one-tap New page button at the right end of the Continue row", () => {
     render(<Dashboard folders={folders} recent={recent} today={today} />);
     const b = screen.getByRole("button", { name: "New page" }) as HTMLButtonElement;

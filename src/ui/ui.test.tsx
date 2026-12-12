@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useState } from "react";
 import { Providers } from "@/app/providers";
@@ -237,10 +238,16 @@ describe("AppRail", () => {
     const w = await openMenu();
     expect(w.getByRole("link", { name: "My Notes" }).getAttribute("aria-current")).toBe("page");
   });
-  it("has a New page submit button in the sidebar", async () => {
+  it("has a New menu in the sidebar: New canvas and Join shared page", async () => {
     renderIn(<AppRail active="home" />);
     const w = await openMenu();
-    expect(w.getByRole("button", { name: "New page" }).getAttribute("type")).toBe("submit");
+    await userEvent.click(w.getByRole("button", { name: "New" }));
+    expect(await screen.findByRole("menuitem", { name: "New canvas" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Join shared page" }));
+    const dialog = await screen.findByRole("dialog", { name: "Join shared page" });
+    await userEvent.type(within(dialog).getByRole("textbox", { name: "Invite link" }), "not a link");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Join" }));
+    expect(await within(dialog).findByText("That doesn't look like an invite link.")).toBeTruthy();
   });
   it("shows Settings with the person's avatar (their initials) in place of a cog", async () => {
     renderIn(<AppRail active="home" account={acct} />);
