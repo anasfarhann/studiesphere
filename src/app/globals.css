@@ -5,19 +5,9 @@
 @import "@astryxdesign/theme-neutral/theme.css";
 
 :root {
-  /*
-   * The phone bottom bar's height: its top border and padding, a 44px button row and its bottom padding (or the home indicator).
-   * Both the content's end padding (ShellFrame) and the layer inset (Providers) read it, so they stay in step with AppRail.
-   */
-  --app-bar-block-size: calc(var(--border-width) + var(--spacing-2) + var(--spacing-11) + max(var(--spacing-2), env(safe-area-inset-bottom)));
-  --app-bar-inset: var(--app-bar-block-size);
-}
-
-/* From 48em the bar is a side nav: nothing floats over the bottom edge. */
-@media (min-width: 48em) {
-  :root {
-    --app-bar-inset: calc(var(--spacing-1) * 0);
-  }
+  /* Nothing floats over the bottom edge any more (the nav is a top bar on every screen size). Kept so anchored layers
+     (Providers) have an inset to read. */
+  --app-bar-inset: calc(var(--spacing-1) * 0);
 }
 
 /* Touch: Astryx's large text fields and selectors are 36px tall; every tappable control is at least 44px. */

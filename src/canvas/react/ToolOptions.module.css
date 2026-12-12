@@ -1,21 +1,56 @@
+/* The strip lays its groups out in one row where it fits and wraps on narrow screens. Doubled class: the Astryx
+   stack's own rules are more specific than one class. */
+.strip.strip {
+  row-gap: var(--spacing-2);
+}
+
+/* Size: the slider and its preview dot. */
+.sizeGroup.sizeGroup {
+  flex-wrap: nowrap;
+}
+
 /* The size slider keeps a 44px row so the thumb is easy to hit. */
 .size {
   min-block-size: var(--spacing-11);
-  inline-size: 100%;
+  inline-size: 11rem;
+}
+
+/* A vertical rule between the groups, inset to the controls' height. Hidden when the strip wraps onto rows of its
+   own on phones, where the row gap already separates the groups. */
+.rule.rule {
+  align-self: center;
+  block-size: var(--spacing-6);
+}
+
+@media (max-width: 32.9375em) {
+  .rule.rule {
+    display: none;
+  }
+
+  .size {
+    inline-size: 100%;
+    flex: 1;
+  }
+
+  .sizeGroup.sizeGroup {
+    inline-size: 100%;
+  }
 }
 
 .mode {
   min-block-size: var(--spacing-11);
 }
 
-/* The preview: a fixed band showing one dot at the real stroke size (its size and colour are set inline). */
+/* The preview: one 44px square showing a dot at the real stroke size (its size and colour are set inline). */
 .preview {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  block-size: calc(var(--spacing-12) + var(--spacing-4));
+  inline-size: var(--spacing-11);
+  block-size: var(--spacing-11);
   overflow: hidden;
-  border-radius: var(--radius-container);
+  border-radius: var(--radius-element);
   background: var(--color-background-muted);
 }
 
@@ -37,4 +72,23 @@
 .size :global(.astryx-slider-control) {
   min-block-size: var(--spacing-11);
   align-items: center;
+}
+
+/* Panel layout: the same controls stacked in a column, full width, with no rules between them. */
+.panel.panel {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.panel .rule.rule {
+  display: none;
+}
+
+.panel .size,
+.panel .sizeGroup.sizeGroup {
+  inline-size: 100%;
+}
+
+.panel .size {
+  flex: 1;
 }

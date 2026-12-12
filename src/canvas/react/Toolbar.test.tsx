@@ -20,54 +20,67 @@ describe("Toolbar (canvas top bar)", () => {
   });
 
   it("keeps every tool reachable by name with pressed state", () => {
-    render(<Toolbar {...base} onPhoto={vi.fn()} onFile={vi.fn()} onRecord={vi.fn()} onHistory={vi.fn()} />);
+    render(<Toolbar {...base} onPhoto={vi.fn()} onRecord={vi.fn()} onHistory={vi.fn()} />);
     const toolbar = screen.getByRole("toolbar", { name: "Drawing tools" });
-    for (const n of ["Pen", "Highlighter", "Eraser", "Select (lasso)", "Text", "Hand (pan)", "Photo", "File", "Record"]) {
+    for (const n of ["Pen", "Highlighter", "Eraser", "Select (lasso)", "Text", "Hand (pan)", "Photo", "Record"]) {
       expect(within(toolbar).getByRole("button", { name: n })).toBeTruthy();
     }
     expect(within(toolbar).getAllByRole("button", { pressed: true }).map((b) => b.getAttribute("aria-label"))).toEqual(["Pen"]);
     expect(screen.getByRole("button", { name: "Page history" })).toBeTruthy();
+    // The File button is gone; photos and voice recordings stay.
+    expect(within(toolbar).queryByRole("button", { name: "File" })).toBeNull();
+    expect(screen.queryByTestId("file-input")).toBeNull();
   });
 
   it("optionsHidden keeps the options mounted but out of sight, and outside taps do not close them", () => {
     const { rerender } = render(<Toolbar {...base} renderOptions={(id) => <span>opts for {id}</span>} />);
-    fireEvent.click(screen.getByRole("button", { name: "Pen" }));
     rerender(<Toolbar {...base} optionsHidden renderOptions={(id) => <span>opts for {id}</span>} />);
-    expect(screen.getByText("opts for pen").closest("#tool-options")?.getAttribute("style")).toContain("display: none");
+    expect(screen.getByText("opts for pen").closest("#tool-options")?.parentElement?.getAttribute("style")).toContain("display: none");
+    expect(screen.getByTestId("tool-box").getAttribute("data-settings")).toBeNull();
     fireEvent.pointerDown(document.body);
     rerender(<Toolbar {...base} renderOptions={(id) => <span>opts for {id}</span>} />);
     expect(screen.getByText("opts for pen")).toBeTruthy();
   });
 
-  it("tapping the active tool toggles its options; Escape closes and returns focus; outside tap closes", () => {
+  it("puts the picked tool's settings in the same box as the tool buttons", () => {
+    render(<Toolbar {...base} renderOptions={(id) => <span>opts for {id}</span>} />);
+    const box = screen.getByTestId("tool-box");
+    expect(box.contains(screen.getByRole("button", { name: "Pen" }))).toBe(true);
+    expect(box.contains(screen.getByText("opts for pen"))).toBe(true);
+    expect(box.getAttribute("data-settings")).toBe("open");
+  });
+
+  it("shows the picked tool's settings strip at once; tapping the active tool hides and shows it; Escape hides it", () => {
     const onTool = vi.fn();
     render(<Toolbar {...base} onTool={onTool} renderOptions={(id) => <span>opts for {id}</span>} />);
     const pen = screen.getByRole("button", { name: "Pen" });
-    expect(screen.queryByText("opts for pen")).toBeNull();
-    fireEvent.click(pen);
     expect(screen.getByText("opts for pen")).toBeTruthy();
     expect(pen.getAttribute("aria-expanded")).toBe("true");
+    // Drawing on the page (a tap outside) leaves the strip open: it is the tool's settings, not a menu.
+    fireEvent.pointerDown(document.body);
+    expect(screen.getByText("opts for pen")).toBeTruthy();
+    fireEvent.click(pen);
+    expect(screen.queryByText("opts for pen")).toBeNull();
+    expect(pen.getAttribute("aria-expanded")).toBe("false");
     expect(onTool).not.toHaveBeenCalled();
-    screen.getByRole("button", { name: "Undo" }).focus();
-    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent.click(pen);
+    expect(screen.getByText("opts for pen")).toBeTruthy();
+    fireEvent.keyDown(screen.getByText("opts for pen"), { key: "Escape" });
     expect(screen.queryByText("opts for pen")).toBeNull();
     expect(document.activeElement).toBe(pen);
-    fireEvent.click(pen);
-    fireEvent.pointerDown(document.body);
-    expect(screen.queryByText("opts for pen")).toBeNull();
-    fireEvent.click(pen);
-    fireEvent.click(pen);
-    expect(screen.queryByText("opts for pen")).toBeNull();
   });
 
-  it("tapping an inactive tool selects it without opening options; lasso and hand have none", () => {
+  it("picking another tool selects it and shows its strip; lasso and hand have none", () => {
     const onTool = vi.fn();
-    render(<Toolbar {...base} onTool={onTool} renderOptions={(id) => <span>opts for {id}</span>} />);
+    const { rerender } = render(<Toolbar {...base} onTool={onTool} renderOptions={(id) => <span>opts for {id}</span>} />);
+    fireEvent.click(screen.getByRole("button", { name: "Pen" })); // hide the pen's strip first
     fireEvent.click(screen.getByRole("button", { name: "Eraser" }));
     expect(onTool).toHaveBeenCalledWith("eraser");
-    expect(screen.queryByText(/opts for/)).toBeNull();
+    rerender(<Toolbar {...base} tool="eraser" onTool={onTool} renderOptions={(id) => <span>opts for {id}</span>} />);
+    expect(screen.getByText("opts for eraser")).toBeTruthy();
     cleanup();
     render(<Toolbar {...base} tool="lasso" renderOptions={(id) => <span>opts for {id}</span>} />);
+    expect(screen.queryByText(/opts for/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Select (lasso)" }));
     expect(screen.queryByText(/opts for/)).toBeNull();
   });
@@ -84,12 +97,12 @@ describe("Toolbar (canvas top bar)", () => {
   });
 
   it("every tool and insert button is a 44px control, and the tools form one named group", () => {
-    render(<Toolbar {...base} onPhoto={vi.fn()} onFile={vi.fn()} onRecord={vi.fn()} />);
+    render(<Toolbar {...base} onPhoto={vi.fn()} onRecord={vi.fn()} />);
     const group = screen.getByRole("group", { name: "Drawing tools" });
     for (const n of ["Pen", "Highlighter", "Eraser", "Select (lasso)", "Text", "Hand (pan)"]) {
       expect(within(group).getByRole("button", { name: n }).className).toContain("tool");
     }
-    for (const n of ["Photo", "File", "Record", "Undo", "Redo"]) {
+    for (const n of ["Photo", "Record", "Undo", "Redo"]) {
       expect(screen.getByRole("button", { name: n }).className).toContain("icon44");
     }
   });

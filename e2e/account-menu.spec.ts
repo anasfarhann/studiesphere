@@ -5,6 +5,7 @@ for (const width of [390, 1280]) {
   test(`account panel buttons are the same width at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/dev/admin");
+    await page.getByRole("button", { name: "Open menu" }).click();
     await expect(async () => {
       await page.getByRole("button", { name: "Settings" }).first().click();
       await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible({ timeout: 1000 });

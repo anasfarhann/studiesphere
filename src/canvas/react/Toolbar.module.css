@@ -31,16 +31,20 @@
   }
 }
 
-/* Positioning context for the tool options that hang below the pill. */
-.pillWrap {
-  position: relative;
-  max-inline-size: 100%;
-  pointer-events: auto;
-}
-
-.pill {
+/*
+ * The tool box: one rounded, raised panel holding the tool buttons and, under a rule, the picked tool's settings. It
+ * hugs its contents up to the screen width; the settings wrap inside it.
+ */
+.box.box {
+  inline-size: max-content;
+  max-inline-size: calc(100vw - var(--spacing-6));
   border-radius: var(--radius-container);
-  box-shadow: var(--shadow-med);
+  overflow: hidden;
+  pointer-events: auto;
+  /* The edge is drawn inside the box, so the tools start where the box starts and line up with the undo row. */
+  border-width: 0;
+  outline: var(--border-width) solid var(--color-border);
+  outline-offset: calc(-1 * var(--border-width));
 }
 
 /*
@@ -59,7 +63,7 @@
 }
 
 /* Astryx renders the role="toolbar" element and the buttons itself; this opts them out of double-tap zoom. */
-.pillWrap :is([role="toolbar"], button),
+.box :is([role="toolbar"], button),
 .cluster button {
   touch-action: manipulation;
 }
@@ -88,7 +92,7 @@
 }
 
 /*
- * The tool pill's contents: the six drawing tools, a rule, then photo / record / file. Every button is one 44px
+ * The tool pill's contents: the six drawing tools, a rule, then photo and record. Every button is one 44px
  * square at the same pitch (--tool-gap), in the drawing tools and the inserts alike. Doubled classes: the Astryx
  * stacks' own rules are more specific than one class.
  */
@@ -114,9 +118,9 @@
 }
 
 /*
- * Phones (the nine buttons don't fit one row below about 513px): the pill hugs its contents at the left edge, under
+ * Phones (the eight buttons don't fit one row below about 513px): the pill hugs its contents at the left edge, under
  * the title and the undo row, as a six-column grid. Row 1 is the drawing tools, then a full-width rule, then the
- * inserts in the first three columns, so every button lines up with the one above it.
+ * inserts in the first two columns, so every button lines up with the one above it.
  */
 @media (max-width: 32.9375em) {
   .center.center {
@@ -139,12 +143,6 @@
     display: none;
   }
 
-  /* The options hang from the pill's start edge, as the pill does from the page's. */
-  .pillWrap .options {
-    inset-inline-start: 0;
-    translate: none;
-  }
-
   .ruleGrid.ruleGrid {
     display: block;
     grid-column: 1 / -1;
@@ -161,19 +159,45 @@
 }
 
 /*
- * The options hang below the pill, capped at the viewport bottom from their measured top (--tool-options-top, set
- * in Toolbar.tsx) and scrolling inside. They are not an Astryx Popover: its light dismiss, focus handling and
- * input shield would sit over the drawing surface, which must keep every pointer event.
+ * The picked tool's settings, inside the box under the tools: capped at the viewport bottom from their measured top
+ * (--tool-options-top, set in Toolbar.tsx) and scrolling inside. Not an Astryx Popover: its light dismiss, focus
+ * handling and input shield would sit over the drawing surface, which must keep every pointer event.
  */
+/* The rule and the settings, as one block under the tools. */
+.optionsWrap {
+  display: block;
+}
+
+.optionsRule.optionsRule {
+  margin-inline: var(--spacing-1-5);
+  inline-size: auto;
+}
+
 .options {
-  position: absolute;
-  inset-block-start: 100%;
-  inset-inline-start: 50%;
-  z-index: 30;
-  translate: -50% 0;
-  margin-block-start: var(--spacing-2);
-  inline-size: min(20.75rem, calc(100vw - var(--spacing-6)));
+  padding: var(--spacing-1-5);
   max-block-size: calc(100dvh - var(--tool-options-top, 8.75rem) - var(--spacing-3));
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+
+/* On phones the box takes the screen width while the settings are open, so they wrap evenly. */
+@media (max-width: 32.9375em) {
+  .box.box[data-settings="open"] {
+    inline-size: calc(100vw - var(--spacing-6));
+  }
+}
+
+/*
+ * The picked tool reads at a glance: filled with the accent, as an active icon button is, where the others stay quiet. Doubled
+ * class: Astryx's own pressed rule is more specific than one class.
+ */
+.tool.tool[aria-pressed="true"] {
+  background-color: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.tool.tool {
+  border-radius: var(--radius-element);
+  transition-property: background-color, color;
+  transition-duration: var(--duration-fast);
 }

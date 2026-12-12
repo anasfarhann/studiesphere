@@ -30,13 +30,34 @@ async function insertDemoImage(page: Page) {
   });
 }
 
+/** Where the canvas, its box, the tool box and the scroll positions sit: printed when a placement check fails. */
+async function layoutReport(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    const r = (el: Element | null) => {
+      if (!el) return "none";
+      const b = el.getBoundingClientRect();
+      return `${Math.round(b.x)},${Math.round(b.y)} ${Math.round(b.width)}x${Math.round(b.height)}`;
+    };
+    const canvas = document.querySelector('[data-testid="canvas"]');
+    const box = canvas?.parentElement?.closest("div");
+    const scrolled = [...document.querySelectorAll("*")]
+      .filter((e) => e.scrollTop > 0 || e.scrollLeft > 0)
+      .map((e) => `${e.tagName.toLowerCase()}.${String(e.className).split(" ")[0]} ${e.scrollTop}`);
+    return [
+      `window ${window.innerWidth}x${window.innerHeight} scrollY ${window.scrollY} docH ${document.documentElement.scrollHeight}`,
+      `canvas ${r(canvas)} box ${r(box ?? null)}`,
+      `toolbox ${r(document.querySelector('[data-testid="tool-box"]'))} topbar ${r(document.querySelector('[data-testid="canvas-topbar"]'))}`,
+      `menu ${r(document.querySelector('[aria-label="Selection actions"]'))}`,
+      `scrolled: ${scrolled.join("; ") || "none"}`,
+    ].join("\n");
+  });
+}
+
 async function expectInViewport(page: Page, name: string) {
   const vp = page.viewportSize()!;
   const box = (await page.getByRole("toolbar", { name }).boundingBox())!;
-  expect(box.x).toBeGreaterThanOrEqual(0);
-  expect(box.y).toBeGreaterThanOrEqual(0);
-  expect(box.x + box.width).toBeLessThanOrEqual(vp.width);
-  expect(box.y + box.height).toBeLessThanOrEqual(vp.height);
+  const fits = box.x >= 0 && box.y >= 0 && box.x + box.width <= vp.width && box.y + box.height <= vp.height;
+  expect(fits, fits ? "" : await layoutReport(page)).toBe(true);
 }
 
 for (const viewport of [
@@ -118,6 +139,9 @@ for (const viewport of [
       await page.goto("/dev/canvas");
       await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);
       const canvas = (await page.getByTestId("canvas").boundingBox())!;
+      // Tapping the active pen hides its settings strip, which on a phone covers the top of the page.
+      await page.getByRole("button", { name: "Pen", exact: true }).click();
+      await expect(page.getByTestId("tool-strip")).toHaveCount(0);
       const ox = canvas.x + 60;
       const oy = canvas.y + 260;
       for (const [x0, y0, x1, y1] of [[0, 0, 80, 40], [40, 60, 120, 100]]) {
@@ -184,9 +208,9 @@ test.describe("a file card at the selection's corner", () => {
       setTool(id: string): void;
       getSelectionBounds(): { minX: number; minY: number; maxX: number; maxY: number };
     };
-    await page.goto("/dev/canvas");
+    // The File button is gone; the dev page's demo file stands in for an attached PDF.
+    await page.goto("/dev/canvas?demo=thumb");
     await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);
-    await page.getByTestId("file-input").setInputFiles({ name: "notes.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF\n") });
     await page.waitForFunction(() => (window as unknown as EditorHook).__editor!.scene.all().some((e) => e.type === "file"));
     const canvas = (await page.getByTestId("canvas").boundingBox())!;
     const card = await page.evaluate(() => {
@@ -196,6 +220,9 @@ test.describe("a file card at the selection's corner", () => {
       const [x, y] = ed.camera.worldToScreen(f.x!, f.y!);
       return { x, y };
     });
+    // Tapping the active pen hides its settings strip, which on a phone covers the top of the page.
+    await page.getByRole("button", { name: "Pen", exact: true }).click();
+    await expect(page.getByTestId("tool-strip")).toHaveCount(0);
     // A stroke below and right of the card: the card holds the selection's top-left corner.
     await page.mouse.move(canvas.x + card.x + 100, canvas.y + card.y + 100);
     await page.mouse.down();
@@ -220,7 +247,7 @@ test.describe("a file card at the selection's corner", () => {
     // The press lands on the open button's area and inside the top-left handle's target.
     const px = canvas.x + b0.x0 + 14;
     const py = canvas.y + b0.y0 + 14;
-    const open = page.getByRole("button", { name: "Open notes.pdf" });
+    const open = page.getByRole("button", { name: "Open demo.pdf" });
     const ob = (await open.boundingBox())!;
     expect(px >= ob.x && px <= ob.x + ob.width && py >= ob.y && py <= ob.y + ob.height).toBe(true);
     await expect(open).toHaveCSS("pointer-events", "none");

@@ -273,7 +273,12 @@ export function CanvasView({ elements, attachments, onEditor, snapshots, topLeft
   useEffect(() => {
     const bar = barRef.current;
     if (!bar) return;
-    const measure = () => setBarBottom(bar.offsetTop + bar.offsetHeight);
+    // The picked tool's settings sit inside the tool box but float over the page like a popover, so the
+    // history panel and the selection menu are placed against the bar without them.
+    const measure = () => {
+      const settings = bar.querySelector<HTMLElement>("[data-tool-settings]");
+      setBarBottom(bar.offsetTop + bar.offsetHeight - (settings?.offsetHeight ?? 0));
+    };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(bar);
@@ -318,13 +323,12 @@ export function CanvasView({ elements, attachments, onEditor, snapshots, topLeft
             }}
           />
         </OnPaper>
-        <Toolbar barRef={barRef} left={topLeft} status={status} tool={tool} onTool={pickTool} optionsHidden={pickState === "armed"} renderOptions={(id) => (editor && hasOptions(id) ? <ToolOptions editor={editor} tool={id} /> : null)}
+        <Toolbar barRef={barRef} left={topLeft} status={status} tool={tool} onTool={pickTool} optionsHidden={pickState === "armed" || historyOpen} renderOptions={(id) => (editor && hasOptions(id) ? <ToolOptions editor={editor} tool={id} /> : null)}
           canUndo={hist.canUndo && !cropping}
           canRedo={hist.canRedo && !cropping}
           onUndo={() => editorRef.current?.undo()}
           onRedo={() => editorRef.current?.redo()}
           onPhoto={files ? (file) => void photosRef.current?.insert(file) : undefined}
-          onFile={files ? (file) => void fileInsRef.current?.insert(file) : undefined}
           onRecord={files ? () => void audioRef.current?.start() : undefined}
           onHistory={snapshots ? () => setHistoryOpen((o) => !o) : undefined}
           recordDisabled={audioState.kind === "recording" || audioState.kind === "uploading" || audioState.kind === "oversize"}

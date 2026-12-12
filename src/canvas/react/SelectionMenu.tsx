@@ -172,7 +172,7 @@ function Actions({ editor, view, image }: { editor: Editor; view: View; image?: 
       </HStack>
       {view.kind === "text" && textOpen ? (
         <VStack role="group" aria-label={t("textOptions")} className={styles.textOptionsPanel}>
-          <ToolOptions editor={editor} tool="text" />
+          <ToolOptions editor={editor} tool="text" layout="panel" />
         </VStack>
       ) : null}
       {view.kind === "strokes" && colorOpen ? <StrokeColors editor={editor} value={view.strokeColor} /> : null}

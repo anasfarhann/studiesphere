@@ -9,7 +9,7 @@ export function railSection(path: string): RailSection {
   if (path.startsWith("/app/flashcards")) return "flashcards";
   if (path.startsWith("/app/quiz")) return "quiz";
   if (path.startsWith("/app/settings")) return "settings";
-  if (path.startsWith("/app/s/") || path.startsWith("/app/n/")) return "folders";
+  if (path.startsWith("/app/notes") || path.startsWith("/app/s/") || path.startsWith("/app/n/")) return "notes";
   return "home";
 }
 

@@ -37,13 +37,19 @@ export interface ColorSwatchesProps {
   };
   /** Shows the eyedropper button: `active` while armed, `onToggle` arms or cancels it. */
   eyedropper?: { active: boolean; onToggle: () => void };
+  /**
+   * "panel" (default): a column, as in the selection menu. "strip": the swatches sit in a row with a colour picker
+   * button, for the tool strip; the wheel and preset editing open as a full-width row below, and only then.
+   */
+  layout?: "panel" | "strip";
 }
 
 /**
  * Preset swatches; tapping the selected swatch opens the colour wheel. Shared by the tool options
  * and the selection menu's Colour.
  */
-export function ColorSwatches({ presets, value, onPick, onWheelChange, onWheelCommit, editing, eyedropper }: ColorSwatchesProps) {
+export function ColorSwatches({ presets, value, onPick, onWheelChange, onWheelCommit, editing, eyedropper, layout = "panel" }: ColorSwatchesProps) {
+  const strip = layout === "strip";
   const [wheelOpen, setWheelOpen] = useState(false);
   const [message, setMessage] = useState("");
   // The preset last tapped, by colour: "Save preset" replaces it, wherever it is now, with the wheel colour. Kept
@@ -68,7 +74,7 @@ export function ColorSwatches({ presets, value, onPick, onWheelChange, onWheelCo
 
   return (
     <>
-      <HStack role="group" aria-label={t("colorPresets")} wrap="wrap" align="center" justify="center">
+      <HStack role="group" aria-label={t("colorPresets")} wrap="wrap" align="center" justify={strip ? "start" : "center"} className={strip ? styles.stripRow : undefined}>
         {presets.map((c) => {
           const selected = value.toLowerCase() === c.toLowerCase();
           return (
@@ -123,12 +129,15 @@ export function ColorSwatches({ presets, value, onPick, onWheelChange, onWheelCo
             />
           );
         })}
+        {strip && value ? (
+          <IconButton icon="palette" label={t("colorPicker")} active={wheelOpen} tone="panel" aria-expanded={wheelOpen} onClick={() => setWheelOpen((o) => !o)} />
+        ) : null}
         {eyedropper ? (
           <IconButton icon="dropper" label={t("eyedropper")} active={eyedropper.active} tone="panel" onClick={eyedropper.onToggle} />
         ) : null}
       </HStack>
       {wheelOpen && value ? (
-        <VStack role="group" aria-label={t("colorWheelFor")} align="center" gap={1}>
+        <VStack role="group" aria-label={t("colorWheelFor")} align="center" gap={1} className={strip ? styles.fullRow : undefined}>
           <ColorWheel value={value} onChange={onWheelChange} onCommit={onWheelCommit} />
           {editing ? (
             <HStack wrap="wrap" align="center" justify="center" gap={2}>
@@ -154,14 +163,18 @@ export function ColorSwatches({ presets, value, onPick, onWheelChange, onWheelCo
         </VStack>
       ) : null}
       {editing ? (
-        <>
-          <Text as="p" type="supporting" justify="center" data-testid="preset-message" role="status" aria-live="polite" className={styles.message}>
+        // The status line is always there so removals are announced; in the strip it takes a row only while it
+        // holds a message, and Reset colours shows with the wheel.
+        <VStack align="center" gap={1} className={strip ? (message || (wheelOpen && value) ? styles.fullRow : styles.quiet) : undefined}>
+          <Text as="p" type="supporting" justify="center" data-testid="preset-message" role="status" aria-live="polite" className={strip && !message ? styles.quiet : styles.message}>
             {message}
           </Text>
-          <Button variant="ghost" size="md" onClick={() => setMessage(editing.reset())}>
-            {t("colorReset")}
-          </Button>
-        </>
+          {!strip || (wheelOpen && value) ? (
+            <Button variant="ghost" size="md" onClick={() => setMessage(editing.reset())}>
+              {t("colorReset")}
+            </Button>
+          ) : null}
+        </VStack>
       ) : null}
     </>
   );
