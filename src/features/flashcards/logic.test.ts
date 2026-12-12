@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { copy } from "./copy";
 import { dueWords, earliest, isDue, summarizeDecks, toDueSummary } from "./summary";
-import { canHostQuiz, isUuid, parseFolderId, parseGrade, validateCard, validateDeckTitle } from "./validate";
+import { isUuid, parseFolderId, parseGrade, validateCard, validateDeckTitle } from "./validate";
 
 const NOW = new Date("2026-12-07T09:00:00.000Z");
 const UUID = "3f2b8c1e-4d5a-4b6c-8d7e-9f0a1b2c3d4e";
@@ -52,15 +52,6 @@ describe("parsers", () => {
     expect(parseGrade("4")).toEqual({ ok: true, value: 4 });
     expect(parseGrade(0).ok).toBe(false);
     expect(parseGrade("good").ok).toBe(false);
-  });
-});
-
-describe("canHostQuiz", () => {
-  it("needs two cards with different backs", () => {
-    expect(canHostQuiz([])).toBe(false);
-    expect(canHostQuiz([{ back: "a" }])).toBe(false);
-    expect(canHostQuiz([{ back: "Paris" }, { back: " paris " }])).toBe(false);
-    expect(canHostQuiz([{ back: "Paris" }, { back: "Rome" }])).toBe(true);
   });
 });
 

@@ -19,7 +19,7 @@ export type QuizQuestion = { idx: number; prompt: string; choices: string[] };
 
 export type LeaderRow = { userId: string; name: string; score: number; rank: number; delta?: number };
 
-/** A deck the host can turn into a room. */
-export type DeckOption = { id: string; title: string; cards: number; distinctBacks: number };
+/** A quiz deck the host can turn into a room; `cards` is how many questions it holds. */
+export type DeckOption = { id: string; title: string; cards: number };
 
 export type HostedRoom = { id: string; title: string; code: string; status: string; createdAt: string };
