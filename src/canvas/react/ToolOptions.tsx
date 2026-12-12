@@ -99,6 +99,7 @@ export function ToolOptions({ editor, tool, layout = "strip" }: { editor: Editor
     if (tool === "text") editor.commitTextStyle();
   };
 
+  const inStrip = layout === "strip";
   return (
     // One strip under the tool pill: size first, then the tool's own controls, then colour. It wraps on narrow
     // screens; the colour wheel and preset editing open as a full-width row underneath.
@@ -108,8 +109,8 @@ export function ToolOptions({ editor, tool, layout = "strip" }: { editor: Editor
       gap={3}
       paddingInline={2}
       paddingBlock={1}
-      data-testid={layout === "strip" ? "tool-strip" : undefined}
-      className={layout === "strip" ? styles.strip : styles.panel}
+      data-testid={inStrip ? "tool-strip" : undefined}
+      className={inStrip ? styles.strip : styles.panel}
       // Tapping an option must not pull focus out of a text box being typed in (it would end the edit). The size
       // slider and the hex field are the exceptions: they need focus to work.
       onMouseDown={tool === "text" ? (e) => { if (!(e.target instanceof Element && e.target.closest(`input, .${styles.size}`))) e.preventDefault(); } : undefined}
