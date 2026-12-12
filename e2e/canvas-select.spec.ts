@@ -30,13 +30,34 @@ async function insertDemoImage(page: Page) {
   });
 }
 
+/** Where the canvas, its box, the tool box and the scroll positions sit: printed when a placement check fails. */
+async function layoutReport(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    const r = (el: Element | null) => {
+      if (!el) return "none";
+      const b = el.getBoundingClientRect();
+      return `${Math.round(b.x)},${Math.round(b.y)} ${Math.round(b.width)}x${Math.round(b.height)}`;
+    };
+    const canvas = document.querySelector('[data-testid="canvas"]');
+    const box = canvas?.parentElement?.closest("div");
+    const scrolled = [...document.querySelectorAll("*")]
+      .filter((e) => e.scrollTop > 0 || e.scrollLeft > 0)
+      .map((e) => `${e.tagName.toLowerCase()}.${String(e.className).split(" ")[0]} ${e.scrollTop}`);
+    return [
+      `window ${window.innerWidth}x${window.innerHeight} scrollY ${window.scrollY} docH ${document.documentElement.scrollHeight}`,
+      `canvas ${r(canvas)} box ${r(box ?? null)}`,
+      `toolbox ${r(document.querySelector('[data-testid="tool-box"]'))} topbar ${r(document.querySelector('[data-testid="canvas-topbar"]'))}`,
+      `menu ${r(document.querySelector('[aria-label="Selection actions"]'))}`,
+      `scrolled: ${scrolled.join("; ") || "none"}`,
+    ].join("\n");
+  });
+}
+
 async function expectInViewport(page: Page, name: string) {
   const vp = page.viewportSize()!;
   const box = (await page.getByRole("toolbar", { name }).boundingBox())!;
-  expect(box.x).toBeGreaterThanOrEqual(0);
-  expect(box.y).toBeGreaterThanOrEqual(0);
-  expect(box.x + box.width).toBeLessThanOrEqual(vp.width);
-  expect(box.y + box.height).toBeLessThanOrEqual(vp.height);
+  const fits = box.x >= 0 && box.y >= 0 && box.x + box.width <= vp.width && box.y + box.height <= vp.height;
+  expect(fits, fits ? "" : await layoutReport(page)).toBe(true);
 }
 
 for (const viewport of [
