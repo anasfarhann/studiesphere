@@ -210,3 +210,38 @@ describe("Scene.update protected fields", () => {
     expect(s.takeDirty().upserts[0].updatedAt).toBe(el.updatedAt);
   });
 });
+
+describe("Scene.applyRemote", () => {
+  it("adds and updates newer remote elements without marking them dirty, notifying once", () => {
+    const scene = new Scene([stroke("a", 0, 0)]);
+    const fn = vi.fn();
+    scene.onChange(fn);
+    scene.applyRemote([{ ...stroke("a", 50, 50), updatedAt: 5 }, { ...stroke("b", 0, 0), updatedAt: 3 }], []);
+    expect(fn).toHaveBeenCalledTimes(1);
+    expect((scene.get("a") as StrokeEl).points[0]).toEqual([50, 50, 0.5]);
+    expect(scene.get("b")).toBeTruthy();
+    expect(scene.getVisible({ minX: 45, minY: 45, maxX: 70, maxY: 70 }).map((e) => e.id)).toEqual(["a"]);
+    expect(scene.takeDirty()).toEqual({ upserts: [], deletes: [] });
+  });
+
+  it("keeps a newer local edit and ignores its own echo", () => {
+    const scene = new Scene([stroke("a", 0, 0)]);
+    scene.update("a", { updatedAt: 10 });
+    const fn = vi.fn();
+    scene.onChange(fn);
+    scene.applyRemote([{ ...stroke("a", 50, 50), updatedAt: 9 }, { ...stroke("a", 50, 50), updatedAt: 10 }], []);
+    expect(fn).not.toHaveBeenCalled();
+    expect((scene.get("a") as StrokeEl).points[0]).toEqual([0, 0, 0.5]);
+    expect(scene.takeDirty().upserts.map((e) => e.id)).toEqual(["a"]);
+  });
+
+  it("removes on a remote delete unless the local copy is newer; a pending local removal beats an older remote edit", () => {
+    const scene = new Scene([stroke("a", 0, 0), { ...stroke("b", 0, 0), updatedAt: 20 }, stroke("c", 0, 0)]);
+    scene.remove("c");
+    scene.applyRemote([{ ...stroke("c", 9, 9), updatedAt: 2 }], [{ id: "a", updatedAt: 5 }, { id: "b", updatedAt: 5 }]);
+    expect(scene.get("a")).toBeUndefined();
+    expect(scene.get("b")).toBeTruthy();
+    expect(scene.get("c")).toBeUndefined();
+    expect(scene.takeDirty().deletes.map((d) => d.id)).toEqual(["c"]);
+  });
+});
