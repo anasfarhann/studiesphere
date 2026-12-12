@@ -32,7 +32,7 @@ const recent: RecentPage[] = [
 
 describe("Dashboard", () => {
   it("offers a one-tap New page button at the right end of the Continue row", () => {
-    render(<Dashboard name="Anas" folders={folders} recent={recent} today={today} />);
+    render(<Dashboard folders={folders} recent={recent} today={today} />);
     const b = screen.getByRole("button", { name: "New page" }) as HTMLButtonElement;
     expect(b.type).toBe("submit");
     expect(b.closest("form")).toBeTruthy();
@@ -42,11 +42,11 @@ describe("Dashboard", () => {
     expect(row.lastElementChild!.contains(b) || row.lastElementChild === b).toBe(true);
   });
   it("still offers New page when there are no folders yet", () => {
-    render(<Dashboard name="Anas" folders={[]} recent={[]} today={today} />);
+    render(<Dashboard folders={[]} recent={[]} today={today} />);
     expect(screen.getByRole("button", { name: "New page" })).toBeTruthy();
   });
   it("each recent page card has an actions menu button next to a link that opens the page", () => {
-    render(<Dashboard name="Anas" folders={folders} recent={recent} today={today} />);
+    render(<Dashboard folders={folders} recent={recent} today={today} />);
     const btn = screen.getByRole("button", { name: "Actions for Cell walls" });
     expect(btn.closest("a")).toBeNull();
     fireEvent.click(btn);
@@ -57,28 +57,27 @@ describe("Dashboard", () => {
     expect(dlg.getByRole("button", { name: "Biology (current)" })).toHaveAttribute("aria-disabled", "true");
   });
   it("a recent card's link is named by title, folder and edited time", () => {
-    render(<Dashboard name="Anas" folders={folders} recent={recent} today={today} />);
+    render(<Dashboard folders={folders} recent={recent} today={today} />);
     expect(screen.getByRole("link", { name: "Cell walls, Biology, edited today" })).toBeTruthy();
   });
   it("lists Your folders, each card linking to its folder with its page count", () => {
-    render(<Dashboard name="Anas" folders={folders} recent={recent} today={today} />);
+    render(<Dashboard folders={folders} recent={recent} today={today} />);
     expect(screen.getByRole("heading", { name: "Your folders" })).toBeTruthy();
     const card = screen.getByRole("link", { name: /Biology.*5 pages|5 pages.*Biology/ });
     expect(card.getAttribute("href")).toBe("/app/s/s1");
     expect(screen.getByRole("button", { name: "New folder" })).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/notebook|subject/i);
   });
-  it("titles the page Today with the date, and renders the side panels it is given", () => {
-    render(<Dashboard name="Anas" folders={folders} recent={recent} today={today} panels={<section aria-label="Panel slot">x</section>} />);
-    expect(screen.getByRole("heading", { level: 1, name: "Today" })).toBeTruthy();
-    expect(screen.getByText("Monday, 23 November")).toBeTruthy();
-    expect(screen.getByRole("region", { name: "Panel slot" })).toBeTruthy();
-    expect(document.body.textContent).not.toMatch(/Coming soon|Hi, Anas!/);
+  it("titles the page My Notes, with no calendar or side panels", () => {
+    render(<Dashboard folders={folders} recent={recent} today={today} />);
+    expect(screen.getByRole("heading", { level: 1, name: "My Notes" })).toBeTruthy();
+    expect(screen.queryByRole("complementary")).toBeNull();
+    expect(screen.queryByRole("grid")).toBeNull();
     expect(screen.getByText("edited today", { exact: false })).toBeTruthy();
   });
 
   it("shows a friendly empty state with a New folder button when there are no folders", () => {
-    render(<Dashboard name="Anas" folders={[]} recent={[]} today={today} />);
+    render(<Dashboard folders={[]} recent={[]} today={today} />);
     expect(screen.getByText("Create your first folder to start taking notes.")).toBeTruthy();
     const btn = screen.getByRole("button", { name: "New folder" });
     btn.focus();
@@ -91,7 +90,7 @@ describe("Dashboard", () => {
   });
 
   it("returns focus to the trigger on Close and traps Tab inside the dialog", () => {
-    render(<Dashboard name="Anas" folders={[]} recent={[]} today={today} />);
+    render(<Dashboard folders={[]} recent={[]} today={today} />);
     const trigger = screen.getByRole("button", { name: "New folder" });
     trigger.focus();
     fireEvent.click(trigger);
@@ -110,18 +109,18 @@ describe("Dashboard", () => {
   });
 
   it("keeps focus in the field when the dashboard re-renders while the dialog is open", () => {
-    const { rerender } = render(<Dashboard name="Anas" folders={[]} recent={[]} today={today} />);
+    const { rerender } = render(<Dashboard folders={[]} recent={[]} today={today} />);
     fireEvent.click(screen.getByRole("button", { name: "New folder" }));
     const input = screen.getByLabelText("Folder name");
     input.focus();
-    rerender(<Dashboard name="Anas" folders={[]} recent={[]} today={new Date(2026, 10, 24, 12)} />);
+    rerender(<Dashboard folders={[]} recent={[]} today={new Date(2026, 10, 24, 12)} />);
     expect(document.activeElement).toBe(input);
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("chip filter narrows both the folders and the recent pages", () => {
-    render(<Dashboard name="Anas" folders={folders} recent={recent} today={today} />);
+    render(<Dashboard folders={folders} recent={recent} today={today} />);
     fireEvent.click(screen.getByRole("button", { name: "Chemistry" }));
     expect(screen.getByRole("button", { name: "Chemistry" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.queryByRole("link", { name: /Biology/ })).toBeNull();
@@ -133,7 +132,7 @@ describe("Dashboard", () => {
   });
 
   it("a folder chip with no recent pages and an empty search shows the no-recent message, not no-matches", () => {
-    render(<Dashboard name="Anas" folders={folders} recent={[recent[0]]} today={today} />);
+    render(<Dashboard folders={folders} recent={[recent[0]]} today={today} />);
     fireEvent.click(screen.getByRole("button", { name: "Chemistry" }));
     expect(screen.getByText("Pages you edit will show up here.")).toBeTruthy();
     expect(screen.queryByText("Nothing matches your search.")).toBeNull();
@@ -143,14 +142,14 @@ describe("Dashboard", () => {
 
   it("matches recent pages to the chip by folder id, not name", () => {
     const twin = [{ ...recent[0], id: "p9", title: "Twin", folderId: "other", folderName: "Chemistry" }, recent[1]];
-    render(<Dashboard name="Anas" folders={folders} recent={twin} today={today} />);
+    render(<Dashboard folders={folders} recent={twin} today={today} />);
     fireEvent.click(screen.getByRole("button", { name: "Chemistry" }));
     expect(screen.queryByRole("link", { name: /Twin/ })).toBeNull();
     expect(screen.getByRole("link", { name: /Moles/ })).toBeTruthy();
   });
 
   it("search filters by name", () => {
-    render(<Dashboard name="Anas" folders={folders} recent={recent} today={today} />);
+    render(<Dashboard folders={folders} recent={recent} today={today} />);
     fireEvent.change(screen.getByRole("searchbox", { name: "Search your folders and pages" }), { target: { value: "cell" } });
     expect(screen.getByRole("link", { name: /Cell walls/ })).toBeTruthy();
     expect(screen.queryByRole("link", { name: /Moles/ })).toBeNull();
@@ -162,7 +161,7 @@ describe("Dashboard", () => {
     const long = "L".repeat(60);
     render(
       <Dashboard
-        name="Anas"
+       
         folders={[{ ...folders[0], name: long }]}
         recent={[{ ...recent[0], title: long, folderName: long }]}
         today={today}
@@ -183,7 +182,7 @@ describe("Dashboard", () => {
 
   it("a recent card shows the page's real preview when it has one, a blank tint otherwise or when it fails (no made-up scribble)", () => {
     const withPreview = [{ ...recent[0], previewUrl: "https://s/p1.jpg?v=1" }, recent[1]];
-    render(<Dashboard name="Anas" folders={folders} recent={withPreview} today={today} />);
+    render(<Dashboard folders={folders} recent={withPreview} today={today} />);
     // The Astryx card's link is a stretched overlay beside the card's content: the card is its parent.
     const card = (id: string) => document.querySelector(`a[href="/app/p/${id}"]`)!.parentElement!;
     const img = card("p1").querySelector("img")!;

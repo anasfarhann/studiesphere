@@ -7,6 +7,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/app" }));
 import { PageArrival } from "./PageArrival";
 import { PageSkeleton } from "./PageSkeleton";
 import HomeLoading from "@/app/(app)/(shell)/app/(home)/loading";
+import NotesLoading from "@/app/(app)/(shell)/app/notes/loading";
 import FolderLoading from "@/app/(app)/(shell)/app/s/[subjectId]/loading";
 import TimetableLoading from "@/app/(app)/(shell)/app/timetable/loading";
 import FlashcardsLoading from "@/app/(app)/(shell)/app/flashcards/(index)/loading";
@@ -16,6 +17,7 @@ afterEach(cleanup);
 
 const files = [
   ["home", HomeLoading, "Loading home"],
+  ["notes", NotesLoading, "Loading your notes"],
   ["folder", FolderLoading, "Loading folder"],
   ["timetable", TimetableLoading, "Loading timetable"],
   ["flashcards", FlashcardsLoading, "Loading flashcards"],

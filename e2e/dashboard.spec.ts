@@ -3,37 +3,16 @@ import { expect, test } from "@playwright/test";
 const noOverflow = (page: import("@playwright/test").Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
-test("iPad portrait: panel drops below main, no horizontal overflow", async ({ page }) => {
-  await page.setViewportSize({ width: 834, height: 1194 });
-  await page.goto("/dev/dashboard");
-  await expect(page.getByRole("heading", { level: 1, name: "Today" })).toBeVisible();
-  expect(await noOverflow(page)).toBe(true);
-  const main = await page.getByRole("main").boundingBox();
-  const panel = await page.getByRole("complementary", { name: "Today" }).boundingBox();
-  expect(panel!.y).toBeGreaterThanOrEqual(main!.y + main!.height - 1);
-});
-
-test("laptop: right panel sits beside the main column", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/dev/dashboard");
-  await expect(page.getByRole("heading", { name: "Today's classes" })).toBeVisible();
-  const main = await page.getByRole("main").boundingBox();
-  const panel = await page.getByRole("complementary", { name: "Today" }).boundingBox();
-  expect(panel!.x).toBeGreaterThanOrEqual(main!.x + main!.width - 1);
-  expect(Math.abs(panel!.y - main!.y)).toBeLessThan(40);
-  expect(panel!.width).toBeLessThanOrEqual(361);
-  expect(await noOverflow(page)).toBe(true);
-});
-
-test("phone: stacked, top bar, no overflow", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/dev/dashboard");
-  await expect(page.getByRole("button", { name: "Open menu" })).toBeVisible();
-  const main = await page.getByRole("main").boundingBox();
-  const panel = await page.getByRole("complementary", { name: "Today" }).boundingBox();
-  expect(panel!.y).toBeGreaterThanOrEqual(main!.y + main!.height - 1);
-  expect(await noOverflow(page)).toBe(true);
-});
+for (const [w, h] of [[390, 844], [834, 1194], [1280, 800]]) {
+  test(`My Notes at ${w}: one column with no calendar or side panel, no horizontal overflow`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto("/dev/dashboard");
+    await expect(page.getByRole("heading", { level: 1, name: "My Notes" })).toBeVisible();
+    await expect(page.getByRole("complementary")).toHaveCount(0);
+    await expect(page.getByRole("grid")).toHaveCount(0);
+    expect(await noOverflow(page)).toBe(true);
+  });
+}
 
 test("long names truncate and keep cards inside their column", async ({ page }) => {
   await page.setViewportSize({ width: 834, height: 1194 });
@@ -167,42 +146,3 @@ for (const [w, minCols, maxCols] of [[320, 2, 2], [390, 2, 2], [820, 3, 4], [128
     expect(await noOverflow(page)).toBe(true);
   });
 }
-
-test("Today at 320: titled Today, calendar inside the screen, no horizontal overflow", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 700 });
-  await page.goto("/dev/dashboard");
-  await expect(page.getByRole("heading", { level: 1, name: "Today" })).toBeVisible();
-  const grid = page.getByRole("grid", { name: /^\w+ \d{4}$/ });
-  await grid.scrollIntoViewIfNeeded();
-  const gb = await grid.boundingBox();
-  expect(gb!.x).toBeGreaterThanOrEqual(0);
-  expect(gb!.x + gb!.width).toBeLessThanOrEqual(320);
-  expect(await noOverflow(page)).toBe(true);
-});
-
-test("the calendar's month arrows are at least 44 px on a phone", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/dev/dashboard");
-  for (const name of ["Previous month", "Next month"]) {
-    const b = page.getByRole("button", { name });
-    await b.scrollIntoViewIfNeeded();
-    const box = await b.boundingBox();
-    expect(box!.width, name).toBeGreaterThanOrEqual(44);
-    expect(box!.height, name).toBeGreaterThanOrEqual(44);
-  }
-});
-
-test("the calendar has no dead day stops: today is the only enabled day and stays marked", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/dev/dashboard");
-  const grid = page.getByRole("grid", { name: /^\w+ \d{4}$/ });
-  await grid.scrollIntoViewIfNeeded();
-  const enabled = grid.locator("button:not([disabled]):not([aria-disabled='true'])");
-  await expect(enabled).toHaveCount(1);
-  await expect(enabled).toHaveAttribute("data-selected", "selected");
-  await page.getByRole("button", { name: "Previous month" }).focus();
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Tab");
-  const focusedInGrid = await page.evaluate(() => !!document.activeElement?.closest('[role="grid"]') && document.activeElement!.matches("button[disabled], button[aria-disabled='true']"));
-  expect(focusedInGrid).toBe(false);
-});

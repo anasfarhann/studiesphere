@@ -1,5 +1,0 @@
-/* The month arrows are tappable: at least 44px (Astryx's are 32px). They are drawn by Astryx, so their class is reached globally. */
-.card :global(.astryx-calendar-nav) {
-  min-inline-size: var(--spacing-11);
-  min-block-size: var(--spacing-11);
-}

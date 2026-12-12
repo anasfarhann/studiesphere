@@ -24,22 +24,25 @@
   max-inline-size: 100%;
 }
 
-/* Dashboard: main and side column, side by side when they fit (same flex as dashboard.module.css). */
+/* Home and My Notes: one column. */
 .homeMain {
-  flex: 999 1 35rem;
   min-inline-size: 0;
 }
 
-.homeAside {
-  flex: 1 1 18.75rem;
+/* Home's rows: cards of one width; the row clips what does not fit, like the real row before it scrolls. */
+.shelf {
+  overflow: hidden;
   min-inline-size: 0;
-  max-inline-size: 100%;
 }
 
-@media (min-width: 48em) {
-  .homeAside {
-    max-inline-size: 22.5rem;
-  }
+.shelfCard,
+.shelfPage {
+  flex: none;
+  inline-size: 15rem;
+}
+
+.shelfPage {
+  inline-size: 17.5rem;
 }
 
 .homeSearch {
