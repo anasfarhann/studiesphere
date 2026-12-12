@@ -45,6 +45,19 @@ test("quiz deck editor: labelled A to D fields and a correct answer choice", asy
   await expect(page.getByRole("link", { name: "Host this quiz" })).toBeVisible();
 });
 
+test("shared quiz deck: an editor gets the question form, a viewer doesn't, and neither can host", async ({ page }) => {
+  await page.goto("/dev/quiz?view=deck&shared=editor");
+  await expect(page.getByText("Shared by Maya")).toBeVisible();
+  await expect(page.getByRole("region", { name: "New question" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Host this quiz" })).toHaveCount(0);
+  await page.goto("/dev/quiz?view=deck&shared=viewer");
+  await expect(page.getByRole("region", { name: "New question" })).toHaveCount(0);
+  for (const w of [320, 390]) {
+    await page.setViewportSize({ width: w, height: 844 });
+    expect(await noOverflow(page), `viewer at ${w}`).toBe(true);
+  }
+});
+
 test("host lobby with 35 players keeps Start on screen at 1180x820", async ({ page }) => {
   await page.setViewportSize({ width: 1180, height: 820 });
   await page.goto("/dev/quiz?view=host-lobby&players=35");
