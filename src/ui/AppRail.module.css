@@ -50,3 +50,8 @@
 .avatar {
   display: inline-flex;
 }
+
+/* Every sidebar row is a full 44px touch target. */
+.sideNav :global(.astryx-side-nav-item) {
+  min-block-size: var(--spacing-11);
+}

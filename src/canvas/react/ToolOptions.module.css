@@ -73,3 +73,22 @@
   min-block-size: var(--spacing-11);
   align-items: center;
 }
+
+/* Panel layout: the same controls stacked in a column, full width, with no rules between them. */
+.panel.panel {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.panel .rule.rule {
+  display: none;
+}
+
+.panel .size,
+.panel .sizeGroup.sizeGroup {
+  inline-size: 100%;
+}
+
+.panel .size {
+  flex: 1;
+}

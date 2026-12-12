@@ -30,7 +30,11 @@ function presetsFor(s: ToolSettings, tool: OptionsToolId): string[] {
 }
 
 /** The settings strip under the tool pill: size, the tool's own controls and colour, bound to the editor's settings. */
-export function ToolOptions({ editor, tool }: { editor: Editor; tool: OptionsToolId }) {
+/**
+ * `layout`: "strip" (default) is the row under the toolbar; "panel" stacks the same controls in a column, for the
+ * narrow text options panel on a selected text box.
+ */
+export function ToolOptions({ editor, tool, layout = "strip" }: { editor: Editor; tool: OptionsToolId; layout?: "strip" | "panel" }) {
   const s = useSyncExternalStore(
     (cb) => editor.onSettingsChange(cb),
     () => editor.settings,
@@ -104,8 +108,8 @@ export function ToolOptions({ editor, tool }: { editor: Editor; tool: OptionsToo
       gap={3}
       paddingInline={2}
       paddingBlock={1}
-      data-testid="tool-strip"
-      className={styles.strip}
+      data-testid={layout === "strip" ? "tool-strip" : undefined}
+      className={layout === "strip" ? styles.strip : styles.panel}
       // Tapping an option must not pull focus out of a text box being typed in (it would end the edit). The size
       // slider and the hex field are the exceptions: they need focus to work.
       onMouseDown={tool === "text" ? (e) => { if (!(e.target instanceof Element && e.target.closest(`input, .${styles.size}`))) e.preventDefault(); } : undefined}
@@ -163,7 +167,7 @@ export function ToolOptions({ editor, tool }: { editor: Editor; tool: OptionsToo
           <Divider orientation="vertical" variant="strong" className={styles.rule} />
           <ColorSwatches
             key={tool}
-            layout="strip"
+            layout={layout}
             presets={presets}
             value={color}
             onPick={(c) => setColor(c)}

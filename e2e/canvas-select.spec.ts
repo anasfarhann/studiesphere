@@ -118,6 +118,9 @@ for (const viewport of [
       await page.goto("/dev/canvas");
       await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);
       const canvas = (await page.getByTestId("canvas").boundingBox())!;
+      // Tapping the active pen hides its settings strip, which on a phone covers the top of the page.
+      await page.getByRole("button", { name: "Pen", exact: true }).click();
+      await expect(page.getByTestId("tool-strip")).toHaveCount(0);
       const ox = canvas.x + 60;
       const oy = canvas.y + 260;
       for (const [x0, y0, x1, y1] of [[0, 0, 80, 40], [40, 60, 120, 100]]) {
@@ -196,6 +199,9 @@ test.describe("a file card at the selection's corner", () => {
       const [x, y] = ed.camera.worldToScreen(f.x!, f.y!);
       return { x, y };
     });
+    // Tapping the active pen hides its settings strip, which on a phone covers the top of the page.
+    await page.getByRole("button", { name: "Pen", exact: true }).click();
+    await expect(page.getByTestId("tool-strip")).toHaveCount(0);
     // A stroke below and right of the card: the card holds the selection's top-left corner.
     await page.mouse.move(canvas.x + card.x + 100, canvas.y + card.y + 100);
     await page.mouse.down();
