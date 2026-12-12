@@ -32,8 +32,16 @@ test("signing up with email and password lands on /app", async ({ page }) => {
     });
   });
   await page.goto("/signup");
+  // Sign-up also asks for a name, a date of birth, a role and the terms box.
+  await page.getByLabel("Name", { exact: true }).fill("E2E Tester");
   await page.getByLabel("Email").fill(address);
   await page.getByLabel("Password", { exact: true }).fill("correct-horse-battery-9");
+  const birth = page.locator("input:not([type=hidden])").and(page.getByLabel("Date of birth"));
+  await birth.click();
+  await birth.pressSequentially("15/03/2000");
+  await birth.press("Tab");
+  await page.getByRole("radio", { name: "Student" }).check();
+  await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Create account" }).click();
   // Email confirmation is ON in production: either a session (/app) or the confirm notice.
   await expect(
