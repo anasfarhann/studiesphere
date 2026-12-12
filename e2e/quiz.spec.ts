@@ -30,7 +30,7 @@ test("join code is prefilled from ?code=", async ({ page }) => {
 
 test("decks that are too small are disabled in the host form", async ({ page }) => {
   await page.goto("/dev/quiz?view=index");
-  await page.getByRole("combobox", { name: /Deck/ }).click();
+  await page.getByRole("combobox", { name: "Quiz deck" }).click();
   await expect(page.getByRole("option", { name: /Periodic table/ })).toHaveAttribute("aria-disabled", "true");
 });
 
@@ -103,7 +103,8 @@ test("host form: question count and seconds are segmented controls, 44 px tall a
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/dev/quiz?view=index");
   const counts = page.getByRole("radiogroup", { name: "Questions" });
-  await expect(counts.getByRole("radio")).toHaveCount(3);
+  // The first deck has 24 questions: 5, 10, 20 and all 24.
+  await expect(counts.getByRole("radio")).toHaveCount(4);
   await counts.getByRole("radio", { name: "5" }).click();
   await expect(counts.getByRole("radio", { name: "5" })).toHaveAttribute("aria-checked", "true");
   for (const group of ["Questions", "Seconds per question"]) {
