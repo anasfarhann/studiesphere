@@ -6,6 +6,11 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    env:
+      # Public values; placeholders are enough to build and to start the e2e dev server.
+      # The app refuses to start without them, so both `pnpm build` and `pnpm e2e` need them.
+      NEXT_PUBLIC_SUPABASE_URL: http://localhost:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -18,9 +23,5 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
-        env:
-          # Public values; placeholders are enough to build (no network at build time).
-          NEXT_PUBLIC_SUPABASE_URL: http://localhost:54321
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm e2e
