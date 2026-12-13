@@ -5,7 +5,7 @@ import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
 import { VisuallyHidden } from "@astryxdesign/core/VisuallyHidden";
 import { Theme } from "@astryxdesign/core/theme";
-import { neutralTheme } from "@astryxdesign/theme-neutral/built";
+import { notebookTheme } from "@/themes/notebook/notebook";
 import { t } from "@/i18n/en";
 import { Button, Card } from "@/ui/kit";
 import type { Editor } from "../editor";
@@ -219,7 +219,7 @@ export function PersistentCanvas({ pageId, store, queue, attachments: attachment
       <div className={styles.pageRoot}>
         {headerOnly}
         {/* An empty dotted page stands in until the drawing arrives, light in every theme like the paper itself. */}
-        <Theme theme={neutralTheme} mode="light">
+        <Theme theme={notebookTheme} mode="light">
           <div className={styles.pagePaper} data-testid="page-placeholder" aria-hidden="true" />
         </Theme>
         <VisuallyHidden as="p" role="status">

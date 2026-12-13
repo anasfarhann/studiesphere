@@ -5,7 +5,7 @@ import { HStack } from "@astryxdesign/core/HStack";
 import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
 import { Theme } from "@astryxdesign/core/theme";
-import { neutralTheme } from "@astryxdesign/theme-neutral/built";
+import { notebookTheme } from "@/themes/notebook/notebook";
 import { Editor } from "../editor";
 import type { ToolId } from "../tools/tool";
 import type { CanvasElement } from "../model/types";
@@ -55,7 +55,7 @@ const preventDefault = (e: Event) => e.preventDefault();
  */
 function OnPaper({ children }: { children: ReactNode }) {
   return (
-    <Theme theme={neutralTheme} mode="light">
+    <Theme theme={notebookTheme} mode="light">
       {children}
     </Theme>
   );

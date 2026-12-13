@@ -24,7 +24,7 @@ test.describe("theme cookie ss-theme=dark", () => {
     const html = await (await page.request.get("/login")).text();
     expect(html).toMatch(/<html[^>]*data-theme="dark"/);
     expect(html).toMatch(/<meta name="color-scheme" content="dark"/);
-    expect(html).toMatch(/<meta name="theme-color" content="#1b1b1b"/);
+    expect(html).toMatch(/<meta name="theme-color" content="#121214"/);
     expect(await firstPaintBody(page)).toBeLessThan(80);
     await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute("content", "dark");
   });
@@ -48,8 +48,8 @@ test.describe("theme cookie ss-theme=system", () => {
     expect(html).toMatch(/<meta name="color-scheme" content="light dark"/);
     const themeColors = html.match(/<meta name="theme-color"[^>]*>/g) ?? [];
     expect(themeColors).toHaveLength(2);
-    expect(themeColors.some((m) => m.includes('content="#f1f1f1"') && m.includes('media="(prefers-color-scheme: light)"'))).toBe(true);
-    expect(themeColors.some((m) => m.includes('content="#1b1b1b"') && m.includes('media="(prefers-color-scheme: dark)"'))).toBe(true);
+    expect(themeColors.some((m) => m.includes('content="#FAF8F4"') && m.includes('media="(prefers-color-scheme: light)"'))).toBe(true);
+    expect(themeColors.some((m) => m.includes('content="#121214"') && m.includes('media="(prefers-color-scheme: dark)"'))).toBe(true);
     expect(await firstPaintBody(page)).toBeLessThan(80);
   });
 
