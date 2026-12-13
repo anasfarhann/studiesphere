@@ -16,7 +16,8 @@ const PAGES = [
   {
     page: "timetable",
     label: "Loading timetable",
-    real: "/dev/timetable",
+    // Pinned to a Wednesday: on a day with no classes the phone day list has no card to measure.
+    real: "/dev/timetable?at=2026-12-09T10:40",
     header: "h1",
   },
   {
