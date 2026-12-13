@@ -23,6 +23,7 @@ describe("joinShared", () => {
 
   it("opens a joined deck or timetable when the token isn't a page's", async () => {
     expect(await joinShared(db(gone, { data: [{ kind: "deck", item_id: "d1" }] }).client, tok)).toEqual({ href: "/app/flashcards/d1" });
+    expect(await joinShared(db(gone, { data: [{ kind: "quiz_deck", item_id: "q1" }] }).client, tok)).toEqual({ href: "/app/quiz/decks/q1" });
     expect(await joinShared(db(gone, { data: [{ kind: "timetable", item_id: "u1" }] }).client, tok)).toEqual({ href: "/app/timetable?of=u1" });
   });
 

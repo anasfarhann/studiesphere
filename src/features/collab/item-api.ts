@@ -7,15 +7,15 @@ import { t } from "@/i18n/en";
 type Db = SupabaseClient<Database>;
 
 /** Things besides pages that can be shared. A timetable's id is its owner's user id. */
-export type ItemKind = "timetable" | "deck";
+export type ItemKind = "timetable" | "deck" | "quiz_deck";
 
-/** The dialog's target id for an item: "deck:<id>" or "timetable:<owner id>". */
+/** The dialog's target id for an item: "deck:<id>", "quiz_deck:<id>" or "timetable:<owner id>". */
 export const itemTarget = (kind: ItemKind, id: string) => `${kind}:${id}`;
 
 function parse(target: string): { kind: ItemKind; id: string } {
   const i = target.indexOf(":");
   const kind = target.slice(0, i);
-  if (kind !== "timetable" && kind !== "deck") throw new Error(`unknown share target ${target}`);
+  if (kind !== "timetable" && kind !== "deck" && kind !== "quiz_deck") throw new Error(`unknown share target ${target}`);
   return { kind, id: target.slice(i + 1) };
 }
 
@@ -51,8 +51,17 @@ export function itemCollabApi(db: Db): CollabApi {
   };
 }
 
-/** The dialog's words for a timetable or a deck. */
+/** The dialog's words for a timetable, a flashcard deck or a quiz deck. */
 export function itemWords(kind: ItemKind): CollabWords {
+  if (kind === "quiz_deck")
+    return {
+      intro: t("collabQuizDeckIntro"),
+      memberIntro: t("collabQuizDeckMemberIntro"),
+      viewerIntro: t("collabQuizDeckViewerIntro"),
+      leave: t("collabQuizDeckLeave"),
+      qrAlt: t("collabQuizDeckQrAlt"),
+      resetHint: t("collabQuizDeckResetHint"),
+    };
   return kind === "timetable"
     ? {
         intro: t("collabTimetableIntro"),

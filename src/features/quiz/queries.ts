@@ -1,7 +1,7 @@
 import "server-only";
 import { getUser } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
-import type { QuizDeckDetail, QuizDeckSummary } from "./deck-types";
+import type { QuizDeckDetail, QuizDeckRole, QuizDeckSummary, SharedQuizDeck } from "./deck-types";
 import { isUuid, NAME_MAX } from "./logic";
 import type { DeckOption, HostedRoom, QuizPlayer, QuizRoomRow } from "./types";
 
@@ -30,21 +30,42 @@ export function summarizeQuizDecks(decks: { id: string; title: string; updated_a
   return decks.map((d) => ({ id: d.id, title: d.title, questions: counts.get(d.id) ?? 0, updatedAt: d.updated_at }));
 }
 
-/** One quiz deck with its questions in the order written, or null when it doesn't exist or isn't the user's. */
+/**
+ * One quiz deck with its questions in the order written, or null when it doesn't exist or the user may not see it
+ * (the owner, or someone it was shared with).
+ */
 export async function getQuizDeck(deckId: string): Promise<QuizDeckDetail | null> {
-  await getUser();
+  const user = await getUser();
   if (!isUuid(deckId)) return null;
   const db = await createServerClient();
-  const deck = await db.from("quiz_decks").select("id, title").eq("id", deckId).maybeSingle();
+  const deck = await db.from("quiz_decks").select("id, title, owner_id").eq("id", deckId).maybeSingle();
   if (deck.error || !deck.data) return null;
-  const qs = await db
-    .from("quiz_deck_questions")
-    .select("id, prompt, options, correct")
-    .eq("deck_id", deckId)
-    .order("created_at", { ascending: true })
-    .order("id", { ascending: true });
+  const own = deck.data.owner_id === user.id;
+  const [qs, shared] = await Promise.all([
+    db.from("quiz_deck_questions").select("id, prompt, options, correct").eq("deck_id", deckId).order("created_at", { ascending: true }).order("id", { ascending: true }),
+    own ? Promise.resolve([] as SharedQuizDeck[]) : listSharedQuizDecks(),
+  ]);
   if (qs.error) throw new Error(qs.error.message);
-  return { id: deck.data.id, title: deck.data.title, questions: (qs.data ?? []).map((q) => ({ id: q.id, prompt: q.prompt, options: q.options, correct: q.correct })) };
+  const detail = {
+    id: deck.data.id,
+    title: deck.data.title,
+    ownerId: deck.data.owner_id,
+    questions: (qs.data ?? []).map((q) => ({ id: q.id, prompt: q.prompt, options: q.options, correct: q.correct })),
+  };
+  if (own) return { ...detail, role: "owner" };
+  const mine = shared.find((d) => d.id === deckId);
+  const role: QuizDeckRole = mine?.role === "editor" ? "editor" : "viewer";
+  return { ...detail, role, ownerName: mine?.ownerName ?? null };
+}
+
+/** Quiz decks others shared with the signed-in person, newest join first. */
+export async function listSharedQuizDecks(): Promise<SharedQuizDeck[]> {
+  await getUser();
+  const db = await createServerClient();
+  const { data, error } = await db.rpc("items_shared_with_me");
+  // Before the sharing migrations run, nobody has shared anything.
+  if (error) return [];
+  return (data ?? []).filter((r) => r.kind === "quiz_deck").map((r) => ({ id: r.item_id, title: r.title ?? "", ownerName: r.owner_name, role: r.role }));
 }
 
 export async function getHostedRooms(limit = 10): Promise<HostedRoom[]> {

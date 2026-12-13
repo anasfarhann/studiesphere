@@ -15,6 +15,7 @@ vi.mock("./deck-actions", () => ({
   updateQuizQuestionAction: vi.fn(),
   deleteQuizQuestionAction: vi.fn(),
 }));
+vi.mock("@/lib/supabase/client", () => ({ createBrowserClient: () => ({}) }));
 afterEach(cleanup);
 
 const actions = (): QuizDeckActions => ({
@@ -105,6 +106,50 @@ describe("QuizDeckView", () => {
 });
 
 describe("QuizDecksSection", () => {
+  it("the owner gets Open collaborate, rename, delete and hosting", () => {
+    render(<QuizDeckView deck={{ ...deck, role: "owner", ownerId: "u1" }} meId="u1" actions={actions()} />);
+    expect(screen.getByRole("button", { name: "Open collaborate" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: c.rename })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: c.deleteDeck })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: c.hostThis })).toBeInTheDocument();
+  });
+
+  it("an editor writes and changes questions but can't rename, delete or host", () => {
+    render(<QuizDeckView deck={{ ...deck, role: "editor", ownerId: "u1", ownerName: "Maya" }} meId="u2" actions={actions()} />);
+    expect(screen.getByText("Shared by Maya")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: c.addQuestionTitle })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: c.editQuestionLabel(1) })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open collaborate" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: c.rename })).toBeNull();
+    expect(screen.queryByRole("button", { name: c.deleteDeck })).toBeNull();
+    expect(screen.queryByRole("link", { name: c.hostThis })).toBeNull();
+  });
+
+  it("a viewer only reads the questions", () => {
+    render(<QuizDeckView deck={{ ...deck, role: "viewer", ownerId: "u1", ownerName: null }} meId="u2" actions={actions()} />);
+    expect(screen.getByText(/Shared by Someone · View only/)).toBeInTheDocument();
+    expect(screen.getByText(/Capital of Japan\?/)).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: c.addQuestionTitle })).toBeNull();
+    expect(screen.queryByRole("button", { name: c.editQuestionLabel(1) })).toBeNull();
+    expect(screen.queryByRole("button", { name: c.deleteQuestionLabel(1) })).toBeNull();
+  });
+
+  it("lists quiz decks shared with me, marking view-only ones", () => {
+    render(
+      <QuizDecksSection
+        decks={[]}
+        shared={[
+          { id: "s1", title: "Organic", ownerName: "Maya", role: "editor" },
+          { id: "s2", title: "Physics", ownerName: null, role: "viewer" },
+        ]}
+        actions={actions()}
+      />,
+    );
+    expect(screen.getByRole("heading", { level: 3, name: "Shared with me" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Organic, shared by Maya" })).toHaveAttribute("href", "/app/quiz/decks/s1");
+    expect(screen.getByRole("link", { name: "Physics, shared by Someone, view only" })).toHaveAttribute("href", "/app/quiz/decks/s2");
+  });
+
   it("lists quiz decks with question counts and opens New quiz deck", async () => {
     const a = actions();
     render(<QuizDecksSection decks={[{ id: "q1", title: "Capitals", questions: 2, updatedAt: "2026-12-12" }]} actions={a} />);
