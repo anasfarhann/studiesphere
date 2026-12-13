@@ -9,7 +9,7 @@ import { StudySession } from "@/features/flashcards/StudySession";
 import type { Card, DeckDetail, DeckSummary, Folder, StudyCard } from "@/features/flashcards/types";
 import { DECK_COLORS } from "./fixture-colors";
 
-export type FixtureView = "decks" | "deck" | "study" | "empty";
+export type FixtureView = "decks" | "deck" | "study" | "empty" | "shared";
 
 const noop = async () => null;
 const actions: FlashcardActions = {
@@ -66,12 +66,19 @@ const card = (i: number, [front, back, dueIn, s]: (typeof cellCards)[number]): C
 });
 
 const deck: DeckDetail = { ...decks[0], cards: cellCards.length, due: 5, cardList: cellCards.map((c, i) => card(i, c)) };
+/** A deck Aisha shared with the person as a viewer: read and practise only. */
+const sharedDeck: DeckDetail = { ...deck, id: "d9", title: "Organic chemistry", folderId: null, folderName: null, role: "viewer", ownerId: "u2", ownerName: "Aisha Rahman" };
+const shared = [
+  { id: "d9", title: "Organic chemistry", ownerName: "Aisha Rahman", role: "viewer" as const },
+  { id: "d8", title: "Malay idioms", ownerName: "Daniel Lim", role: "editor" as const },
+];
 const study: StudyCard[] = deck.cardList.filter((c) => Date.parse(c.dueAt) <= NOW.getTime()).map((c) => ({ ...c, deckTitle: deck.title }));
 
 export function FlashcardsFixture({ view }: { view: FixtureView }) {
   const [session, setSession] = useState(0);
   if (view === "empty") return <DecksView decks={[]} folders={folders} actions={actions} />;
   if (view === "deck") return <DeckView deck={deck} now={NOW.toISOString()} actions={actions} />;
+  if (view === "shared") return <DeckView deck={sharedDeck} now={NOW.toISOString()} actions={actions} />;
   if (view === "study")
     return (
       <StudySession
@@ -86,5 +93,5 @@ export function FlashcardsFixture({ view }: { view: FixtureView }) {
         onStudyAgain={() => setSession((n) => n + 1)}
       />
     );
-  return <DecksView decks={decks} folders={folders} actions={actions} />;
+  return <DecksView decks={decks} folders={folders} shared={shared} actions={actions} />;
 }

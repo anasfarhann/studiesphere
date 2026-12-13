@@ -238,7 +238,48 @@ describe("DeckView", () => {
   });
 });
 
+describe("DeckView shared with the person", () => {
+  const NOW = "2026-12-07T09:00:00.000Z";
+  it("a viewer reads and practises: no adding, editing, renaming, deleting or hosting", () => {
+    render(<DeckView deck={{ ...deck(["a", "b"]), role: "viewer", ownerId: "u2", ownerName: "Aisha" }} now={NOW} actions={actions()} />);
+    expect(screen.getByText("Shared by Aisha")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: copy.study })).toHaveAttribute("href", "/app/flashcards/d1/study");
+    expect(screen.queryByRole("button", { name: copy.rename })).toBeNull();
+    expect(screen.queryByRole("button", { name: copy.deleteDeck })).toBeNull();
+    expect(screen.queryByRole("link", { name: copy.hostQuiz })).toBeNull();
+    expect(screen.queryByRole("button", { name: copy.editCardLabel("F0") })).toBeNull();
+    expect(screen.queryByText("in 3 days")).toBeNull();
+    expect(screen.queryByLabelText(copy.front)).toBeNull();
+  });
+  it("an editor changes cards but not the deck itself", () => {
+    render(<DeckView deck={{ ...deck(["a"]), role: "editor", ownerId: "u2", ownerName: null }} now={NOW} actions={actions()} />);
+    expect(screen.getByText("Shared by Someone")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: copy.editCardLabel("F0") })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: copy.rename })).toBeNull();
+  });
+});
+
 describe("DecksView", () => {
+  it("lists decks others shared, marking view only", () => {
+    render(
+      <DecksView
+        decks={[]}
+        folders={[]}
+        shared={[
+          { id: "d9", title: "Organic chemistry", ownerName: "Aisha", role: "viewer" },
+          { id: "d8", title: "Idioms", ownerName: null, role: "editor" },
+        ]}
+        actions={actions()}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "Shared with me" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Organic chemistry, shared by Aisha, view only" })).toHaveAttribute("href", "/app/flashcards/d9");
+    expect(screen.getByRole("link", { name: "Idioms, shared by Someone" })).toHaveAttribute("href", "/app/flashcards/d8");
+  });
+  it("hides Shared with me when nothing is shared", () => {
+    render(<DecksView decks={[]} folders={[]} actions={actions()} />);
+    expect(screen.queryByRole("heading", { name: "Shared with me" })).toBeNull();
+  });
   it("empty: figure, title and New deck", () => {
     render(<DecksView decks={[]} folders={[]} actions={actions()} />);
     expect(screen.getByRole("heading", { level: 1, name: copy.title })).toBeInTheDocument();

@@ -18,12 +18,24 @@ import styles from "./CollaborateDialog.module.css";
 
 /** The slice of the collaboration API the dialog uses; tests pass a fake. */
 export interface CollabApi {
-  share(pageId: string): Promise<string>;
-  reset(pageId: string): Promise<string>;
-  people(pageId: string): Promise<Person[]>;
-  setRole(pageId: string, userId: string, role: Role): Promise<void>;
-  remove(pageId: string, userId: string): Promise<void>;
+  share(targetId: string): Promise<string>;
+  reset(targetId: string): Promise<string>;
+  people(targetId: string): Promise<Person[]>;
+  setRole(targetId: string, userId: string, role: Role): Promise<void>;
+  remove(targetId: string, userId: string): Promise<void>;
 }
+
+/** What the dialog says about the shared thing; a page's words unless the caller passes others. */
+export type CollabWords = { intro: string; memberIntro: string; viewerIntro: string; leave: string; qrAlt: string; resetHint: string };
+
+const pageWords = (): CollabWords => ({
+  intro: t("collabIntro"),
+  memberIntro: t("collabMemberIntro"),
+  viewerIntro: t("collabViewerIntro"),
+  leave: t("collabLeave"),
+  qrAlt: t("collabQrAlt"),
+  resetHint: t("collabResetHint"),
+});
 
 /** The real API over a Supabase client. */
 export function collabApi(db: Parameters<typeof sharePage>[0]): CollabApi {
@@ -36,7 +48,7 @@ export function collabApi(db: Parameters<typeof sharePage>[0]): CollabApi {
   };
 }
 
-function QrImage({ url }: { url: string }) {
+function QrImage({ url, alt }: { url: string; alt: string }) {
   const [src, setSrc] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
@@ -52,7 +64,7 @@ function QrImage({ url }: { url: string }) {
   }, [url]);
   // A data URL drawn here, not a remote picture, so next/image does not apply.
   // eslint-disable-next-line @next/next/no-img-element
-  return src ? <img src={src} alt={t("collabQrAlt")} className={styles.qr} data-testid="collab-qr" /> : <div className={styles.qr} aria-hidden="true" />;
+  return src ? <img src={src} alt={alt} className={styles.qr} data-testid="collab-qr" /> : <div className={styles.qr} aria-hidden="true" />;
 }
 
 function CopyLinkButton({ url }: { url: string }) {
@@ -84,11 +96,12 @@ function CopyLinkButton({ url }: { url: string }) {
 }
 
 /**
- * "Open collaborate" for a page. The owner (the page's admin) gets the QR code, the invite link, and the people
+ * "Open collaborate" for a page, a timetable or a deck (`targetId` is whatever `api` understands). The owner (the page's admin) gets the QR code, the invite link, and the people
  * on the page with a Viewer/Editor switch and Remove for each. A member sees who is on the page and can leave.
  */
 export function CollaborateDialog({
-  pageId,
+  targetId,
+  words: wordsIn,
   meId,
   isOwner,
   api,
@@ -96,7 +109,8 @@ export function CollaborateDialog({
   onClose,
   onLeft,
 }: {
-  pageId: string;
+  targetId: string;
+  words?: CollabWords;
   /** The signed-in person's id; the owner's own menus may leave it empty (the owner row is theirs). */
   meId: string;
   isOwner: boolean;
@@ -107,6 +121,7 @@ export function CollaborateDialog({
   /** After a member leaves the page. */
   onLeft?: () => void;
 }) {
+  const words = wordsIn ?? pageWords();
   const [token, setToken] = useState<string | null>(null);
   const [people, setPeople] = useState<Person[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -115,13 +130,13 @@ export function CollaborateDialog({
   const load = useCallback(async () => {
     setError(null);
     try {
-      const [tok, list] = await Promise.all([isOwner ? api.share(pageId) : Promise.resolve(null), api.people(pageId)]);
+      const [tok, list] = await Promise.all([isOwner ? api.share(targetId) : Promise.resolve(null), api.people(targetId)]);
       setToken(tok);
       setPeople(list);
     } catch {
       setError(t("collabError"));
     }
-  }, [api, pageId, isOwner]);
+  }, [api, targetId, isOwner]);
 
   useEffect(() => {
     // Fetching on open: the dialog shows "Loading" until both answers are in.
@@ -149,11 +164,11 @@ export function CollaborateDialog({
     <Dialog title={t("collabTitle")} onClose={onClose}>
       <VStack gap={4}>
         <Text type="body" color="secondary">
-          {isOwner ? t("collabIntro") : me?.role === "viewer" ? t("collabViewerIntro") : t("collabMemberIntro")}
+          {isOwner ? words.intro : me?.role === "viewer" ? words.viewerIntro : words.memberIntro}
         </Text>
         {isOwner && url ? (
           <VStack gap={3} hAlign="center">
-            <QrImage url={url} />
+            <QrImage url={url} alt={words.qrAlt} />
             <Text as="p" type="supporting" wordBreak="break-all" className={styles.link} aria-label={t("collabLinkLabel")}>
               {url}
             </Text>
@@ -163,13 +178,13 @@ export function CollaborateDialog({
                 variant="secondary"
                 size="lg"
                 disabled={busy}
-                onClick={() => run(async () => setToken(await api.reset(pageId)))}
+                onClick={() => run(async () => setToken(await api.reset(targetId)))}
               >
                 {t("collabResetLink")}
               </Button>
             </HStack>
             <Text type="supporting" color="secondary">
-              {t("collabResetHint")}
+              {words.resetHint}
             </Text>
           </VStack>
         ) : null}
@@ -203,7 +218,7 @@ export function CollaborateDialog({
                           onChange={(r) =>
                             run(async () => {
                               const role = r as Role;
-                              await api.setRole(pageId, p.userId, role);
+                              await api.setRole(targetId, p.userId, role);
                               setPeople((cur) => cur?.map((x) => (x.userId === p.userId ? { ...x, role } : x)) ?? cur);
                             })
                           }
@@ -217,7 +232,7 @@ export function CollaborateDialog({
                           aria-label={t("collabRemoveLabel", { name })}
                           onClick={() =>
                             run(async () => {
-                              await api.remove(pageId, p.userId);
+                              await api.remove(targetId, p.userId);
                               setPeople((cur) => cur?.filter((x) => x.userId !== p.userId) ?? cur);
                             })
                           }
@@ -247,12 +262,12 @@ export function CollaborateDialog({
               disabled={busy}
               onClick={() =>
                 run(async () => {
-                  await api.remove(pageId, meId);
+                  await api.remove(targetId, meId);
                   onLeft?.();
                 })
               }
             >
-              {t("collabLeave")}
+              {words.leave}
             </Button>
           </HStack>
         ) : null}

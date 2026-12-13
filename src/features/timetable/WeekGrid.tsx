@@ -15,7 +15,9 @@ import { formatDayHeader, formatDayLong, weekDates } from "./week";
 /** Pixels per hour on the grid (4rem in the module): a 45 minute class still fits its title and times. */
 export const HOUR_PX = 64;
 
-function Block({ entry, lane, lanes, range, onEdit }: { entry: TimetableEntry; lane: number; lanes: number; range: { start: number; end: number }; onEdit: (e: TimetableEntry) => void }) {
+function Block({ entry, lane, lanes, range, onEdit }: { entry: TimetableEntry; lane: number; lanes: number; range: { start: number; end: number }; onEdit?: (e: TimetableEntry) => void }) {
+  // Read-only (a timetable shared to view): the block is plain text, not a button.
+  const BlockTag = onEdit ? "button" : "div";
   const box = blockBox(entry, range);
   const px = ((parseTime(entry.endsAt) - parseTime(entry.startsAt)) / 60) * HOUR_PX;
   const linked = !!entry.subjectId;
@@ -31,11 +33,9 @@ function Block({ entry, lane, lanes, range, onEdit }: { entry: TimetableEntry; l
   return (
     <li className={styles.cell} style={cell}>
       {/* Kept raw: a coloured block holding a title and times, sized by the class's duration; an Astryx Button cannot hold that. */}
-      <button
-        type="button"
-        onClick={() => onEdit(entry)}
-        aria-label={classLabel(entry)}
-        className={px >= 40 ? styles.block : `${styles.block} ${styles.blockShort}`}
+      <BlockTag
+        {...(onEdit ? { type: "button" as const, onClick: () => onEdit(entry), "aria-label": classLabel(entry) } : {})}
+        className={`${styles.block} ${px >= 40 ? "" : styles.blockShort} ${onEdit ? "" : styles.blockStatic}`}
         style={{ background: subjectHueToken(entry.color) }}
       >
         <span className={linked && !linkLow ? `${styles.line} ${styles.padEnd}` : styles.line}>
@@ -62,7 +62,7 @@ function Block({ entry, lane, lanes, range, onEdit }: { entry: TimetableEntry; l
             <Text type="supporting">{entry.location}</Text>
           </span>
         )}
-      </button>
+      </BlockTag>
       {linked && (
         <Button
           isIconOnly
@@ -97,7 +97,8 @@ export function WeekGrid({
   /** Today's date ("YYYY-MM-DD") in Kuala Lumpur, or null before the client clock is read. */
   today: string | null;
   now: Date | null;
-  onEdit: (e: TimetableEntry) => void;
+  /** Opens the class; left out on a timetable the person may only view. */
+  onEdit?: (e: TimetableEntry) => void;
   /** The week-change slide class, if the week just changed. */
   slide?: string;
 }) {

@@ -39,8 +39,13 @@ export const toEntry = (r: Row): TimetableEntry => ({
  */
 export async function getTimetable(
   weekStart?: string,
+  ownerId?: string,
 ): Promise<{ entries: TimetableEntry[]; folders: TimetableFolder[]; weekStart: string }> {
-  await getUser();
+  const user = await getUser();
+  // Whose classes: the signed-in person's, or a timetable shared with them (RLS checks they may read it). Folders
+  // are only the person's own, so a shared timetable links no folders.
+  const owner = ownerId ?? user.id;
+  const own = owner === user.id;
   const monday = parseWeekParam(weekStart, todayInKL());
   const sunday = addDays(monday, 6);
   const supabase = await createServerClient();
@@ -48,14 +53,26 @@ export async function getTimetable(
     supabase
       .from("timetable_entries")
       .select("id, title, weekday, on_date, starts_at, ends_at, location, color, subject_id")
+      .eq("owner_id", owner)
       // monday and sunday are validated YYYY-MM-DD strings, so they are safe inside the filter.
       .or(`on_date.is.null,and(on_date.gte.${monday},on_date.lte.${sunday})`)
       .order("weekday")
       .order("starts_at"),
-    supabase.from("subjects").select("id, name").order("sort_order").order("name"),
+    own ? supabase.from("subjects").select("id, name").order("sort_order").order("name") : Promise.resolve({ data: [], error: null }),
   ]);
   if (entries.error) throw entries.error;
   if (folders.error) throw folders.error;
   const inWeek = (e: TimetableEntry) => e.onDate === null || (e.onDate >= monday && e.onDate <= sunday);
-  return { entries: (entries.data ?? []).map(toEntry).filter(inWeek), folders: folders.data ?? [], weekStart: monday };
+  // A shared timetable's folder links point at the owner's notes, which the person can't open.
+  const mapped = (entries.data ?? []).map(toEntry).map((e) => (own ? e : { ...e, subjectId: null }));
+  return { entries: mapped.filter(inWeek), folders: folders.data ?? [], weekStart: monday };
+}
+
+/** Timetables others shared with the signed-in person: whose, and the person's role there. */
+export async function getSharedTimetables(): Promise<{ ownerId: string; ownerName: string | null; role: "viewer" | "editor" }[]> {
+  const supabase = await createServerClient();
+  const { data, error } = await supabase.rpc("items_shared_with_me");
+  // Before the sharing migration runs, nobody has shared anything.
+  if (error) return [];
+  return (data ?? []).filter((r) => r.kind === "timetable").map((r) => ({ ownerId: r.item_id, ownerName: r.owner_name, role: r.role }));
 }

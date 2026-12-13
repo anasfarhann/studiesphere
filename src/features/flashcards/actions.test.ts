@@ -81,8 +81,8 @@ beforeEach(() => {
   m.calls = [];
   m.fail = null;
   m.rows = {
-    decks: [{ id: DECK, title: "Cell biology" }],
-    cards: [{ id: CARD, deck_id: DECK, interval_days: 3, ease: 2.5, reps: 2, lapses: 0 }],
+    decks: [{ id: DECK, title: "Cell biology", owner_id: "u1" }],
+    cards: [{ id: CARD, deck_id: DECK, interval_days: 3, ease: 2.5, reps: 2, lapses: 0, owner_id: "u1" }],
   };
 });
 
@@ -141,8 +141,18 @@ describe("card actions", () => {
     expect(await createCardAction(DECK, null, fd({ front: "", back: "b" }))).toEqual({ error: copy.frontRequired });
     expect(m.calls).toEqual([]);
     expect(await createCardAction(DECK, null, fd({ front: " Osmosis ", back: " Water " }))).toBeNull();
-    expect(writes()[0]).toMatchObject({ table: "cards", op: "insert", payload: { deck_id: DECK, front: "Osmosis", back: "Water" } });
+    expect(writes()[0]).toMatchObject({ table: "cards", op: "insert", payload: { deck_id: DECK, owner_id: "u1", front: "Osmosis", back: "Water" } });
     expect(m.revalidate).toHaveBeenCalledWith(`/app/flashcards/${DECK}`);
+  });
+  it("createCardAction gives a card on a shared deck to the deck's owner", async () => {
+    m.rows.decks = [{ id: DECK, title: "Cell biology", owner_id: "owner-2" }];
+    expect(await createCardAction(DECK, null, fd({ front: "Osmosis", back: "Water" }))).toBeNull();
+    expect(writes()[0]).toMatchObject({ table: "cards", op: "insert", payload: { deck_id: DECK, owner_id: "owner-2" } });
+  });
+  it("createCardAction reports a deck that is gone", async () => {
+    m.rows.decks = [];
+    expect(await createCardAction(DECK, null, fd({ front: "Osmosis", back: "Water" }))).toEqual({ error: copy.notFound });
+    expect(writes()).toEqual([]);
   });
   it("updateCardAction changes only the text", async () => {
     expect(await updateCardAction(CARD, DECK, null, fd({ front: "F", back: "B" }))).toBeNull();
@@ -173,6 +183,11 @@ describe("reviewCardAction", () => {
   it("Again records a lapse", async () => {
     await reviewCardAction(CARD, 1);
     expect(writes()[0].payload).toMatchObject({ interval_days: 0, reps: 0, lapses: 1, ease: 2.3 });
+  });
+  it("saves nothing when practising a deck someone shared", async () => {
+    m.rows.cards = [{ id: CARD, deck_id: DECK, interval_days: 3, ease: 2.5, reps: 2, lapses: 0, owner_id: "owner-2" }];
+    expect(await reviewCardAction(CARD, 3)).toBeNull();
+    expect(writes()).toEqual([]);
   });
   it("rejects bad grades and ids without a query", async () => {
     expect(await reviewCardAction(CARD, 7)).toEqual({ error: copy.invalidGrade });

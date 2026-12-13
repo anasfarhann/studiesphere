@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useToast } from "@astryxdesign/core/Toast";
 import { Button as AstryxButton } from "@astryxdesign/core/Button";
 import { Grid } from "@astryxdesign/core/Grid";
@@ -41,7 +41,7 @@ export function PhoneDay({
   now: Date | null;
   day: number;
   onDay: (d: number) => void;
-  onEdit: (e: TimetableEntry) => void;
+  onEdit?: (e: TimetableEntry) => void;
   /** The week-change slide class, if the week just changed. */
   slide?: string;
 }) {
@@ -168,6 +168,10 @@ export function Timetable({
   thisWeek: thisWeekProp,
   basePath = "/app/timetable",
   query = {},
+  title = copy.title,
+  description = copy.description,
+  headerActions,
+  readOnly = false,
 }: {
   entries: TimetableEntry[];
   folders: TimetableFolder[];
@@ -183,6 +187,13 @@ export function Timetable({
   /** Where the week links point, and the query they keep (the dev fixture keeps its clock). */
   basePath?: string;
   query?: Record<string, string>;
+  /** Heading and line under it: a shared timetable is "Aisha's timetable". */
+  title?: string;
+  description?: string;
+  /** Shown before "Add class": whose timetable, and Open collaborate. */
+  headerActions?: ReactNode;
+  /** A timetable shared to view: no adding, and classes don't open. */
+  readOnly?: boolean;
 }) {
   const now = useNow(todayOverride);
   const today = now ? dateOf(now) : null;
@@ -218,19 +229,30 @@ export function Timetable({
 
   return (
     <VStack as="main" gap={6} paddingInline={2} paddingBlock={3} className={styles.main}>
-      <PageHeader title={copy.title} description={copy.description} actions={empty ? undefined : addButton} />
+      <PageHeader
+        title={title}
+        description={description}
+        actions={
+          headerActions || !(empty || readOnly) ? (
+            <>
+              {headerActions}
+              {empty || readOnly ? null : addButton}
+            </>
+          ) : undefined
+        }
+      />
       <WeekNav monday={monday} thisWeek={thisWeek} basePath={basePath} query={query} />
       {empty ? (
         <EmptyState
           figure={<Figure name="lockers" label={copy.emptyFigure} />}
           title={copy.emptyTitle}
-          body={copy.emptyBody}
-          action={addButton}
+          body={readOnly ? undefined : copy.emptyBody}
+          action={readOnly ? undefined : addButton}
         />
       ) : (
         <>
-          <WeekGrid key={`grid-${monday}`} entries={entries} monday={monday} today={today} now={now} onEdit={edit} slide={slide} />
-          <PhoneDay key={`days-${monday}`} slide={slide} entries={entries} monday={monday} today={today} now={now} day={day} onDay={setPicked} onEdit={edit} />
+          <WeekGrid key={`grid-${monday}`} entries={entries} monday={monday} today={today} now={now} onEdit={readOnly ? undefined : edit} slide={slide} />
+          <PhoneDay key={`days-${monday}`} slide={slide} entries={entries} monday={monday} today={today} now={now} day={day} onDay={setPicked} onEdit={readOnly ? undefined : edit} />
         </>
       )}
       {dialog && (

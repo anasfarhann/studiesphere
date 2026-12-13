@@ -29,7 +29,7 @@ afterEach(cleanup);
 describe("CollaborateDialog", () => {
   it("shows the owner the QR code, the link and everyone with their role", async () => {
     const api = fakeApi();
-    render(<CollaborateDialog pageId="p" meId="o" isOwner api={api} origin="https://app.test" onClose={() => {}} />);
+    render(<CollaborateDialog targetId="p" meId="o" isOwner api={api} origin="https://app.test" onClose={() => {}} />);
     expect(await screen.findByAltText("QR code to join this page")).toBeInTheDocument();
     expect(screen.getByText(`https://app.test/app/join/${tok}`)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "People (3 of 5)" })).toBeInTheDocument();
@@ -41,7 +41,7 @@ describe("CollaborateDialog", () => {
 
   it("lets the owner change a role, remove someone and make a new link", async () => {
     const api = fakeApi();
-    render(<CollaborateDialog pageId="p" meId="o" isOwner api={api} origin="https://app.test" onClose={() => {}} />);
+    render(<CollaborateDialog targetId="p" meId="o" isOwner api={api} origin="https://app.test" onClose={() => {}} />);
     const roles = await screen.findByRole("radiogroup", { name: "Role for Mia" });
     await userEvent.click(within(roles).getByRole("radio", { name: "Viewer" }));
     await waitFor(() => expect(api.setRole).toHaveBeenCalledWith("p", "m1", "viewer"));
@@ -55,7 +55,7 @@ describe("CollaborateDialog", () => {
   it("shows a member the people, no link, and lets them leave", async () => {
     const api = fakeApi();
     const onLeft = vi.fn();
-    render(<CollaborateDialog pageId="p" meId="m1" isOwner={false} api={api} origin="https://app.test" onClose={() => {}} onLeft={onLeft} />);
+    render(<CollaborateDialog targetId="p" meId="m1" isOwner={false} api={api} origin="https://app.test" onClose={() => {}} onLeft={onLeft} />);
     expect(await screen.findByText("Mia (you)")).toBeInTheDocument();
     expect(screen.queryByAltText("QR code to join this page")).toBeNull();
     expect(api.share).not.toHaveBeenCalled();
@@ -66,7 +66,7 @@ describe("CollaborateDialog", () => {
   });
 
   it("says so when sharing can't load", async () => {
-    render(<CollaborateDialog pageId="p" meId="o" isOwner api={fakeApi({ people: vi.fn(async () => { throw new Error("x"); }) })} origin="https://app.test" onClose={() => {}} />);
+    render(<CollaborateDialog targetId="p" meId="o" isOwner api={fakeApi({ people: vi.fn(async () => { throw new Error("x"); }) })} origin="https://app.test" onClose={() => {}} />);
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load sharing. Try again.");
   });
 });

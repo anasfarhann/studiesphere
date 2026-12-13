@@ -17,7 +17,7 @@ export function CollaborateButton({ pageId, meId, isOwner }: { pageId: string; m
       <IconButton icon="users" label={t("collabOpen")} tone="panel" onClick={() => setOpen(true)} />
       {open ? (
         <CollaborateDialog
-          pageId={pageId}
+          targetId={pageId}
           meId={meId}
           isOwner={isOwner}
           api={api}

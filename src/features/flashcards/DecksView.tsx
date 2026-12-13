@@ -18,7 +18,8 @@ import { spineColor } from "./bits";
 import { serverActions, type FlashcardActions } from "./client-actions";
 import { copy } from "./copy";
 import styles from "./flashcards.module.css";
-import type { DeckSummary, Folder, FormState } from "./types";
+import type { DeckSummary, Folder, FormState, SharedDeck } from "./types";
+import { t } from "@/i18n/en";
 import { TITLE_MAX, validateDeckTitle } from "./validate";
 import { nativeInputProps } from "@/ui/nativeProps";
 
@@ -29,9 +30,21 @@ const deckColumns = { minWidth: 240, repeat: "fill" } as const;
 const nativeTitle = nativeInputProps({ required: true, maxLength: TITLE_MAX });
 
 /** /app/flashcards: every deck as a card with a coloured spine, plus the due summary. */
-export function DecksView({ decks, folders, actions = serverActions }: { decks: DeckSummary[]; folders: Folder[]; actions?: FlashcardActions }) {
+export function DecksView({
+  decks,
+  folders,
+  shared = [],
+  actions = serverActions,
+}: {
+  decks: DeckSummary[];
+  folders: Folder[];
+  /** Decks others shared with the person; the section shows only when there are some. */
+  shared?: SharedDeck[];
+  actions?: FlashcardActions;
+}) {
   const [creating, setCreating] = useState(false);
   const headingId = useId();
+  const sharedId = useId();
   const rise = useRise();
   const due = decks.reduce((n, d) => n + d.due, 0);
   const newDeck = (
@@ -67,6 +80,16 @@ export function DecksView({ decks, folders, actions = serverActions }: { decks: 
           <Grid columns={deckColumns} gap={4}>
             {decks.map((d, i) => (
               <DeckTile key={d.id} deck={d} rise={rise(d.id, i)} />
+            ))}
+          </Grid>
+        </VStack>
+      )}
+      {shared.length > 0 && (
+        <VStack as="section" aria-labelledby={sharedId} gap={3}>
+          <SectionHeading id={sharedId}>{t("sharedDecks")}</SectionHeading>
+          <Grid columns={deckColumns} gap={4}>
+            {shared.map((d) => (
+              <SharedDeckTile key={d.id} deck={d} />
             ))}
           </Grid>
         </VStack>
@@ -119,6 +142,37 @@ function DeckTile({ deck, rise }: { deck: DeckSummary; rise: { className: string
           </HStack>
         </VStack>
       </HStack>
+    </ClickableCard>
+  );
+}
+
+function SharedDeckTile({ deck }: { deck: SharedDeck }) {
+  const by = t("sharedBy", { name: deck.ownerName || t("collabSomeone") });
+  return (
+    <ClickableCard href={deckHref(deck.id)} label={t("sharedPageLabel", {
+        title: deck.title,
+        name: deck.ownerName || t("collabSomeone"),
+        suffix: deck.role === "viewer" ? `, ${t("sharedViewOnly").toLowerCase()}` : "",
+      })} padding={4} data-press="">
+      <VStack gap={3}>
+        <VStack gap={1}>
+          <Heading level={3}>
+            <span className={styles.tileTitle}>{deck.title}</span>
+          </Heading>
+          <HStack gap={1.5} vAlign="center">
+            <Icon name="users" size={14} />
+            <Text type="supporting" maxLines={1}>
+              {by}
+            </Text>
+          </HStack>
+        </VStack>
+        <HStack gap={3} wrap="wrap" vAlign="center">
+          {deck.role === "viewer" && <Meta>{t("sharedViewOnly")}</Meta>}
+          <ButtonLink href={`${deckHref(deck.id)}/study`} variant="ghost" size="lg" aria-label={copy.studyDeck(deck.title)}>
+            {copy.study}
+          </ButtonLink>
+        </HStack>
+      </VStack>
     </ClickableCard>
   );
 }

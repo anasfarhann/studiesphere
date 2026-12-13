@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type Row = Record<string, unknown>;
-const m = vi.hoisted(() => ({ rows: {} as Record<string, Row[]>, ors: [] as string[], now: undefined as Date | undefined }));
+const m = vi.hoisted(() => ({ rows: {} as Record<string, Row[]>, ors: [] as string[], eqs: [] as string[], now: undefined as Date | undefined }));
 vi.mock("@/lib/auth", () => ({ getUser: async () => ({ id: "u1" }) }));
 vi.mock("@/features/account/age", async (orig) => {
   const real = await orig<typeof import("@/features/account/age")>();
@@ -14,6 +14,7 @@ vi.mock("@/lib/supabase/server", () => ({
       const rows = [...(m.rows[table] ?? [])];
       const q = {
         select: () => q,
+        eq: (col: string, v: string) => (m.eqs.push(`${col}=${v}`), q),
         or: (f: string) => (m.ors.push(f), q),
         order: () => q,
         then: (ok: (v: unknown) => unknown) => Promise.resolve({ data: rows, error: null }).then(ok),
@@ -39,6 +40,7 @@ const row = (id: string, weekday: number, on_date: string | null) => ({
 
 beforeEach(() => {
   m.ors = [];
+  m.eqs = [];
   m.now = undefined;
   m.rows = {
     timetable_entries: [row("weekly", 1, null), row("sun", 7, "2026-12-13"), row("mon", 1, "2026-12-14"), row("far", 3, "2027-06-02")],
@@ -58,6 +60,14 @@ describe("getTimetable", () => {
     ]);
     expect(t.entries[0]).toMatchObject({ startsAt: "09:00", endsAt: "10:00" });
     expect(t.folders).toEqual([{ id: "s1", name: "Biology" }]);
+  });
+
+  it("loads only the person's own classes, or a shared timetable's without folders", async () => {
+    await getTimetable("2026-12-16");
+    expect(m.eqs).toEqual(["owner_id=u1"]);
+    const shared = await getTimetable("2026-12-16", "u2");
+    expect(m.eqs).toEqual(["owner_id=u1", "owner_id=u2"]);
+    expect(shared.folders).toEqual([]);
   });
 
   it("defaults to this week in Kuala Lumpur, not the server's UTC date", async () => {

@@ -17,6 +17,8 @@ import { Dialog } from "@/ui/Dialog";
 import { IconButton } from "@/ui/Button";
 import { Button, ButtonLink, Meta, SectionHeading } from "@/ui/kit";
 import { Icon } from "@/ui/icons";
+import { ShareItemButton } from "@/features/collab/ShareItemButton";
+import { t } from "@/i18n/en";
 import { spineColor } from "./bits";
 import { serverActions, type FlashcardActions } from "./client-actions";
 import { copy } from "./copy";
@@ -31,10 +33,25 @@ const nativeTitle = nativeInputProps({ required: true, maxLength: TITLE_MAX });
 const error = (message?: string) => (message ? { type: "error" as const, message } : undefined);
 
 /** /app/flashcards/[deckId]: the deck's header, an always-open add-card form and the card list. */
-export function DeckView({ deck, now, actions = serverActions }: { deck: DeckDetail; now: string; actions?: FlashcardActions }) {
+export function DeckView({
+  deck,
+  now,
+  actions = serverActions,
+  meId,
+}: {
+  deck: DeckDetail;
+  now: string;
+  actions?: FlashcardActions;
+  /** The signed-in person, for Open collaborate; left out, the deck has no share button (dev fixtures). */
+  meId?: string;
+}) {
   const [dialog, setDialog] = useState<"rename" | "delete" | null>(null);
   const close = () => setDialog(null);
-  const quiz = canHostQuiz(deck.cardList);
+  // A deck someone shared: only its owner renames, deletes, files it or hosts a quiz; viewers only read and practise.
+  const role = deck.role ?? "owner";
+  const isOwner = role === "owner";
+  const canEdit = role !== "viewer";
+  const quiz = isOwner && canHostQuiz(deck.cardList);
   const hintId = useId();
   const headingId = useId();
   const at = new Date(now);
@@ -56,17 +73,20 @@ export function DeckView({ deck, now, actions = serverActions }: { deck: DeckDet
               </Heading>
               <HStack gap={3} vAlign="center" wrap="wrap">
                 <HStack gap={1.5} vAlign="center">
-                  <Icon name="folder" size={15} />
+                  <Icon name={isOwner ? "folder" : "users"} size={15} />
                   <Text type="supporting" maxLines={1}>
-                    {deck.folderName ?? copy.noFolder}
+                    {isOwner ? (deck.folderName ?? copy.noFolder) : t("sharedBy", { name: deck.ownerName || t("collabSomeone") })}
                   </Text>
                 </HStack>
                 <Text type="supporting" hasTabularNumbers>
                   {copy.cards(deck.cards)}
                 </Text>
-                <Text type="supporting" hasTabularNumbers color={deck.due > 0 ? "primary" : "secondary"} weight={deck.due > 0 ? "medium" : "normal"}>
-                  {copy.due(deck.due)}
-                </Text>
+                {/* The schedule is the owner's: on a shared deck nothing is due for this person. */}
+                {isOwner && (
+                  <Text type="supporting" hasTabularNumbers color={deck.due > 0 ? "primary" : "secondary"} weight={deck.due > 0 ? "medium" : "normal"}>
+                    {copy.due(deck.due)}
+                  </Text>
+                )}
               </HStack>
             </VStack>
           </HStack>
@@ -79,30 +99,35 @@ export function DeckView({ deck, now, actions = serverActions }: { deck: DeckDet
                 <ButtonLink href={`/app/quiz?deck=${deck.id}`} variant="secondary" icon="trophy">
                   {copy.hostQuiz}
                 </ButtonLink>
-              ) : (
+              ) : isOwner ? (
                 <Button variant="secondary" icon="trophy" disabled aria-describedby={hintId}>
                   {copy.hostQuiz}
                 </Button>
+              ) : null}
+              {meId && deck.ownerId && (
+                <ShareItemButton kind="deck" itemId={deck.id} meId={meId} isOwner={isOwner} leftHref="/app/flashcards" />
               )}
             </HStack>
-            {!quiz && (
+            {isOwner && !quiz && (
               <Text as="p" id={hintId} type="supporting">
                 {copy.hostQuizHint}
               </Text>
             )}
           </VStack>
         </HStack>
-        <HStack wrap="wrap" gap={1}>
-          <Button variant="ghost" icon="pen" onClick={() => setDialog("rename")}>
-            {copy.rename}
-          </Button>
-          <Button variant="danger" icon="trash" onClick={() => setDialog("delete")}>
-            {copy.deleteDeck}
-          </Button>
-        </HStack>
+        {isOwner && (
+          <HStack wrap="wrap" gap={1}>
+            <Button variant="ghost" icon="pen" onClick={() => setDialog("rename")}>
+              {copy.rename}
+            </Button>
+            <Button variant="danger" icon="trash" onClick={() => setDialog("delete")}>
+              {copy.deleteDeck}
+            </Button>
+          </HStack>
+        )}
       </VStack>
 
-      <AddCardForm deckId={deck.id} action={actions.createCard} />
+      {canEdit && <AddCardForm deckId={deck.id} action={actions.createCard} />}
 
       <VStack as="section" aria-labelledby={headingId} gap={3}>
         <SectionHeading id={headingId}>{copy.cardsHeading(deck.cardList.length)}</SectionHeading>
@@ -111,7 +136,7 @@ export function DeckView({ deck, now, actions = serverActions }: { deck: DeckDet
             {copy.noCards}
           </Text>
         ) : (
-          <CardList cards={deck.cardList} now={at} actions={actions} />
+          <CardList cards={deck.cardList} now={at} actions={actions} canEdit={canEdit} showSchedule={isOwner} />
         )}
       </VStack>
 
@@ -305,7 +330,20 @@ export function AddCardForm({ deckId, action }: { deckId: string; action: Flashc
   );
 }
 
-function CardList({ cards, now, actions }: { cards: CardT[]; now: Date; actions: FlashcardActions }) {
+function CardList({
+  cards,
+  now,
+  actions,
+  canEdit = true,
+  showSchedule = true,
+}: {
+  cards: CardT[];
+  now: Date;
+  actions: FlashcardActions;
+  canEdit?: boolean;
+  /** Next review times are the owner's own, so a shared deck hides them. */
+  showSchedule?: boolean;
+}) {
   const [editing, setEditing] = useState<CardT | null>(null);
   const [deleting, setDeleting] = useState<CardT | null>(null);
   return (
@@ -330,17 +368,21 @@ function CardList({ cards, now, actions }: { cards: CardT[]; now: Date; actions:
                       {c.back}
                     </Text>
                   </VStack>
-                  <Meta>
-                    <VisuallyHidden>{copy.nextReview} </VisuallyHidden>
-                    {dueWords(c.dueAt, now)}
-                  </Meta>
+                  {showSchedule && (
+                    <Meta>
+                      <VisuallyHidden>{copy.nextReview} </VisuallyHidden>
+                      {dueWords(c.dueAt, now)}
+                    </Meta>
+                  )}
                 </VStack>
               }
               endContent={
-                <HStack gap={1}>
-                  <IconButton icon="pen" tone="panel" label={copy.editCardLabel(c.front)} onClick={() => setEditing(c)} />
-                  <IconButton icon="trash" tone="panel" label={copy.deleteCardLabel(c.front)} onClick={() => setDeleting(c)} />
-                </HStack>
+                canEdit ? (
+                  <HStack gap={1}>
+                    <IconButton icon="pen" tone="panel" label={copy.editCardLabel(c.front)} onClick={() => setEditing(c)} />
+                    <IconButton icon="trash" tone="panel" label={copy.deleteCardLabel(c.front)} onClick={() => setDeleting(c)} />
+                  </HStack>
+                ) : undefined
               }
             />
           ))}

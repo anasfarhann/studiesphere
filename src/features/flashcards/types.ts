@@ -21,7 +21,16 @@ export type Card = SrsState & {
   dueAt: string;
 };
 
-export type DeckDetail = DeckSummary & { cardList: Card[] };
+export type DeckRole = "owner" | "editor" | "viewer";
+
+/**
+ * A deck with its cards. `role` and `ownerName` are set for a deck someone shared with the person (left out, it is
+ * their own); `ownerId` is the deck's owner.
+ */
+export type DeckDetail = DeckSummary & { cardList: Card[]; role?: DeckRole; ownerId?: string; ownerName?: string | null };
+
+/** A deck others shared with the person, for the decks list. */
+export type SharedDeck = { id: string; title: string; ownerName: string | null; role: "viewer" | "editor" };
 
 /** A card in a study session, with its deck title (the all-decks session mixes decks). */
 export type StudyCard = Card & { deckTitle: string };
