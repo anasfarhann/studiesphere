@@ -79,8 +79,9 @@ describe("PersistentCanvas", () => {
     const live = new MemoryLiveSource();
     render(<PersistentCanvas pageId="p" store={store} queue={new MemoryOfflineQueue("p")} live={live} />);
     expect(await screen.findByTestId("canvas")).toBeInTheDocument();
+    const editor = await editorHook();
     act(() => live.emit("p", { upserts: [stroke("theirs", 3000)], deletes: [{ id: "mine", updatedAt: 2000 }] }));
-    const ids = () => (window as unknown as EditorHook).__editor!.scene.all().map((e) => e.id);
+    const ids = () => editor.scene.all().map((e) => e.id);
     expect(ids()).toEqual(["theirs"]);
     await new Promise((r) => setTimeout(r, 400));
     expect(save).not.toHaveBeenCalled();
@@ -95,8 +96,9 @@ describe("PersistentCanvas", () => {
     expect(screen.queryByRole("toolbar", { name: "Drawing tools" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
     expect(screen.queryByTestId("save-status")).toBeNull();
+    const editor = await editorHook();
     act(() => live.emit("p", { upserts: [stroke("b", 3000)], deletes: [] }));
-    expect((window as unknown as EditorHook).__editor!.scene.all().map((e) => e.id).sort()).toEqual(["a", "b"]);
+    expect(editor.scene.all().map((e) => e.id).sort()).toEqual(["a", "b"]);
   });
 
   it("shows parked (server-refused) edits after a reload and says some changes couldn't be saved", async () => {
