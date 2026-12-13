@@ -77,9 +77,9 @@ const BACKOFF_MAX_MS = 30 * 60_000;
  * Per-page driver: remembers whether the scene changed since the last snapshot and takes one when due.
  * Call `check()` on an interval and on page hide.
  *
- * Size: a snapshot is the page's full element JSON and 30 are kept per page, so a very large page can be
- * several MB per snapshot and may be rejected by the server. Failures back off exponentially (1 min doubling
- * to 30 min, reset on success) and are logged once per failure streak.
+ * Size: a snapshot is the page's full element JSON, built on the server from the saved rows. The server keeps
+ * the latest 30 per page, within 50 MB per page. Failures back off exponentially (1 min doubling to 30 min,
+ * reset on success) and are logged once per failure streak.
  */
 export class SnapshotScheduler {
   private changed = false;

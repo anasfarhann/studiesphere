@@ -686,7 +686,7 @@ export type Database = {
       quiz_is_member: { Args: { p_room: string }; Returns: boolean };
       quiz_can_see: { Args: { p_room: string; p_idx: number; p_after_reveal: boolean }; Returns: boolean };
       create_snapshot: {
-        Args: { p_page: string; p_elements: Json };
+        Args: { p_page: string; p_elements?: Json };
         Returns: undefined;
       };
       save_elements: {
