@@ -116,7 +116,7 @@ describe("PersistentCanvas", () => {
     const store = new MemoryElementStore();
     const { unmount } = render(<PersistentCanvas pageId="p" store={store} queue={new MemoryOfflineQueue("p")} />);
     await screen.findByTestId("canvas");
-    const editor = (window as unknown as { __editor: Editor }).__editor;
+    const editor = (await editorHook()) as unknown as Editor;
     act(() => editor.text.beginAt(10, 10));
     const ta = (await screen.findByTestId("text-editor")) as HTMLTextAreaElement;
     await userEvent.type(ta, "Mitochondria");
@@ -128,7 +128,7 @@ describe("PersistentCanvas", () => {
     const store = new MemoryElementStore();
     render(<PersistentCanvas pageId="p" store={store} queue={new MemoryOfflineQueue("p")} />);
     await screen.findByTestId("canvas");
-    const editor = (window as unknown as { __editor: Editor }).__editor;
+    const editor = (await editorHook()) as unknown as Editor;
     act(() => editor.text.beginAt(10, 10));
     await userEvent.type(await screen.findByTestId("text-editor"), "Ribosome");
     vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
@@ -211,7 +211,7 @@ describe("PersistentCanvas page previews", () => {
     const preview = sink();
     const { unmount } = render(<PersistentCanvas pageId="p" store={store} queue={new MemoryOfflineQueue("p")} preview={preview} />);
     await screen.findByTestId("canvas");
-    const editor = (window as unknown as { __editor: Editor }).__editor;
+    const editor = (await editorHook()) as unknown as Editor;
     act(() => editor.scene.add(stroke("new", 5000)));
     expect(preview.save).not.toHaveBeenCalled();
     unmount();
@@ -236,7 +236,7 @@ describe("PersistentCanvas page previews", () => {
     const preview = { ...sink(), save: vi.fn(async () => { throw new Error("offline"); }) };
     const { unmount } = render(<PersistentCanvas pageId="p" store={store} queue={new MemoryOfflineQueue("p")} preview={preview} />);
     await screen.findByTestId("canvas");
-    const editor = (window as unknown as { __editor: Editor }).__editor;
+    const editor = (await editorHook()) as unknown as Editor;
     act(() => editor.scene.add(stroke("new", 5000)));
     unmount();
     await waitFor(() => expect(preview.save).toHaveBeenCalled());
