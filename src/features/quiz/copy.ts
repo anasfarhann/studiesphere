@@ -16,7 +16,7 @@ export const quizCopy = {
   joining: "Joining",
 
   hostTitle: "Host a room",
-  hostBody: "Pick one of your quiz decks. Questions come in the order you wrote them.",
+  hostBody: "Pick one of your quiz decks. Each room shuffles the questions and their A to D answers.",
   deckLabel: "Quiz deck",
   deckTooSmall: "no questions yet",
   questionsLabel: "Questions",
