@@ -42,31 +42,29 @@ beforeEach(() => {
 
 describe("createQuickPageAction", () => {
   it("creates an Untitled page in the quick notebook, then redirects", async () => {
-    await createQuickPageAction(null, new FormData());
+    await createQuickPageAction();
     expect(m.createPage).toHaveBeenCalledWith("nb1", "Untitled page");
     expect(m.redirect).toHaveBeenCalledWith("/app/p/p9");
   });
   it("returns a translated form error instead of throwing when creating fails, and does not redirect", async () => {
     m.createPage.mockRejectedValue(new Error("db down: secret detail"));
-    const f = new FormData();
-    f.set("tz", "UTC");
-    await expect(createQuickPageAction(null, f)).resolves.toEqual({ error: "Something went wrong, please try again" });
+    await expect(createQuickPageAction()).resolves.toEqual({ error: "Something went wrong, please try again" });
     expect(m.redirect).not.toHaveBeenCalled();
     m.ensure.mockRejectedValue(new Error("no notebook"));
-    await expect(createQuickPageAction(null, f)).resolves.toEqual({ error: "Something went wrong, please try again" });
+    await expect(createQuickPageAction()).resolves.toEqual({ error: "Something went wrong, please try again" });
   });
 });
 
 describe("createFolderPageAction", () => {
   it("creates an Untitled page in the folder's hidden notebook and opens it", async () => {
-    await createFolderPageAction("f1", null, new FormData());
+    await createFolderPageAction("f1");
     expect(m.ensureFolder).toHaveBeenCalledWith(expect.anything(), "u1", "f1");
     expect(m.createPage).toHaveBeenCalledWith("nbF", "Untitled page");
     expect(m.redirect).toHaveBeenCalledWith("/app/p/p9");
   });
   it("returns a form error and does not redirect when it fails", async () => {
     m.ensureFolder.mockRejectedValue(new Error("nope"));
-    await expect(createFolderPageAction("f1", null, new FormData())).resolves.toEqual({ error: "Something went wrong, please try again" });
+    await expect(createFolderPageAction("f1")).resolves.toEqual({ error: "Something went wrong, please try again" });
     expect(m.redirect).not.toHaveBeenCalled();
   });
 });

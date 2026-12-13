@@ -59,7 +59,8 @@ export async function deleteFolderAction(folderId: string): Promise<FormState> {
 }
 
 /** "New page" inside a folder: a dated page in the folder's hidden notebook, then open it. */
-export async function createFolderPageAction(folderId: string, _prev: FormState, form: FormData): Promise<FormState> {
+// The (state, form) pair is useActionState's signature; a new page needs neither.
+export async function createFolderPageAction(folderId: string): Promise<FormState> {
   const user = await getUser(); // redirects to /login when signed out
   const supabase = await createServerClient();
   let id: string;
@@ -74,7 +75,7 @@ export async function createFolderPageAction(folderId: string, _prev: FormState,
 }
 
 /** One-tap "New page": a page in the user's Quick notes folder, created on demand. */
-export async function createQuickPageAction(_prev: FormState, form: FormData): Promise<FormState> {
+export async function createQuickPageAction(): Promise<FormState> {
   const user = await getUser(); // redirects to /login when signed out
   const supabase = await createServerClient();
   let id: string;
