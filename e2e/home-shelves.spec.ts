@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const SECTIONS = ["My Notes", "Timetable", "Flashcards", "Quiz room"];
+const SECTIONS = ["My notes", "Timetable", "Flashcards", "Quiz rooms"];
 
 for (const [w, h] of [[320, 700], [390, 844], [834, 1194], [1280, 800]] as const) {
   test(`Home at ${w}: four sections in order, rows scroll sideways, the page does not`, async ({ page }) => {

@@ -94,7 +94,7 @@ describe("Dashboard", () => {
   });
   it("titles the page My Notes, with no calendar or side panels", () => {
     render(<Dashboard folders={folders} recent={recent} today={today} />);
-    expect(screen.getByRole("heading", { level: 1, name: "My Notes" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "My notes" })).toBeTruthy();
     expect(screen.queryByRole("complementary")).toBeNull();
     expect(screen.queryByRole("grid")).toBeNull();
     expect(screen.getByText("edited today", { exact: false })).toBeTruthy();

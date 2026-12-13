@@ -54,7 +54,7 @@ export type StudyCard = { front: string; back: string };
 export const DECK = {
   name: "Cells",
   cards: [
-    { front: "What does the mitochondria make?", back: "ATP, the cell’s energy" },
+    { front: "What does the mitochondrion make?", back: "ATP, the cell’s energy" },
     { front: "Where is the cell’s DNA kept?", back: "In the nucleus" },
     { front: "What do ribosomes build?", back: "Proteins" },
   ] satisfies StudyCard[],

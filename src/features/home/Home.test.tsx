@@ -44,8 +44,8 @@ describe("Home", () => {
     render(<Home {...props} />);
     expect(screen.getByRole("heading", { level: 1, name: "Home" })).toBeTruthy();
     const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
-    expect(headings).toEqual(["My Notes", "Timetable", "Flashcards", "Quiz room"]);
-    for (const [name, href] of [["My Notes", "/app/notes"], ["Timetable", "/app/timetable"], ["Flashcards", "/app/flashcards"], ["Quiz room", "/app/quiz"]]) {
+    expect(headings).toEqual(["My notes", "Timetable", "Flashcards", "Quiz rooms"]);
+    for (const [name, href] of [["My notes", "/app/notes"], ["Timetable", "/app/timetable"], ["Flashcards", "/app/flashcards"], ["Quiz rooms", "/app/quiz"]]) {
       expect(screen.getByRole("link", { name: `See all ${name}` }).getAttribute("href")).toBe(href);
     }
   });
@@ -65,7 +65,7 @@ describe("Home", () => {
 
   it("My Notes shows recent pages and a New page button", () => {
     render(<Home {...props} />);
-    const notes = section("My Notes");
+    const notes = section("My notes");
     expect(within(notes).getByRole("link", { name: /Cell walls/ }).getAttribute("href")).toBe("/app/p/p1");
     expect(within(notes).getByRole("button", { name: "New page" })).toBeTruthy();
   });
@@ -79,14 +79,14 @@ describe("Home", () => {
   it("Flashcards and Quiz room cards open the deck and the room", () => {
     render(<Home {...props} />);
     expect(within(section("Flashcards")).getByRole("link", { name: "French verbs, 12 cards" }).getAttribute("href")).toBe("/app/flashcards/d1");
-    expect(within(section("Quiz room")).getByRole("link", { name: "Friday quiz, Code ABC123, Finished" }).getAttribute("href")).toBe("/app/quiz/r1");
+    expect(within(section("Quiz rooms")).getByRole("link", { name: "Friday quiz, Code ABC123, Finished" }).getAttribute("href")).toBe("/app/quiz/r1");
   });
 
   it("Quiz room lists quiz decks after hosted rooms", () => {
     render(<Home {...props} quizDecks={[{ id: "q1", title: "Cell parts", questions: 4, updatedAt: now.toISOString() }]} />);
-    const links = within(section("Quiz room")).getAllByRole("link").map((l) => l.getAttribute("href"));
+    const links = within(section("Quiz rooms")).getAllByRole("link").map((l) => l.getAttribute("href"));
     expect(links.indexOf("/app/quiz/r1")).toBeLessThan(links.indexOf("/app/quiz/decks/q1"));
-    expect(within(section("Quiz room")).getByRole("link", { name: "Cell parts, 4 questions, Quiz deck" })).toBeTruthy();
+    expect(within(section("Quiz rooms")).getByRole("link", { name: "Cell parts, 4 questions, Quiz deck" })).toBeTruthy();
   });
 
   it("an empty section says what will show up there", () => {

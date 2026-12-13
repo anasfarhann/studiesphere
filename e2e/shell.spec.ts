@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const DESTINATIONS = ["Home", "My Notes", "Timetable", "Flashcards", "Quiz rooms"];
+const DESTINATIONS = ["Home", "My notes", "Timetable", "Flashcards", "Quiz rooms"];
 
 async function openMenu(page: Page) {
   await page.getByRole("button", { name: "Open menu" }).click();
@@ -30,7 +30,7 @@ test("the menu button opens the sidebar with every destination, New and Settings
   const nav = await openMenu(page);
   for (const name of DESTINATIONS) await expect(nav.getByRole("link", { name, exact: true })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Home", exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(nav.getByRole("link", { name: "My Notes" })).toHaveAttribute("href", "/app/notes");
+  await expect(nav.getByRole("link", { name: "My notes" })).toHaveAttribute("href", "/app/notes");
   await expect(nav.getByRole("link", { name: "Timetable" })).toHaveAttribute("href", "/app/timetable");
   await expect(nav.getByRole("link", { name: "Flashcards" })).toHaveAttribute("href", "/app/flashcards");
   await expect(nav.getByRole("link", { name: "Quiz rooms" })).toHaveAttribute("href", "/app/quiz");
