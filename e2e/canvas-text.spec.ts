@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { showSettings } from "./tool-settings";
 
 type EditorHook = { __editor?: { scene: { all(): { type: string; text?: string }[] } } };
 
@@ -55,8 +56,7 @@ test("choose serif + bold, then type: the element is saved with that font and we
   await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);
   const box = await page.getByTestId("canvas").boundingBox();
   if (!box) throw new Error("canvas has no box");
-  const toolBtn = page.getByRole("button", { name: "Text", exact: true });
-  await toolBtn.click(); // picking the tool shows its settings strip
+  await showSettings(page, "Text"); // pick the tool, then tap it again for its settings
   await page.getByRole("radio", { name: "Serif" }).click();
   await page.getByRole("button", { name: "Bold" }).click();
   await page.mouse.click(box.x + 200, box.y + 200);
@@ -80,8 +80,7 @@ for (const viewport of [
     await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);
     const box = await page.getByTestId("canvas").boundingBox();
     if (!box) throw new Error("canvas has no box");
-    await page.getByRole("button", { name: "Text", exact: true }).click();
-    // Tapping the active tool hides its settings strip, which on a phone covers the top of the page.
+    // Picking the tool leaves its settings folded, so the page stays clear on a phone.
     await page.getByRole("button", { name: "Text", exact: true }).click();
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     await page.keyboard.type("Golgi");
@@ -140,7 +139,6 @@ for (const viewport of [
       await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);
       const canvas = (await page.getByTestId("canvas").boundingBox())!;
       await page.getByRole("button", { name: "Text", exact: true }).click();
-      await page.getByRole("button", { name: "Text", exact: true }).click(); // hide the settings strip over the page
       await page.mouse.click(canvas.x + 40, canvas.y + 200);
       await expect(page.getByTestId("text-editor")).toBeFocused();
       await page.keyboard.type(text);
@@ -200,7 +198,6 @@ test.describe("auto-width text near the screen edge at 390", () => {
     await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);
     const canvas = (await page.getByTestId("canvas").boundingBox())!;
     await page.getByRole("button", { name: "Text", exact: true }).click();
-    await page.getByRole("button", { name: "Text", exact: true }).click(); // hide the settings strip over the page
     await page.mouse.click(canvas.x + 120, canvas.y + 300);
     const ta = page.getByTestId("text-editor");
     await expect(ta).toBeFocused();

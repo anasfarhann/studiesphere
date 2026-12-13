@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { showSettings } from "./tool-settings";
 
 type EditorHook = { __editor?: { scene: { all(): unknown[] } } };
 
@@ -24,13 +25,13 @@ test("every toolbar button is at least 44x44 at 390px", async ({ page }) => {
 
 test("the options controls are at least 44px tall at 390px (text tool: fonts, B/I/U, swatches; pen: snap switch)", async ({ page }) => {
   await open(page);
-  // Picking a tool shows its settings strip at once.
-  await page.getByRole("button", { name: "Text", exact: true }).click();
+  // Picking a tool, then tapping it again, shows its settings.
+  await showSettings(page, "Text");
   const opts = page.getByRole("group", { name: "Text options" });
   for (const r of await opts.getByRole("radio").all()) expect((await r.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   for (const name of ["Bold", "Italic", "Underline"]) await expectTouchSize(opts.getByRole("button", { name }), name);
   await expectTouchSize(opts.getByRole("button", { name: /^Colour/ }).first(), "swatch");
-  await page.getByRole("button", { name: "Pen", exact: true }).click();
+  await showSettings(page, "Pen");
   const pen = page.getByRole("group", { name: "Pen options" });
   const sw = pen.getByRole("switch", { name: "Snap to shape" });
   // The whole 44px row toggles it, not just the 24px track: tap the row near its top edge, over the label.
@@ -44,6 +45,7 @@ test("the options controls are at least 44px tall at 390px (text tool: fonts, B/
 
 test("with the settings strip open, a stroke started on the page still draws and the strip stays", async ({ page }) => {
   await open(page);
+  await showSettings(page);
   const pen = page.getByRole("button", { name: "Pen", exact: true });
   await expect(pen).toHaveAttribute("aria-expanded", "true");
   const canvas = page.getByTestId("canvas");
@@ -60,6 +62,7 @@ test("the eraser options switch the mode and the tool buttons select by tap", as
   await open(page);
   await page.getByRole("button", { name: "Eraser", exact: true }).click();
   await expect(page.getByRole("button", { name: "Eraser", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await showSettings(page, "Eraser");
   const modes = page.getByRole("radiogroup", { name: "Eraser mode" });
   await modes.getByRole("radio", { name: "Whole stroke" }).click();
   await expect(modes.getByRole("radio", { name: "Whole stroke" })).toHaveAttribute("aria-checked", "true");
@@ -72,6 +75,7 @@ test.describe("on a touch screen at 390px", () => {
     await page.goto("/dev/canvas");
     await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);
     const pen = page.getByRole("button", { name: "Pen", exact: true });
+    await showSettings(page);
     await expect(pen).toHaveAttribute("aria-expanded", "true");
     const slider = page.getByRole("slider", { name: "Pen size" });
     await expect(slider).toHaveAttribute("aria-valuenow", "3");

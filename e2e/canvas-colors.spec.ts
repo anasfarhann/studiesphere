@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { showSettings } from "./tool-settings";
 
 type EditorHook = { __editor?: { scene: { all(): Array<{ color?: string }> } } };
 
@@ -7,7 +8,8 @@ test.use({ viewport: { width: 390, height: 844 } });
 test("a custom colour from the wheel becomes a preset and draws", async ({ page }) => {
   await page.goto("/dev/canvas");
   await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);
-  // The pen is active, so its settings strip shows at once.
+  await showSettings(page);
+  // The bar opens on the tool row; a tap on the active pen shows its settings.
   const opts = page.getByRole("group", { name: "Pen options" });
   await expect(opts).toBeVisible();
   await opts.getByRole("button", { name: "Colour #1B1A1F" }).click();
@@ -41,6 +43,7 @@ test("with 12 pen presets and the wheel open, the options popover stays on scree
   }, extra);
   await page.goto("/dev/canvas");
   await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);
+  await showSettings(page);
   const opts = page.getByRole("group", { name: "Pen options" });
   await expect(opts.getByRole("button", { name: /^Colour #/ })).toHaveCount(12);
   await opts.getByRole("button", { name: "Colour #1B1A1F" }).click();
@@ -63,6 +66,7 @@ test("with 12 pen presets and the wheel open, the options popover stays on scree
 test("Save preset replaces the selected preset and survives a reload", async ({ page }) => {
   await page.goto("/dev/canvas");
   await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);
+  await showSettings(page);
   const opts = page.getByRole("group", { name: "Pen options" });
   await opts.getByRole("button", { name: "Colour #2563EB" }).click();
   await opts.getByRole("button", { name: "Colour #2563EB" }).click(); // selected -> opens the wheel
@@ -72,6 +76,7 @@ test("Save preset replaces the selected preset and survives a reload", async ({ 
   await expect(opts.getByRole("button", { name: "Colour #2563EB" })).toHaveCount(0);
   await page.reload();
   await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);
+  await showSettings(page);
   await expect(page.getByRole("group", { name: "Pen options" }).getByRole("button", { name: "Colour #00aa55" })).toBeVisible();
   await page.getByRole("group", { name: "Pen options" }).getByRole("button", { name: "Colour picker" }).click();
   await page.getByRole("group", { name: "Pen options" }).getByRole("button", { name: "Reset colours" }).click();
@@ -81,6 +86,7 @@ test("Save preset replaces the selected preset and survives a reload", async ({ 
 test("the eyedropper picks a stroke's colour from the page, then draws with it", async ({ page }) => {
   await page.goto("/dev/canvas");
   await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);
+  await showSettings(page);
   const canvas = (await page.getByTestId("canvas").boundingBox())!;
   const pen = page.getByRole("button", { name: "Pen", exact: true });
   const opts = page.getByRole("group", { name: "Pen options" });
@@ -119,6 +125,7 @@ test.describe("at 320 x 640", () => {
     }, extra);
     await page.goto("/dev/canvas");
     await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);
+    await showSettings(page);
     const opts = page.getByRole("group", { name: "Pen options" });
     const swatches = opts.getByRole("button", { name: /^Colour #/ });
     await expect(swatches).toHaveCount(12);
