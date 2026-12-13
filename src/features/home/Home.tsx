@@ -15,7 +15,7 @@ import { quizCopy } from "@/features/quiz/copy";
 import type { QuizDeckSummary } from "@/features/quiz/deck-types";
 import type { HostedRoom } from "@/features/quiz/types";
 import { dayShort } from "@/features/timetable/copy";
-import { dateOf, minutesOfDay, timeRange } from "@/features/timetable/layout";
+import { dateOf, minutesOfDay, parseTime, timeRange, toHHMM } from "@/features/timetable/layout";
 import type { TimetableEntry } from "@/features/timetable/types";
 import { useNow } from "@/features/timetable/useNow";
 import { t } from "@/i18n/en";
@@ -139,7 +139,63 @@ function QuizDeckCard({ d }: { d: QuizDeckSummary }) {
 }
 
 /**
- * Home: My Notes, Timetable, Flashcards and Quiz room, each a row of cards that scrolls sideways with a See all link.
+ * What to do now: the class on now or next, and the cards due today. The first thing on Home, so studying is one tap
+ * from opening the app.
+ */
+function UpNext({ next, minutes, due }: { next: UpcomingClass | undefined; minutes: number | null; due: number }) {
+  const id = useId();
+  const live = !!next && next.inDays === 0 && minutes !== null && parseTime(next.startsAt) <= minutes;
+  return (
+    <VStack as="section" aria-labelledby={id} gap={3}>
+      <Heading level={2} id={id}>
+        {t("homeUpNext")}
+      </Heading>
+      <div className={styles.upNext}>
+        <ClickableCard href="/app/timetable" label={next ? [live ? t("homeNow") : dayWord(next), next.title, live ? fill(t("homeUntil"), { time: toHHMM(next.endsAt) }) : timeRange(next), next.location].filter(Boolean).join(", ") : t("homeOpenTimetable")} padding={5} data-press="">
+          <VStack gap={1}>
+            {next ? (
+              <>
+                <Text type="supporting" weight="semibold" className={live ? styles.live : undefined}>
+                  {live ? t("homeNow") : dayWord(next)}
+                </Text>
+                <Text type="large" weight="semibold" maxLines={1}>
+                  {next.title}
+                </Text>
+                <Text type="supporting" maxLines={1} hasTabularNumbers>
+                  {[live ? fill(t("homeUntil"), { time: toHHMM(next.endsAt) }) : timeRange(next), next.location].filter(Boolean).join(" · ")}
+                </Text>
+              </>
+            ) : (
+              <Text type="large" weight="medium">
+                {t("homeNoClasses")}
+              </Text>
+            )}
+          </VStack>
+        </ClickableCard>
+        <VStack gap={3} padding={5} className={styles.dueCard}>
+          <VStack gap={1}>
+            <Text type="large" weight="semibold" hasTabularNumbers>
+              {due === 0 ? t("homeNoneDue") : due === 1 ? t("homeDueOne") : fill(t("homeDueMany"), { n: due })}
+            </Text>
+            {due === 0 && (
+              <Text type="supporting" color="secondary">
+                {t("homeNoneDueBody")}
+              </Text>
+            )}
+          </VStack>
+          {due > 0 && (
+            <ButtonLink href="/app/flashcards/study" size="lg" icon="arrowRight">
+              {t("homeStudyNow")}
+            </ButtonLink>
+          )}
+        </VStack>
+      </div>
+    </VStack>
+  );
+}
+
+/**
+ * Home: Up next, then My Notes, Timetable, Flashcards and Quiz room, each a row of cards that scrolls sideways with a See all link.
  * The quiz row shows hosted rooms first, then quiz decks.
  * The timetable row shows the classes in the next 7 days, from now (Kuala Lumpur time, read on the client).
  */
@@ -177,6 +233,8 @@ export function Home({
         </Heading>
         <Text type="supporting">{fill(t("homeGreeting"), { name })}</Text>
       </VStack>
+
+      <UpNext next={upcoming[0]} minutes={now ? minutesOfDay(now) : null} due={decks.reduce((n, d) => n + d.due, 0)} />
 
       <Shelf title={t("navNotes")} href="/app/notes" action={<NewPageForm variant="pill" />} empty={t("homeNotesEmpty")}>
         {recent.map((p) => (

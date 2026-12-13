@@ -40,22 +40,43 @@ const props = {
 const section = (name: string) => screen.getByRole("region", { name });
 
 describe("Home", () => {
-  it("has My Notes, Timetable, Flashcards and Quiz room sections in that order, each with a See all link", () => {
+  it("has Up next, then My notes, Timetable, Flashcards and Quiz rooms sections in that order, each shelf with a See all link", () => {
     render(<Home {...props} />);
     expect(screen.getByRole("heading", { level: 1, name: "Home" })).toBeTruthy();
     const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
-    expect(headings).toEqual(["My notes", "Timetable", "Flashcards", "Quiz rooms"]);
+    expect(headings).toEqual(["Up next", "My notes", "Timetable", "Flashcards", "Quiz rooms"]);
     for (const [name, href] of [["My notes", "/app/notes"], ["Timetable", "/app/timetable"], ["Flashcards", "/app/flashcards"], ["Quiz rooms", "/app/quiz"]]) {
       expect(screen.getByRole("link", { name: `See all ${name}` }).getAttribute("href")).toBe(href);
     }
   });
 
-  it("has no calendar, cards-due panel or today's classes panel", () => {
+  it("has no calendar or side panel", () => {
     render(<Home {...props} />);
     expect(screen.queryByRole("grid")).toBeNull();
     expect(screen.queryByRole("complementary")).toBeNull();
-    expect(screen.queryByText(/due/i)).toBeNull();
     expect(screen.queryByText("Today's classes")).toBeNull();
+  });
+
+  it("starts with the next class and the cards due, with a way to study them", () => {
+    render(<Home {...props} />);
+    const up = section("Up next");
+    expect(within(up).getByText("Maths")).toBeTruthy();
+    expect(within(up).getByText("3 cards due")).toBeTruthy();
+    expect(within(up).getByRole("link", { name: "Study now" }).getAttribute("href")).toBe("/app/flashcards/study");
+  });
+
+  it("marks a class in progress as Now, in words", () => {
+    render(<Home {...props} now={new Date(2026, 11, 12, 15, 20)} />);
+    const up = section("Up next");
+    expect(within(up).getByText("Now")).toBeTruthy();
+    expect(within(up).getByText(/until/)).toBeTruthy();
+  });
+
+  it("says when nothing is due, with no study button", () => {
+    render(<Home {...props} decks={[{ ...props.decks[0], due: 0 }]} />);
+    const up = section("Up next");
+    expect(within(up).getByText("No cards due")).toBeTruthy();
+    expect(within(up).queryByRole("link", { name: "Study now" })).toBeNull();
   });
 
   it("each section's cards sit in a carousel that scrolls sideways", () => {
