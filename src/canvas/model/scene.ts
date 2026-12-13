@@ -103,6 +103,37 @@ export class Scene {
     this.emit();
   }
 
+  /**
+   * Merges changes made by someone else (another device or a collaborator), last write wins per element. They are
+   * not marked dirty, so they are not saved back. A change older than what this scene holds, or than its own pending
+   * removal, is ignored. Notifies listeners once if anything changed.
+   */
+  applyRemote(upserts: CanvasElement[], deletes: { id: string; updatedAt: number }[]): void {
+    let changed = false;
+    for (const el of upserts) {
+      const cur = this.els.get(el.id);
+      const removedAt = this.deleted.get(el.id);
+      if (cur && cur.updatedAt >= el.updatedAt) continue;
+      if (removedAt !== undefined && removedAt >= el.updatedAt) continue;
+      this.index(el);
+      this.dirty.delete(el.id);
+      this.deleted.delete(el.id);
+      this.lastStamp.set(el.id, Math.max(el.updatedAt, this.lastStamp.get(el.id) ?? 0));
+      changed = true;
+    }
+    for (const d of deletes) {
+      const entry = this.entries.get(d.id);
+      if (!entry || entry.el.updatedAt > d.updatedAt) continue;
+      this.tree.remove(entry);
+      this.entries.delete(d.id);
+      this.els.delete(d.id);
+      this.dirty.delete(d.id);
+      this.lastStamp.set(d.id, Math.max(d.updatedAt, this.lastStamp.get(d.id) ?? 0));
+      changed = true;
+    }
+    if (changed) this.emit();
+  }
+
   get(id: string): CanvasElement | undefined {
     return this.els.get(id);
   }

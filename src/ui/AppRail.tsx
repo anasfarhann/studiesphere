@@ -11,7 +11,7 @@ import { Popover } from "@astryxdesign/core/Popover";
 import { SideNav, SideNavItem, SideNavSection } from "@astryxdesign/core/SideNav";
 import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
-import { NewPageForm } from "@/features/library/NewPageForm";
+import { NewMenu } from "@/features/library/NewMenu";
 import { clearDeviceClipboard } from "@/canvas/clipboard";
 import { t } from "@/i18n/en";
 import { IconButton } from "./Button";
@@ -98,7 +98,7 @@ export function AppRail({ active, account }: { active: RailSection; account?: Ra
               <IconButton icon="close" label={t("navCloseMenu")} tone="panel" onClick={close} />
             </HStack>
           }
-          topContent={<NewPageForm variant="pill" />}
+          topContent={<NewMenu onNavigate={close} />}
           footer={
             <AccountMenu
               account={account}

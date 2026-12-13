@@ -40,6 +40,8 @@ export interface ToolbarProps {
   optionsHidden?: boolean;
   /** The bar element, so the host can measure it (panels sit below it). */
   barRef?: Ref<HTMLDivElement>;
+  /** View only: just the title and status, no tool box or undo/redo. */
+  readOnly?: boolean;
 }
 
 const TOOLS: ReadonlyArray<{ id: ToolId; icon: IconName; label: keyof typeof en }> = [
@@ -55,7 +57,7 @@ const TOOLS: ReadonlyArray<{ id: ToolId; icon: IconName; label: keyof typeof en 
  * The canvas top bar, floating over the drawing: title pill, tool box (the tools, and the picked tool's settings
  * under a rule in the same box), undo/redo/history and save status. The bar itself ignores pointer events so strokes can start between the pills.
  */
-export function Toolbar({ tool, onTool, renderOptions, canUndo, canRedo, onUndo, onRedo, onPhoto, onRecord, recordDisabled, onHistory, left, status, optionsHidden, barRef }: ToolbarProps) {
+export function Toolbar({ tool, onTool, renderOptions, canUndo, canRedo, onUndo, onRedo, onPhoto, onRecord, recordDisabled, onHistory, left, status, optionsHidden, barRef, readOnly = false }: ToolbarProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   // The strip shows by default; tapping the active tool hides it until a tool is picked or tapped again.
   const [open, setOpen] = useState(true);
@@ -102,6 +104,7 @@ export function Toolbar({ tool, onTool, renderOptions, canUndo, canRedo, onUndo,
     <HStack ref={barRef} data-testid="canvas-topbar" wrap="wrap" justify="between" align="start" gap={3} padding={3} className={styles.bar}>
       {/* A plain wrapper: it only hands pointer events back to the title pill inside the click-through bar. */}
       <div className={styles.left}>{left}</div>
+      {readOnly ? null : (
       <HStack justify="center" className={styles.center}>
         {/* One rounded box: the tool buttons on top and, under a rule, the picked tool's settings. */}
         <Card elevation="med" padding={0} className={styles.box} data-testid="tool-box" data-settings={showOptions && !optionsHidden ? "open" : undefined}>
@@ -186,15 +189,20 @@ export function Toolbar({ tool, onTool, renderOptions, canUndo, canRedo, onUndo,
           ) : null}
         </Card>
       </HStack>
+      )}
       <HStack align="center" maxWidth="100%" className={styles.cluster}>
         {/* Each button sits on an opaque base: its own fill is a translucent tint, which in the dark theme would wash
             out over the always-light paper. */}
-        <span className={styles.floating}>
-          <IconButton icon="undo" label={t("undo")} disabled={!canUndo} onClick={onUndo} />
-        </span>
-        <span className={styles.floating}>
-          <IconButton icon="redo" label={t("redo")} disabled={!canRedo} onClick={onRedo} />
-        </span>
+        {readOnly ? null : (
+          <>
+            <span className={styles.floating}>
+              <IconButton icon="undo" label={t("undo")} disabled={!canUndo} onClick={onUndo} />
+            </span>
+            <span className={styles.floating}>
+              <IconButton icon="redo" label={t("redo")} disabled={!canRedo} onClick={onRedo} />
+            </span>
+          </>
+        )}
         {onHistory ? (
           <span className={styles.floating}>
             <IconButton icon="history" label={t("toolHistory")} onClick={onHistory} />

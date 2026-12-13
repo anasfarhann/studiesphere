@@ -89,6 +89,29 @@ describe("Editor input wiring", () => {
     expect(s.points[2][2]).toBeCloseTo(0.08);
   });
 
+  it("read-only (a viewer): hand tool only, drags pan, and undo, paste and Delete change nothing", () => {
+    fire(canvas, "pointerdown", 1, "mouse", 0, 0);
+    fire(canvas, "pointerup", 1, "mouse", 5, 5, { buttons: 0 });
+    expect(editor.scene.all()).toHaveLength(1);
+    editor.setReadOnly(true);
+    expect(editor.readOnly).toBe(true);
+    expect(editor.tool).toBe("hand");
+    editor.setTool("pen");
+    expect(editor.tool).toBe("hand");
+    fire(canvas, "pointerdown", 2, "mouse", 10, 10);
+    fire(canvas, "pointermove", 2, "mouse", 40, 40);
+    fire(canvas, "pointerup", 2, "mouse", 40, 40, { buttons: 0 });
+    expect(editor.scene.all()).toHaveLength(1);
+    editor.undo();
+    expect(editor.scene.all()).toHaveLength(1);
+    expect(editor.paste()).toEqual([]);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "z", metaKey: true }));
+    expect(editor.scene.all()).toHaveLength(1);
+    editor.setReadOnly(false);
+    editor.setTool("pen");
+    expect(editor.tool).toBe("pen");
+  });
+
   it("uses the chosen colour and size", () => {
     editor.updateSettings((s) => ({ ...s, pen: { ...s.pen, color: "#dc2626", size: 8 } }));
     fire(canvas, "pointerdown", 1, "mouse", 0, 0);

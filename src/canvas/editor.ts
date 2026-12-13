@@ -246,8 +246,25 @@ export class Editor {
     return this.toolId;
   }
 
+  private viewOnly = false;
+
+  /** True while the page can only be looked at (a viewer on a shared page). */
+  get readOnly(): boolean {
+    return this.viewOnly;
+  }
+
+  /**
+   * View-only: the hand tool only (pan and zoom), and no key or double tap changes the page. Changes from others
+   * still arrive through the scene.
+   */
+  setReadOnly(on: boolean): void {
+    if (this.viewOnly === on) return;
+    if (on) this.setTool("hand");
+    this.viewOnly = on;
+  }
+
   setTool(id: ToolId): void {
-    if (!this.tools[id]) return;
+    if (!this.tools[id] || (this.viewOnly && id !== "hand")) return;
     this.crop.cancel();
     this.cancelEyedropper();
     this.pendingSelect = null;
@@ -424,7 +441,7 @@ export class Editor {
 
   /** Pastes the clipboard centred at `at` (default: the Paste anchor, else the view centre) as one undo step. */
   paste(at?: [number, number]): string[] {
-    if (this.drawing || this.crop.active) return [];
+    if (this.viewOnly || this.drawing || this.crop.active) return [];
     this.text.commit();
     const spot = at ?? this.pasteAnchor ?? this.viewportCenter();
     this.setPasteAnchor(null);
@@ -676,7 +693,7 @@ export class Editor {
    * toolbar tap, so without this the typed text would be lost when undo removes or changes its box.
    */
   undo(): void {
-    if (this.drawing) return;
+    if (this.viewOnly || this.drawing) return;
     // Undo while cropping only abandons the crop.
     if (this.crop.active) {
       this.crop.cancel();
@@ -690,7 +707,7 @@ export class Editor {
   }
 
   redo(): void {
-    if (this.drawing) return;
+    if (this.viewOnly || this.drawing) return;
     if (this.crop.active) {
       this.crop.cancel();
       return;
@@ -907,7 +924,7 @@ export class Editor {
 
   /** Second quick tap on a text box: claim the pointer (no stroke) and edit on pointer up. */
   private detectDoubleTap(e: PointerEvent, kind: InputKind, sx: number, sy: number, touches: number, prevStroke: Change | null): boolean {
-    if (touches > 1 || this.pointers.size > 0 || !this.doubleTap.isSecond(sx, sy)) return false;
+    if (this.viewOnly || touches > 1 || this.pointers.size > 0 || !this.doubleTap.isSecond(sx, sy)) return false;
     const [wx, wy] = this.camera.screenToWorld(sx, sy);
     const textId = textAt(this.scene, wx, wy);
     if (!textId) return false;
@@ -988,6 +1005,8 @@ export class Editor {
     // While a modal dialog (the photo lightbox) is open its keys belong to it, wherever focus is (even on body):
     // no undo or delete behind it.
     if (e.type === "keydown" && document.querySelector('[aria-modal="true"]')) return;
+    // A viewer's keys only pan (Space below); undo, delete and the rest would change the page.
+    if (this.viewOnly && e.code !== "Space") return;
     if (e.type === "keydown" && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
       if (isEditable(e.target)) return;
       e.preventDefault();

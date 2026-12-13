@@ -213,6 +213,18 @@ export type Database = {
           },
         ];
       };
+      page_shares: {
+        Row: { page_id: string; owner_id: string; token: string; created_at: string };
+        Insert: { page_id: string; owner_id: string; token?: string; created_at?: string };
+        Update: { page_id?: string; owner_id?: string; token?: string; created_at?: string };
+        Relationships: [];
+      };
+      page_members: {
+        Row: { page_id: string; user_id: string; role: "viewer" | "editor"; joined_at: string };
+        Insert: { page_id: string; user_id: string; role?: "viewer" | "editor"; joined_at?: string };
+        Update: { page_id?: string; user_id?: string; role?: "viewer" | "editor"; joined_at?: string };
+        Relationships: [];
+      };
       page_snapshots: {
         Row: {
           id: string;
@@ -500,6 +512,18 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
+      share_page: { Args: { p_page: string }; Returns: string };
+      reset_page_share: { Args: { p_page: string }; Returns: string };
+      join_shared_page: { Args: { p_token: string }; Returns: string };
+      page_people: {
+        Args: { p_page: string };
+        Returns: { user_id: string; display_name: string | null; role: "owner" | "viewer" | "editor"; is_owner: boolean }[];
+      };
+      shared_with_me: {
+        Args: Record<PropertyKey, never>;
+        Returns: { page_id: string; title: string; owner_name: string | null; role: "viewer" | "editor"; updated_at: string }[];
+      };
+      touch_shared_page: { Args: { p_page: string }; Returns: undefined };
       admin_list_users: {
         Args: {
           p_search?: string | null;

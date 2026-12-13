@@ -11,6 +11,8 @@ import { t } from "@/i18n/en";
 import { IconButton, PillButton } from "@/ui/Button";
 import { Button } from "@/ui/kit";
 import { useSharePdf } from "@/features/share/useSharePdf";
+import { CollaborateDialog, collabApi } from "@/features/collab/CollaborateDialog";
+import { createBrowserClient } from "@/lib/supabase/client";
 import { Dialog } from "@/ui/Dialog";
 import { deletePageAction, duplicatePageAction, movePageAction, renamePageAction } from "./actions";
 import type { FormState } from "./form-error";
@@ -103,7 +105,7 @@ function DeletePageForm({ page, onDone, onCancel }: { page: PageRef; onDone: () 
 
 /**
  * The page's actions menu: a round button that opens an Astryx DropdownMenu (a popover with a pointer, a bottom sheet on a
- * phone): Open, Duplicate, Rename, Move to folder, Share as PDF, Delete. Astryx owns focus, Escape and arrow keys.
+ * phone): Open, Duplicate, Open collaborate, Rename, Move to folder, Share as PDF, Delete. Astryx owns focus, Escape and arrow keys.
  */
 export function PageActionsMenu({
   page,
@@ -119,7 +121,7 @@ export function PageActionsMenu({
   direction?: "up" | "down";
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [dialog, setDialog] = useState<"rename" | "move" | "delete" | null>(null);
+  const [dialog, setDialog] = useState<"rename" | "move" | "delete" | "collab" | null>(null);
   const [error, setError] = useState<FormState>(null);
   const [busy, setBusy] = useState(false);
   const pdf = useSharePdf(page);
@@ -183,6 +185,7 @@ export function PageActionsMenu({
           hasCloseOnSelect: false,
           isDisabled: busy,
         },
+        { label: t("collabOpen"), onClick: () => setDialog("collab") },
         { label: t("pageRename"), onClick: () => setDialog("rename") },
         { label: t("pageMove"), onClick: () => setDialog("move") },
         {
@@ -210,6 +213,16 @@ export function PageActionsMenu({
         <Dialog title={t("pageMoveTitle")} onClose={closeDialog}>
           <MovePageForm page={page} folders={folders} onDone={closeDialog} />
         </Dialog>
+      )}
+      {dialog === "collab" && (
+        <CollaborateDialog
+          pageId={page.id}
+          meId=""
+          isOwner
+          api={collabApi(createBrowserClient())}
+          origin={window.location.origin}
+          onClose={closeDialog}
+        />
       )}
       {dialog === "delete" && (
         <Dialog title={t("pageDeleteTitle")} onClose={closeDialog}>
