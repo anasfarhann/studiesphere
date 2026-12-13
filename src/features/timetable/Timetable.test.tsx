@@ -274,7 +274,8 @@ describe("review fixes", () => {
     // Last: a toast outlives its test, so the negative cases above must run before one is shown.
     it("shows a toast with a Show week link to that week's Monday", async () => {
       await saveOnce(vi.fn().mockResolvedValue(null), "15/12/2026");
-      expect(await screen.findByText("Added for Tue 15 Dec")).toBeInTheDocument();
+      // Astryx also copies the toast into a hidden live region for a moment; look at the toast itself.
+      expect(await screen.findByText("Added for Tue 15 Dec", { ignore: "script, style, [data-astryx-live-region]" })).toBeInTheDocument();
       expect(screen.getByText("Show week").closest("a")).toHaveAttribute("href", "/app/timetable?week=2026-12-14");
     });
   });
