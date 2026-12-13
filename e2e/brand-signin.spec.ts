@@ -7,9 +7,9 @@ test("the new logo renders on /", async ({ page }) => {
   const mark = brand.locator('svg[viewBox="0 0 100 100"]').first();
   await expect(mark).toBeVisible();
   await expect(mark.locator('path[d="M50 10 A20 20 0 0 0 50 50 A20 20 0 0 1 50 90"]')).toHaveCount(1);
-  const stroke = await mark.locator("circle").getAttribute("stroke");
-  const id = stroke!.match(/^url\(#(.+)\)$/)![1];
-  await expect(mark.locator(`linearGradient[id="${id}"]`)).toHaveCount(1);
+  // Flat biro blue from the theme accent, no gradient.
+  await expect(mark.locator("circle")).toHaveAttribute("stroke", "currentColor");
+  await expect(mark.locator("linearGradient")).toHaveCount(0);
   // The old wave-globe logo is gone.
   await expect(page.locator('path[d^="M4.5 9.5c5 2 10 2 15 0"]')).toHaveCount(0);
 });

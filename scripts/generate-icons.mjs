@@ -3,26 +3,25 @@
 import { Resvg } from "@resvg/resvg-js";
 import { writeFileSync } from "node:fs";
 
-/** App-icon tile: midnight violet, so the purple mark reads on any home-screen wallpaper. */
-const TILE = "#17132B";
-const STOPS = [["0", "#D9D2FF"], ["0.5", "#A597F4"], ["1", "#6E5CD8"]];
+/** App-icon tile: biro blue with the mark in paper white, so it reads on any home-screen wallpaper. */
+const TILE = "#2F4FD8";
+const PAPER = "#FAF8F4";
+/** Favicons sit on the browser's own tab colour: the mark alone, in biro blue. */
+const BLUE = "#2F4FD8";
 const strokeFor = (px) => (px <= 16 ? 15 : px <= 32 ? 13 : px <= 48 ? 12 : 11);
 
 /** The mark in its own 0..100 coordinate space, scaled to `markPx` and centred on a `canvas` square. */
-function markGroup(canvas, markPx) {
+function markGroup(canvas, markPx, color = PAPER) {
   const s = markPx / 100;
   const o = (canvas - markPx) / 2;
   const w = strokeFor(markPx);
   return `<g transform="translate(${o} ${o}) scale(${s})">
-    <defs><linearGradient id="g" x1="82" y1="12" x2="18" y2="88" gradientUnits="userSpaceOnUse">${STOPS.map(
-      ([off, c]) => `<stop offset="${off}" stop-color="${c}"/>`,
-    ).join("")}</linearGradient></defs>
-    <circle cx="50" cy="50" r="40" fill="none" stroke="url(#g)" stroke-width="${w}"/>
-    <path d="M50 10 A20 20 0 0 0 50 50 A20 20 0 0 1 50 90" fill="none" stroke="url(#g)" stroke-width="${w}" stroke-linecap="butt"/>
+    <circle cx="50" cy="50" r="40" fill="none" stroke="${color}" stroke-width="${w}"/>
+    <path d="M50 10 A20 20 0 0 0 50 50 A20 20 0 0 1 50 90" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="butt"/>
   </g>`;
 }
 
-/** Midnight-violet square (optionally rounded) with the mark at ~62 % (inside the maskable 80 % safe zone). */
+/** Biro-blue square (optionally rounded) with the mark at ~62 % (inside the maskable 80 % safe zone). */
 function iconSvg(size, { radius = 0, scale = 0.62 } = {}) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
   <rect width="${size}" height="${size}" rx="${radius}" fill="${TILE}"/>
@@ -33,7 +32,7 @@ function iconSvg(size, { radius = 0, scale = 0.62 } = {}) {
 
 /** Favicon frames: transparent, mark filling the frame (the ring's outer edge sits ~4 % in). */
 function faviconSvg(size) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${markGroup(size, size)}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${markGroup(size, size, BLUE)}</svg>`;
 }
 
 const png = (svg, size) => new Resvg(svg, { fitTo: { mode: "width", value: size } }).render().asPng();
