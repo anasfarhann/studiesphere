@@ -62,7 +62,7 @@ test("deck view: add-card fields are labelled and the list shows next reviews", 
   await expect(page.getByLabel("Back", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Add card" })).toBeVisible();
   await expect(page.getByText("in 3 days")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Host a quiz" }).or(page.getByRole("link", { name: "Host a quiz" }))).toBeVisible();
+  await expect(page.getByRole("button", { name: "Host a quiz" })).toHaveCount(0);
 });
 
 test("empty view: figure and New deck", async ({ page }) => {

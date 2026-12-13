@@ -6,7 +6,7 @@ export const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 export const CODE_LENGTH = 6;
 export const NAME_MAX = 24;
 export const SECONDS_OPTIONS = [10, 20, 30] as const;
-export const COUNT_OPTIONS = [5, 10, 20] as const;
+export const COUNT_OPTIONS = [5, 10, 20, 50] as const;
 export const LETTERS = ["A", "B", "C", "D"] as const;
 
 /** Uppercases, drops spaces, dashes and anything that is not a letter or digit, and keeps the first 6. */
@@ -116,7 +116,7 @@ export function pickOffset(headerOffset: number | null, serverNow: number | null
   return Math.abs(gap) > 2000 ? gap : 0;
 }
 
-/** Question counts on offer for a deck: 5/10/20 capped by its size, plus "all" when the deck is small. */
+/** Question counts on offer for a deck: 5/10/20/50 capped by its size, plus "all" when the deck has 50 or fewer. */
 export function questionCountOptions(cards: number): number[] {
   if (cards < 1) return [];
   const opts: number[] = COUNT_OPTIONS.filter((n) => n < cards);

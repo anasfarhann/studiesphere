@@ -3,6 +3,9 @@ import { quizCopy as c } from "@/features/quiz/copy";
 import { leaderboard } from "@/features/quiz/logic";
 import { QuizIndexView } from "@/features/quiz/QuizIndexView";
 import type { QuizFormState } from "@/features/quiz/actions";
+import type { QuizDeckActions } from "@/features/quiz/deck-client-actions";
+import type { DeckFormState, QuizDeckDetail, QuizDeckSummary } from "@/features/quiz/deck-types";
+import { QuizDeckView } from "@/features/quiz/QuizDeckView";
 import type { DeckOption, HostedRoom, QuizPlayer } from "@/features/quiz/types";
 import { HostFinished, HostLobby, HostQuestion, HostReveal, PlayerFinished, PlayerLobby, PlayerQuestion, PlayerReveal, RoomShell } from "@/features/quiz/views";
 import { AppRail } from "@/ui/AppRail";
@@ -13,14 +16,25 @@ const TITLE = "Cell biology basics";
 const ME = "u2";
 
 const decks: DeckOption[] = [
-  { id: "00000000-0000-4000-8000-000000000001", title: "Cell biology basics", cards: 24, distinctBacks: 24 },
-  { id: "00000000-0000-4000-8000-000000000002", title: "French verbs, irregular past participles", cards: 7, distinctBacks: 7 },
-  { id: "00000000-0000-4000-8000-000000000003", title: "Periodic table", cards: 1, distinctBacks: 1 },
+  { id: "00000000-0000-4000-8000-000000000001", title: "Cell biology basics", cards: 24 },
+  { id: "00000000-0000-4000-8000-000000000002", title: "French verbs, irregular past participles", cards: 7 },
+  { id: "00000000-0000-4000-8000-000000000003", title: "Periodic table", cards: 0 },
 ];
 const rooms: HostedRoom[] = [
   { id: "r1", title: "Cell biology basics", code: "K7QMXP", status: "lobby", createdAt: "2026-12-06T10:00:00Z" },
   { id: "r2", title: "French verbs, irregular past participles", code: "B4TWQE", status: "finished", createdAt: "2026-12-02T15:30:00Z" },
 ];
+
+const quizDecks: QuizDeckSummary[] = decks.map((d) => ({ id: d.id, title: d.title, questions: d.cards, updatedAt: "2026-12-06T10:00:00Z" }));
+const quizDeck: QuizDeckDetail = {
+  id: decks[0].id,
+  title: decks[0].title,
+  questions: [
+    { id: "q1", prompt: "Which organelle makes most of the cell's ATP?", options: ["Ribosome", "Mitochondrion", "Golgi apparatus", "Lysosome"], correct: 1 },
+    { id: "q2", prompt: "Plant cells have a cell wall.", options: ["True", "False"], correct: 0 },
+    { id: "q3", prompt: "Where is DNA kept in a eukaryotic cell?", options: ["Nucleus", "Cytoplasm", "Cell membrane"], correct: 0 },
+  ],
+};
 
 const players: QuizPlayer[] = [
   { user_id: "u1", display_name: "Maya", score: 2610, joined_at: "2026-12-06T10:00:01Z" },
@@ -44,6 +58,20 @@ async function devAction(): Promise<QuizFormState> {
   "use server";
   return { error: c.errors.generic, field: "code" };
 }
+
+async function devDeck(): Promise<DeckFormState> {
+  "use server";
+  return null;
+}
+
+const devDeckActions: QuizDeckActions = {
+  createDeck: devDeck,
+  renameDeck: devDeck,
+  deleteDeck: devDeck,
+  createQuestion: devDeck,
+  updateQuestion: devDeck,
+  deleteQuestion: devDeck,
+};
 
 async function devEnd() {
   "use server";
@@ -126,6 +154,9 @@ export default async function DevQuizPage({ searchParams }: { searchParams: Prom
         </RoomShell>
       );
       break;
+    case "deck":
+      content = <QuizDeckView deck={one(params.questions) === "none" ? { ...quizDeck, questions: [] } : quizDeck} actions={devDeckActions} />;
+      break;
     default:
       content = (
         <QuizIndexView
@@ -136,6 +167,9 @@ export default async function DevQuizPage({ searchParams }: { searchParams: Prom
           initialCode={one(params.code) ?? ""}
           initialName="Anas"
           initialDeck={one(params.deck)}
+          quizDecks={one(params.decks) === "none" ? [] : quizDecks}
+          deckActions={devDeckActions}
+          newDeckOpen={one(params.new) === "1"}
         />
       );
   }

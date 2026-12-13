@@ -48,9 +48,3 @@ export function parseGrade(raw: unknown): Result<Grade> {
   const n = typeof raw === "string" ? Number(raw) : raw;
   return isGrade(n) ? { ok: true, value: n } : { ok: false, error: copy.invalidGrade };
 }
-
-/** A deck can host a quiz when it has at least two cards whose backs differ (wrong choices come from other backs). */
-export function canHostQuiz(cards: { back: string }[]): boolean {
-  const backs = new Set(cards.map((c) => c.back.trim().toLowerCase()).filter(Boolean));
-  return backs.size >= 2;
-}

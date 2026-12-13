@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import type { DeckSummary } from "@/features/flashcards/types";
 import { Home } from "@/features/home/Home";
+import type { QuizDeckSummary } from "@/features/quiz/deck-types";
 import { SUBJECT_COLORS } from "@/features/library/colors";
 import type { HostedRoom } from "@/features/quiz/types";
 import type { TimetableEntry } from "@/features/timetable/types";
@@ -26,12 +27,17 @@ const rooms: HostedRoom[] = [
   { id: "r2", title: "Cell biology", code: "M3RT9A", status: "finished", createdAt: new Date().toISOString() },
 ];
 
+const quizDecks: QuizDeckSummary[] = [
+  { id: "q1", title: "Cell biology", questions: 12, updatedAt: new Date().toISOString() },
+  { id: "q2", title: "Organic reactions", questions: 30, updatedAt: new Date().toISOString() },
+];
+
 /** Dev-only Home with fixture data and no sign-in, used by e2e layout tests. 404 in production. */
 export default function DevHomePage() {
   if (process.env.NODE_ENV === "production") notFound();
   return (
     <ShellFrame rail={<AppRail active="home" />}>
-      <Home name="Anas" recent={recent} folders={folders} classes={classes} decks={decks} rooms={rooms} />
+      <Home name="Anas" recent={recent} folders={folders} classes={classes} decks={decks} rooms={rooms} quizDecks={quizDecks} />
     </ShellFrame>
   );
 }

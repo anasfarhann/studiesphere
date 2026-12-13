@@ -314,6 +314,45 @@ export type Database = {
         };
         Relationships: [];
       };
+      quiz_decks: {
+        Row: { id: string; owner_id: string; title: string; created_at: string; updated_at: string };
+        Insert: { id?: string; owner_id?: string; title: string; created_at?: string; updated_at?: string };
+        Update: { id?: string; owner_id?: string; title?: string; created_at?: string; updated_at?: string };
+        Relationships: [];
+      };
+      quiz_deck_questions: {
+        Row: {
+          id: string;
+          deck_id: string;
+          owner_id: string;
+          prompt: string;
+          options: string[];
+          correct: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          deck_id: string;
+          owner_id?: string;
+          prompt: string;
+          options: string[];
+          correct: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          deck_id?: string;
+          owner_id?: string;
+          prompt?: string;
+          options?: string[];
+          correct?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       decks: {
         Row: {
           id: string;
@@ -595,6 +634,10 @@ export type Database = {
         Returns: undefined;
       };
       touch_last_seen: { Args: Record<PropertyKey, never>; Returns: undefined };
+      create_quiz_room_from_deck: {
+        Args: { p_deck: string; p_seconds?: number; p_count?: number };
+        Returns: { room_id: string; room_code: string }[];
+      };
       create_quiz_room: {
         Args: { p_deck: string; p_seconds?: number; p_count?: number };
         Returns: { room_id: string; room_code: string }[];

@@ -31,20 +31,20 @@ export async function joinRoomAction(_prev: QuizFormState, form: FormData): Prom
   redirect(`/app/quiz/${roomId}`);
 }
 
-/** Builds a room from one of the user's decks, then opens it as host. */
+/** Builds a room from one of the user's quiz decks, then opens it as host. */
 export async function createRoomAction(_prev: QuizFormState, form: FormData): Promise<QuizFormState> {
   await getUser(); // redirects to /login when signed out
   const deck = text(form, "deck");
   const seconds = Number(text(form, "seconds"));
   const count = Number(text(form, "count"));
   const okSeconds = (SECONDS_OPTIONS as readonly number[]).includes(seconds);
-  // Counts are 5/10/20, or a whole small deck (1 to 20).
+  // Counts are 5/10/20/50, or a whole deck of up to 50.
   const okCount = Number.isInteger(count) && count >= 1 && count <= COUNT_OPTIONS[COUNT_OPTIONS.length - 1];
   if (!isUuid(deck) || !okSeconds || !okCount) return { error: quizCopy.errors.bad_settings, field: "deck" };
   const db = await createServerClient();
   let roomId: string;
   try {
-    const { data, error } = await db.rpc("create_quiz_room", { p_deck: deck, p_seconds: seconds, p_count: count });
+    const { data, error } = await db.rpc("create_quiz_room_from_deck", { p_deck: deck, p_seconds: seconds, p_count: count });
     if (error || !data?.[0]) throw error ?? new Error("no_room");
     roomId = data[0].room_id;
   } catch (e) {

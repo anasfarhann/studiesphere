@@ -1,24 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { summarizeDecks } from "./queries";
+import { summarizeQuizDecks } from "./queries";
 
-describe("summarizeDecks", () => {
-  it("counts cards and distinct backs per deck", () => {
+describe("summarizeQuizDecks", () => {
+  it("counts questions per quiz deck, keeping the decks' order", () => {
     const decks = [
-      { id: "a", title: "A" },
-      { id: "b", title: "B" },
-      { id: "c", title: "C" },
+      { id: "a", title: "A", updated_at: "2026-12-12" },
+      { id: "b", title: "B", updated_at: "2026-12-11" },
     ];
-    const cards = [
-      { deck_id: "a", back: "x" },
-      { deck_id: "a", back: "y" },
-      { deck_id: "a", back: "x" },
-      { deck_id: "b", back: "same" },
-      { deck_id: "b", back: "same" },
-    ];
-    expect(summarizeDecks(decks, cards)).toEqual([
-      { id: "a", title: "A", cards: 3, distinctBacks: 2 },
-      { id: "b", title: "B", cards: 2, distinctBacks: 1 },
-      { id: "c", title: "C", cards: 0, distinctBacks: 0 },
+    expect(summarizeQuizDecks(decks, [{ deck_id: "a" }, { deck_id: "a" }, { deck_id: "x" }])).toEqual([
+      { id: "a", title: "A", questions: 2, updatedAt: "2026-12-12" },
+      { id: "b", title: "B", questions: 0, updatedAt: "2026-12-11" },
     ]);
   });
 });

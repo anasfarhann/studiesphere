@@ -112,7 +112,9 @@ describe("view state", () => {
 
 describe("question counts", () => {
   it("offers 5/10/20 capped by deck size, plus all for small decks", () => {
-    expect(questionCountOptions(50)).toEqual([5, 10, 20]);
+    expect(questionCountOptions(100)).toEqual([5, 10, 20, 50]);
+    expect(questionCountOptions(50)).toEqual([5, 10, 20, 50]);
+    expect(questionCountOptions(30)).toEqual([5, 10, 20, 30]);
     expect(questionCountOptions(20)).toEqual([5, 10, 20]);
     expect(questionCountOptions(10)).toEqual([5, 10]);
     expect(questionCountOptions(7)).toEqual([5, 7]);

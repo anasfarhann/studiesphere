@@ -26,7 +26,7 @@ import { deckHref } from "./DecksView";
 import styles from "./flashcards.module.css";
 import { dueWords } from "./summary";
 import type { Card as CardT, DeckDetail, FormState } from "./types";
-import { BACK_MAX, FRONT_MAX, TITLE_MAX, canHostQuiz, validateCard, validateDeckTitle } from "./validate";
+import { BACK_MAX, FRONT_MAX, TITLE_MAX, validateCard, validateDeckTitle } from "./validate";
 import { nativeInputProps } from "@/ui/nativeProps";
 
 const nativeTitle = nativeInputProps({ required: true, maxLength: TITLE_MAX });
@@ -47,12 +47,10 @@ export function DeckView({
 }) {
   const [dialog, setDialog] = useState<"rename" | "delete" | null>(null);
   const close = () => setDialog(null);
-  // A deck someone shared: only its owner renames, deletes, files it or hosts a quiz; viewers only read and practise.
+  // A deck someone shared: only its owner renames, deletes or files it; viewers only read and practise.
   const role = deck.role ?? "owner";
   const isOwner = role === "owner";
   const canEdit = role !== "viewer";
-  const quiz = isOwner && canHostQuiz(deck.cardList);
-  const hintId = useId();
   const headingId = useId();
   const at = new Date(now);
   return (
@@ -90,30 +88,12 @@ export function DeckView({
               </HStack>
             </VStack>
           </HStack>
-          <VStack gap={1.5}>
-            <HStack wrap="wrap" vAlign="center" gap={2}>
-              <ButtonLink href={`${deckHref(deck.id)}/study`} icon="play">
-                {copy.study}
-              </ButtonLink>
-              {quiz ? (
-                <ButtonLink href={`/app/quiz?deck=${deck.id}`} variant="secondary" icon="trophy">
-                  {copy.hostQuiz}
-                </ButtonLink>
-              ) : isOwner ? (
-                <Button variant="secondary" icon="trophy" disabled aria-describedby={hintId}>
-                  {copy.hostQuiz}
-                </Button>
-              ) : null}
-              {meId && deck.ownerId && (
-                <ShareItemButton kind="deck" itemId={deck.id} meId={meId} isOwner={isOwner} leftHref="/app/flashcards" />
-              )}
-            </HStack>
-            {isOwner && !quiz && (
-              <Text as="p" id={hintId} type="supporting">
-                {copy.hostQuizHint}
-              </Text>
-            )}
-          </VStack>
+          <HStack wrap="wrap" vAlign="center" gap={2}>
+            <ButtonLink href={`${deckHref(deck.id)}/study`} icon="play">
+              {copy.study}
+            </ButtonLink>
+            {meId && deck.ownerId && <ShareItemButton kind="deck" itemId={deck.id} meId={meId} isOwner={isOwner} leftHref="/app/flashcards" />}
+          </HStack>
         </HStack>
         {isOwner && (
           <HStack wrap="wrap" gap={1}>

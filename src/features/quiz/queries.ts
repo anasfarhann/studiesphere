@@ -1,30 +1,50 @@
 import "server-only";
 import { getUser } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
-import { NAME_MAX } from "./logic";
+import type { QuizDeckDetail, QuizDeckSummary } from "./deck-types";
+import { isUuid, NAME_MAX } from "./logic";
 import type { DeckOption, HostedRoom, QuizPlayer, QuizRoomRow } from "./types";
 
-/** The signed-in user's decks with card counts and how many distinct backs each has (a room needs >= 2). */
+/** The signed-in user's quiz decks with question counts, most recently changed first (a room needs >= 1 question). */
 export async function getHostDecks(): Promise<DeckOption[]> {
-  const user = await getUser();
-  const db = await createServerClient();
-  const [{ data: decks }, { data: cards }] = await Promise.all([
-    db.from("decks").select("id, title, updated_at").eq("owner_id", user.id).order("updated_at", { ascending: false }),
-    db.from("cards").select("deck_id, back").eq("owner_id", user.id).limit(10000),
-  ]);
-  return summarizeDecks(decks ?? [], cards ?? []);
+  return (await listQuizDecks()).map((d) => ({ id: d.id, title: d.title, cards: d.questions }));
 }
 
-/** Pure: joins decks with their cards. */
-export function summarizeDecks(decks: { id: string; title: string }[], cards: { deck_id: string; back: string }[]): DeckOption[] {
-  const byDeck = new Map<string, { n: number; backs: Set<string> }>();
-  for (const c of cards) {
-    const e = byDeck.get(c.deck_id) ?? { n: 0, backs: new Set<string>() };
-    e.n += 1;
-    e.backs.add(c.back);
-    byDeck.set(c.deck_id, e);
-  }
-  return decks.map((d) => ({ id: d.id, title: d.title, cards: byDeck.get(d.id)?.n ?? 0, distinctBacks: byDeck.get(d.id)?.backs.size ?? 0 }));
+/** The signed-in user's quiz decks, most recently changed first, with how many questions each holds. */
+export async function listQuizDecks(): Promise<QuizDeckSummary[]> {
+  const user = await getUser();
+  const db = await createServerClient();
+  const [decks, questions] = await Promise.all([
+    db.from("quiz_decks").select("id, title, updated_at").eq("owner_id", user.id).order("updated_at", { ascending: false }),
+    db.from("quiz_deck_questions").select("deck_id").eq("owner_id", user.id).limit(100000),
+  ]);
+  // Before the quiz decks migration runs, nobody has any.
+  if (decks.error || questions.error) return [];
+  return summarizeQuizDecks(decks.data ?? [], questions.data ?? []);
+}
+
+/** Pure: joins quiz decks with their question counts. */
+export function summarizeQuizDecks(decks: { id: string; title: string; updated_at: string }[], questions: { deck_id: string }[]): QuizDeckSummary[] {
+  const counts = new Map<string, number>();
+  for (const q of questions) counts.set(q.deck_id, (counts.get(q.deck_id) ?? 0) + 1);
+  return decks.map((d) => ({ id: d.id, title: d.title, questions: counts.get(d.id) ?? 0, updatedAt: d.updated_at }));
+}
+
+/** One quiz deck with its questions in the order written, or null when it doesn't exist or isn't the user's. */
+export async function getQuizDeck(deckId: string): Promise<QuizDeckDetail | null> {
+  await getUser();
+  if (!isUuid(deckId)) return null;
+  const db = await createServerClient();
+  const deck = await db.from("quiz_decks").select("id, title").eq("id", deckId).maybeSingle();
+  if (deck.error || !deck.data) return null;
+  const qs = await db
+    .from("quiz_deck_questions")
+    .select("id, prompt, options, correct")
+    .eq("deck_id", deckId)
+    .order("created_at", { ascending: true })
+    .order("id", { ascending: true });
+  if (qs.error) throw new Error(qs.error.message);
+  return { id: deck.data.id, title: deck.data.title, questions: (qs.data ?? []).map((q) => ({ id: q.id, prompt: q.prompt, options: q.options, correct: q.correct })) };
 }
 
 export async function getHostedRooms(limit = 10): Promise<HostedRoom[]> {

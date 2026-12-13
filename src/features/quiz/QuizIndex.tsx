@@ -99,7 +99,7 @@ function Segments({ legend, name, options, value, onChange, format }: { legend: 
   );
 }
 
-const usable = (d: DeckOption) => d.distinctBacks >= 2;
+const usable = (d: DeckOption) => d.cards >= 1;
 
 /** Host: pick a deck, how many questions and how long each lasts. */
 export function HostPanel({ action, decks, initialDeck }: { action: FormAction; decks: DeckOption[]; initialDeck?: string }) {
@@ -137,7 +137,7 @@ export function HostPanel({ action, decks, initialDeck }: { action: FormAction; 
             <Text as="p" weight="medium">
               {c.noDecksTitle}
             </Text>
-            <ButtonLink href="/app/flashcards" variant="secondary" icon="cards">
+            <ButtonLink href="/app/quiz?new=1" variant="secondary" icon="plus">
               {c.noDecksAction}
             </ButtonLink>
           </VStack>

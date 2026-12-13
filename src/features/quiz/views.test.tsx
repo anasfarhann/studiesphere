@@ -51,15 +51,15 @@ describe("JoinPanel", () => {
 
 describe("HostPanel", () => {
   const decks: DeckOption[] = [
-    { id: "d1", title: "Big deck", cards: 30, distinctBacks: 30 },
-    { id: "d2", title: "Small deck", cards: 7, distinctBacks: 7 },
-    { id: "d3", title: "Tiny deck", cards: 1, distinctBacks: 1 },
+    { id: "d1", title: "Big deck", cards: 30 },
+    { id: "d2", title: "Small deck", cards: 7 },
+    { id: "d3", title: "Tiny deck", cards: 0 },
   ];
   const submitted = (container: HTMLElement, name: string) => (container.querySelector(`input[name=${name}]`) as HTMLInputElement).value;
   it("disables decks that are too small, with the reason, and preselects ?deck", () => {
     const { container } = render(<HostPanel action={noop} decks={decks} initialDeck="d2" />);
     expect(submitted(container, "deck")).toBe("d2");
-    fireEvent.click(screen.getByRole("combobox", { name: /Deck/ }));
+    fireEvent.click(screen.getByRole("combobox", { name: /Quiz deck/ }));
     const tiny = screen.getByRole("option", { name: /Tiny deck/ });
     expect(tiny).toHaveAttribute("aria-disabled", "true");
     expect(tiny.textContent).toContain(c.deckTooSmall);
@@ -79,14 +79,14 @@ describe("HostPanel", () => {
   it("resets the count when the deck changes and the old count is not on offer", () => {
     const { container } = render(<HostPanel action={noop} decks={decks} initialDeck="d1" />);
     fireEvent.click(screen.getByRole("radio", { name: "20" }));
-    fireEvent.click(screen.getByRole("combobox", { name: /Deck/ }));
+    fireEvent.click(screen.getByRole("combobox", { name: /Quiz deck/ }));
     fireEvent.click(screen.getByRole("option", { name: "Small deck" }));
     expect(screen.getByRole("radio", { name: c.allCards(7) })).toHaveAttribute("aria-checked", "true");
     expect(submitted(container, "count")).toBe("7");
   });
-  it("links to flashcards when there are no decks", () => {
+  it("offers a new quiz deck when there are none", () => {
     render(<HostPanel action={noop} decks={[]} />);
-    expect(screen.getByRole("link", { name: c.noDecksAction })).toHaveAttribute("href", "/app/flashcards");
+    expect(screen.getByRole("link", { name: c.noDecksAction })).toHaveAttribute("href", "/app/quiz?new=1");
   });
 });
 

@@ -82,11 +82,18 @@ describe("Home", () => {
     expect(within(section("Quiz room")).getByRole("link", { name: "Friday quiz, Code ABC123, Finished" }).getAttribute("href")).toBe("/app/quiz/r1");
   });
 
+  it("Quiz room lists quiz decks after hosted rooms", () => {
+    render(<Home {...props} quizDecks={[{ id: "q1", title: "Cell parts", questions: 4, updatedAt: now.toISOString() }]} />);
+    const links = within(section("Quiz room")).getAllByRole("link").map((l) => l.getAttribute("href"));
+    expect(links.indexOf("/app/quiz/r1")).toBeLessThan(links.indexOf("/app/quiz/decks/q1"));
+    expect(within(section("Quiz room")).getByRole("link", { name: "Cell parts, 4 questions, Quiz deck" })).toBeTruthy();
+  });
+
   it("an empty section says what will show up there", () => {
     render(<Home {...props} recent={[]} decks={[]} rooms={[]} classes={[]} />);
     expect(screen.getByText("Pages you make will show up here.")).toBeTruthy();
     expect(screen.getByText("No classes in the next 7 days.")).toBeTruthy();
     expect(screen.getByText("Your flashcard decks will show up here.")).toBeTruthy();
-    expect(screen.getByText("Quiz rooms you host will show up here.")).toBeTruthy();
+    expect(screen.getByText("Your quiz decks and the rooms you host will show up here.")).toBeTruthy();
   });
 });
