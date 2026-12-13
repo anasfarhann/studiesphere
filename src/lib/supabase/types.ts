@@ -33,6 +33,7 @@ export type Database = {
           onboarded_at: string | null;
           is_admin: boolean;
           last_seen_at: string | null;
+          pro_until: string | null;
         };
         Insert: {
           id: string;
@@ -51,6 +52,7 @@ export type Database = {
           onboarded_at?: string | null;
           is_admin?: boolean;
           last_seen_at?: string | null;
+          pro_until?: string | null;
         };
         Update: {
           id?: string;
@@ -69,6 +71,7 @@ export type Database = {
           onboarded_at?: string | null;
           is_admin?: boolean;
           last_seen_at?: string | null;
+          pro_until?: string | null;
         };
         Relationships: [];
       };
@@ -613,6 +616,33 @@ export type Database = {
           last_seen_at: string | null;
           storage_bytes: number;
           total_count: number;
+        }[];
+      };
+      my_plan: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          is_pro: boolean;
+          plan: string;
+          pro_until: string | null;
+          pages: number;
+          decks: number;
+          quiz_decks: number;
+          storage_bytes: number;
+          storage_limit: number;
+        }[];
+      };
+      redeem_promo_code: { Args: { p_code: string }; Returns: string };
+      admin_create_promo_codes: { Args: { p_count: number; p_months: number; p_note?: string | null }; Returns: string[] };
+      admin_list_promo_codes: {
+        Args: { p_limit?: number };
+        Returns: {
+          code: string;
+          months: number;
+          note: string | null;
+          created_at: string;
+          redeemed_at: string | null;
+          redeemed_by_name: string | null;
+          redeemed_by_email: string | null;
         }[];
       };
       admin_stats: {

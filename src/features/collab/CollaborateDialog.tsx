@@ -9,6 +9,8 @@ import { Text } from "@astryxdesign/core/Text";
 import { VisuallyHidden } from "@astryxdesign/core/VisuallyHidden";
 import { VStack } from "@astryxdesign/core/VStack";
 import QRCode from "qrcode";
+import { planCopy } from "@/features/plans/copy";
+import { planLimitOf } from "@/features/plans/limits";
 import { t } from "@/i18n/en";
 import { Dialog } from "@/ui/Dialog";
 import { Button } from "@/ui/kit";
@@ -133,8 +135,9 @@ export function CollaborateDialog({
       const [tok, list] = await Promise.all([isOwner ? api.share(targetId) : Promise.resolve(null), api.people(targetId)]);
       setToken(tok);
       setPeople(list);
-    } catch {
-      setError(t("collabError"));
+    } catch (e) {
+      // Sharing needs Pro; say so rather than "try again".
+      setError(planLimitOf(e instanceof Error ? e.message : null) === "sharing" ? planCopy.limit.sharing : t("collabError"));
     }
   }, [api, targetId, isOwner]);
 
@@ -150,8 +153,8 @@ export function CollaborateDialog({
     setError(null);
     try {
       await fn();
-    } catch {
-      setError(t("collabActionError"));
+    } catch (e) {
+      setError(planLimitOf(e instanceof Error ? e.message : null) === "sharing" ? planCopy.limit.sharing : t("collabActionError"));
     } finally {
       setBusy(false);
     }

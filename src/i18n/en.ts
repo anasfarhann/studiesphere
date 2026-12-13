@@ -270,6 +270,7 @@ export const en = {
   photoUploadFailed: "Couldn't upload — tap to retry",
   photoUnreadable: "Couldn't read this image",
   attachmentTooLarge: "This file is larger than 50 MB",
+  attachmentStorageFull: "Couldn't upload. Your storage may be full: the Free plan has 2 GB and Pro has 10 GB.",
   photoStatusLabel: "Photo upload status",
   photoPickerLabel: "Choose a photo",
   photoBroken: "Image unavailable",

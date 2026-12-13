@@ -234,7 +234,8 @@ export class AudioRecorder {
           await this.holdOversize(pending);
         } else {
           // The entry stays in the outbox: retry now, or recovery on the next visit.
-          this.setStatus({ kind: "error", message: t("audioUploadFailed"), retryable: true });
+          const full = e instanceof AttachmentError && e.code === "storage_full";
+          this.setStatus({ kind: "error", message: full ? e.message : t("audioUploadFailed"), retryable: true });
         }
         return;
       }

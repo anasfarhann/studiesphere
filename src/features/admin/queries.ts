@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { getMyProfile, type MyProfile } from "@/features/account/profile";
 import { ROLES, type Role } from "@/lib/site";
 import { createServerClient } from "@/lib/supabase/server";
-import { ADMIN_PAGE_SIZE, PLANS, SEARCH_MAX, type AdminQuery, type AdminStats, type AdminUser } from "./types";
+import { ADMIN_PAGE_SIZE, PLANS, SEARCH_MAX, type AdminQuery, type AdminStats, type AdminUser, type PromoCode } from "./types";
 
 /** Only admins pass. Everyone else sees the 404 page, before any admin RPC runs. */
 export async function requireAdmin(): Promise<MyProfile> {
@@ -48,4 +48,12 @@ export async function loadAdmin(q: AdminQuery): Promise<{ users: AdminUser[]; to
   const s = stats.data?.[0];
   if (!s) throw new Error("Could not load stats: no row returned");
   return { users, total: users[0]?.total_count ?? 0, stats: s };
+}
+
+/** The newest promo codes. Before the plans migration runs there are none, so an error reads as an empty list. */
+export async function loadPromoCodes(limit = 50): Promise<PromoCode[]> {
+  const supabase = await createServerClient();
+  const { data, error } = await supabase.rpc("admin_list_promo_codes", { p_limit: limit });
+  if (error) return [];
+  return data ?? [];
 }

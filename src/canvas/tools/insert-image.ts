@@ -125,7 +125,8 @@ export class PhotoInserter {
         this.pending = null;
         this.setStatus({ kind: "error", message: e.message, retryable: false });
       } else {
-        this.setStatus({ kind: "error", message: t("photoUploadFailed"), retryable: true });
+        const full = e instanceof AttachmentError && e.code === "storage_full";
+        this.setStatus({ kind: "error", message: full ? e.message : t("photoUploadFailed"), retryable: true });
       }
     }
   }
