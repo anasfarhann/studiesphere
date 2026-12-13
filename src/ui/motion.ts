@@ -2,12 +2,14 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import styles from "./motion.module.css";
 
 /**
- * Shared motion classes (see motion.module.css): `pageIn` (the route templates' page arrival), `riseIn` (cards, with
+ * Shared motion classes (see motion.module.css): `pageIn` (the route templates' page arrival), `pageInstant` (the
+ * app shell's screens, which switch with no rise), `riseIn` (cards, with
  * staggerStyle), `slideFromRight` / `slideFromLeft` (timetable week change), `pulseOnce` (the canvas Saved dot).
  * Each ends at the static layout and turns into a plain fade under reduced motion.
  */
 export const motion = {
   pageIn: styles.pageIn,
+  pageInstant: styles.pageInstant,
   riseIn: styles.riseIn,
   slideFromRight: styles.slideFromRight,
   slideFromLeft: styles.slideFromLeft,
