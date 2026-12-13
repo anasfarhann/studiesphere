@@ -200,9 +200,10 @@ function Home() {
           {[0, 1].map((i) => (
             <Card key={i} padding={5}>
               <VStack gap={1}>
-                <Block w="calc(var(--spacing-8) * 2)" h={tok(4)} i={i} />
+                {/* Line heights of the class card: a supporting line, a large title, a supporting line. */}
+                <Block w="calc(var(--spacing-8) * 2)" h={tok(5)} i={i} />
                 <Block w="60%" h={tok(6)} i={i + 1} />
-                <Block w="45%" h={tok(4)} i={i + 2} />
+                <Block w="45%" h={tok(5)} i={i + 2} />
               </VStack>
             </Card>
           ))}
