@@ -712,6 +712,26 @@
   }
   }
 }
+
+@media (pointer: coarse) {
+  @scope ([data-astryx-theme="notebook"]) to ([data-astryx-theme]) {
+    .astryx-text-input {
+    font-size: 1rem;
+  }
+
+    .astryx-text-area {
+    font-size: 1rem;
+  }
+
+    .astryx-number-input {
+    font-size: 1rem;
+  }
+
+    .astryx-selector-search {
+    font-size: 1rem;
+  }
+  }
+}
 }
 
 @layer astryx-theme {

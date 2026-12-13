@@ -92,3 +92,14 @@ body {
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
     env(safe-area-inset-left);
 }
+
+/*
+ * iPad and phone: a long press on a button (common with Apple Pencil) neither selects its label nor opens the
+ * callout menu, and a tap shows no grey flash; Astryx already draws its own press. Text fields are not buttons, so
+ * they keep selection.
+ */
+:where(button, [role="button"], [role="tab"], [role="switch"], .astryx-button) {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+}

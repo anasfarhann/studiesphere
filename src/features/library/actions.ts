@@ -7,7 +7,8 @@ import { createServerClient } from "@/lib/supabase/server";
 import { SUBJECT_COLORS } from "./colors";
 import { toFormError, type FormState } from "./form-error";
 import { deletePage, duplicatePage, movePage, renamePage } from "./page-ops";
-import { ensureFolderNotebook, ensureQuickNotebook, quickPageTitle } from "./quick-notes";
+import { t } from "@/i18n/en";
+import { ensureFolderNotebook, ensureQuickNotebook } from "./quick-notes";
 import { SupabaseLibraryRepo } from "./supabase-repo";
 
 async function repo() {
@@ -64,7 +65,7 @@ export async function createFolderPageAction(folderId: string, _prev: FormState,
   let id: string;
   try {
     const notebookId = await ensureFolderNotebook(supabase, user.id, folderId);
-    id = (await new SupabaseLibraryRepo(supabase).createPage(notebookId, quickPageTitle(new Date(), form.get("tz")))).id;
+    id = (await new SupabaseLibraryRepo(supabase).createPage(notebookId, t("untitledPage"))).id;
   } catch (e) {
     return toFormError(e);
   }
@@ -79,7 +80,7 @@ export async function createQuickPageAction(_prev: FormState, form: FormData): P
   let id: string;
   try {
     const notebookId = await ensureQuickNotebook(supabase, user.id);
-    id = (await new SupabaseLibraryRepo(supabase).createPage(notebookId, quickPageTitle(new Date(), form.get("tz")))).id;
+    id = (await new SupabaseLibraryRepo(supabase).createPage(notebookId, t("untitledPage"))).id;
   } catch (e) {
     // Shown inline next to the button (NewPageForm).
     return toFormError(e);

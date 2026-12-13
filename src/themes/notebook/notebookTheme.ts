@@ -32,4 +32,21 @@ export const notebookTheme = defineTheme({
 
     "--color-border": ["#E2DDD3", "#FFFFFF1A"],
   },
+  adaptations: {
+    rules: [
+      {
+        // iPad Safari zooms into any field under 16px when it gets focus. Neutral already raises body text to 1rem on
+        // touch screens below 1024px; this keeps fields at 1rem on a large iPad too.
+        when: { pointer: "coarse" },
+        value: {
+          components: {
+            "text-input": { base: { fontSize: "1rem" } },
+            "text-area": { base: { fontSize: "1rem" } },
+            "number-input": { base: { fontSize: "1rem" } },
+            "selector-search": { base: { fontSize: "1rem" } },
+          },
+        },
+      },
+    ],
+  },
 });

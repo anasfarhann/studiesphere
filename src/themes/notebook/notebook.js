@@ -511,6 +511,35 @@ export const notebookTheme = {
             }
           }
         }
+      },
+      {
+        "when": {
+          "pointer": "coarse"
+        },
+        "value": {
+          "components": {
+            "text-input": {
+              "base": {
+                "fontSize": "1rem"
+              }
+            },
+            "text-area": {
+              "base": {
+                "fontSize": "1rem"
+              }
+            },
+            "number-input": {
+              "base": {
+                "fontSize": "1rem"
+              }
+            },
+            "selector-search": {
+              "base": {
+                "fontSize": "1rem"
+              }
+            }
+          }
+        }
       }
     ]
   },

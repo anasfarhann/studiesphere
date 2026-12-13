@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore, type CSSProperties } from "react";
 import { AspectRatio } from "@astryxdesign/core/AspectRatio";
 import { ClickableCard } from "@astryxdesign/core/ClickableCard";
 import { Grid } from "@astryxdesign/core/Grid";
@@ -64,8 +64,9 @@ export function RecentCard({ page, today, folders, rise }: { page: RecentPage; t
         data-press=""
       >
         <VStack gap={3}>
-          {/* The paper: the page's real preview, on the folder's colour; no Astryx component paints a bordered sheet. */}
-          <div className={styles.paper} style={{ background: subjectHueToken(page.tint) }}>
+          {/* The paper: the page's real preview, or a dotted sheet, with the folder's colour as a thin tab on its edge
+              (the folder's name is in the caption, so the colour is never the only cue). */}
+          <div className={styles.paper} data-tab="" style={{ "--paper-tab": subjectHueToken(page.tint) } as CSSProperties}>
             <AspectRatio ratio={2}>
               <PagePreview src={page.previewUrl} fallback={null} />
             </AspectRatio>

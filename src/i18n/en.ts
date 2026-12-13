@@ -132,7 +132,7 @@ export const en = {
   colorMint: "Mint",
   colorSky: "Sky",
   colorButter: "Butter",
-  untitledPage: "Untitled",
+  untitledPage: "Untitled page",
   pageCopyTitle: "{title} (copy)",
   pageActions: "Actions for {title}",
   pageActionsMenu: "Page actions",

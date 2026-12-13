@@ -82,20 +82,3 @@ export async function ensureQuickNotebook(db: Client, ownerId: string): Promise<
   if (!subject) throw new Error("Quick notes folder missing");
   return ensureFolderNotebook(db, ownerId, subject.id);
 }
-
-/** A valid IANA zone name, else "UTC". */
-export function safeTimeZone(tz: unknown): string {
-  if (typeof tz !== "string" || tz.length === 0 || tz.length > 64) return "UTC";
-  try {
-    new Intl.DateTimeFormat("en-GB", { timeZone: tz });
-    return tz;
-  } catch {
-    return "UTC";
-  }
-}
-
-/** "Page · 25 Nov": the date in the user's time zone (falls back to UTC). */
-export function quickPageTitle(now: Date, tz?: unknown, locale = "en-GB"): string {
-  const day = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: safeTimeZone(tz) }).format(now);
-  return `Page · ${day}`;
-}
