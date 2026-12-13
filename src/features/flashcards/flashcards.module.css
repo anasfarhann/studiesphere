@@ -74,6 +74,36 @@
   min-block-size: calc(var(--spacing-12) * 5);
 }
 
+/*
+ * The study card as a ruled index card: faint blue lines and a red margin line just left of the text. This is the one
+ * place in the app with lined paper; pages stay dotted.
+ */
+.ruled {
+  background-image:
+    linear-gradient(
+      to right,
+      transparent calc(var(--spacing-5) - var(--border-width)),
+      var(--color-text-error) calc(var(--spacing-5) - var(--border-width)),
+      var(--color-text-error) var(--spacing-5),
+      transparent var(--spacing-5)
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(var(--spacing-8) - var(--border-width)),
+      var(--color-accent-muted) calc(var(--spacing-8) - var(--border-width)),
+      var(--color-accent-muted) var(--spacing-8)
+    );
+  background-position: 0 var(--spacing-6);
+  background-repeat: no-repeat, repeat;
+}
+
+/* Again: outlined in margin red, so it is not mistaken for Hard beside it. */
+.again {
+  border-color: var(--color-text-error);
+  color: var(--color-text-error);
+}
+
 @media (min-width: 40rem) {
   .faceBody {
     min-block-size: calc(var(--spacing-12) * 6);
