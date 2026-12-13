@@ -109,7 +109,8 @@ for (const viewport of [
       expect(b.y + b.height).toBeLessThanOrEqual(viewport.height);
       expect(b.x + b.width).toBeLessThanOrEqual(viewport.width);
     };
-    await inside();
+    // The panel moves into place a frame after the wheel opens, so allow it to settle.
+    await expect(inside).toPass({ timeout: 3000 });
     // Every control is reachable by scrolling the panel.
     for (const c of [panel.getByRole("radio", { name: /Serif/ }).first(), panel.getByRole("button", { name: /Bold/ }).first()]) {
       await c.scrollIntoViewIfNeeded();

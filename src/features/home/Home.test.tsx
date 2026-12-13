@@ -1,0 +1,92 @@
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { TimetableEntry } from "@/features/timetable/types";
+import { Home } from "./Home";
+
+afterEach(cleanup);
+
+vi.mock("next/link", () => ({
+  default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
+    <a href={href} {...rest}>{children}</a>
+  ),
+}));
+vi.mock("@/features/library/actions", () => ({
+  createQuickPageAction: async () => null,
+  createFolderPageAction: async () => null,
+  renamePageAction: async () => null,
+  movePageAction: async () => null,
+  duplicatePageAction: async () => null,
+  deletePageAction: async () => null,
+}));
+
+const now = new Date(2026, 11, 12, 12, 0); // Saturday, noon
+const classes: TimetableEntry[] = [
+  { id: "c1", title: "Maths", weekday: 6, onDate: null, startsAt: "15:00", endsAt: "16:00", location: "Room 12", color: "#F6CFCF", subjectId: null },
+  { id: "c2", title: "History", weekday: 7, onDate: null, startsAt: "09:00", endsAt: "10:00", location: null, color: "#F9DFC0", subjectId: null },
+  { id: "c3", title: "Biology", weekday: 6, onDate: null, startsAt: "08:00", endsAt: "09:00", location: null, color: "#F9DFC0", subjectId: null },
+];
+
+const props = {
+  name: "Anas",
+  recent: [{ id: "p1", title: "Cell walls", folderId: "s1", folderName: "Biology", tint: "#F6CFCF", editedAt: now.toISOString() }],
+  folders: [{ id: "s1", name: "Biology", tint: "#F6CFCF", pages: 1 }],
+  classes,
+  decks: [{ id: "d1", title: "French verbs", folderId: null, folderName: null, color: null, cards: 12, due: 3 }],
+  rooms: [{ id: "r1", title: "Friday quiz", code: "ABC123", status: "finished", createdAt: now.toISOString() }],
+  today: now,
+  now,
+};
+
+const section = (name: string) => screen.getByRole("region", { name });
+
+describe("Home", () => {
+  it("has My Notes, Timetable, Flashcards and Quiz room sections in that order, each with a See all link", () => {
+    render(<Home {...props} />);
+    expect(screen.getByRole("heading", { level: 1, name: "Home" })).toBeTruthy();
+    const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(headings).toEqual(["My Notes", "Timetable", "Flashcards", "Quiz room"]);
+    for (const [name, href] of [["My Notes", "/app/notes"], ["Timetable", "/app/timetable"], ["Flashcards", "/app/flashcards"], ["Quiz room", "/app/quiz"]]) {
+      expect(screen.getByRole("link", { name: `See all ${name}` }).getAttribute("href")).toBe(href);
+    }
+  });
+
+  it("has no calendar, cards-due panel or today's classes panel", () => {
+    render(<Home {...props} />);
+    expect(screen.queryByRole("grid")).toBeNull();
+    expect(screen.queryByRole("complementary")).toBeNull();
+    expect(screen.queryByText(/due/i)).toBeNull();
+    expect(screen.queryByText("Today's classes")).toBeNull();
+  });
+
+  it("each section's cards sit in a carousel that scrolls sideways", () => {
+    const { container } = render(<Home {...props} />);
+    expect(container.querySelectorAll(".astryx-carousel")).toHaveLength(4);
+  });
+
+  it("My Notes shows recent pages and a New page button", () => {
+    render(<Home {...props} />);
+    const notes = section("My Notes");
+    expect(within(notes).getByRole("link", { name: /Cell walls/ }).getAttribute("href")).toBe("/app/p/p1");
+    expect(within(notes).getByRole("button", { name: "New page" })).toBeTruthy();
+  });
+
+  it("Timetable shows the coming classes from now, labelled Today or Tomorrow", () => {
+    render(<Home {...props} />);
+    const links = within(section("Timetable")).getAllByRole("link").filter((a) => a.getAttribute("href") === "/app/timetable" && !a.textContent?.includes("See all"));
+    expect(links.map((a) => a.getAttribute("aria-label"))).toEqual(["Maths, Today, 15:00 to 16:00, Room 12", "History, Tomorrow, 09:00 to 10:00"]);
+  });
+
+  it("Flashcards and Quiz room cards open the deck and the room", () => {
+    render(<Home {...props} />);
+    expect(within(section("Flashcards")).getByRole("link", { name: "French verbs, 12 cards" }).getAttribute("href")).toBe("/app/flashcards/d1");
+    expect(within(section("Quiz room")).getByRole("link", { name: "Friday quiz, Code ABC123, Finished" }).getAttribute("href")).toBe("/app/quiz/r1");
+  });
+
+  it("an empty section says what will show up there", () => {
+    render(<Home {...props} recent={[]} decks={[]} rooms={[]} classes={[]} />);
+    expect(screen.getByText("Pages you make will show up here.")).toBeTruthy();
+    expect(screen.getByText("No classes in the next 7 days.")).toBeTruthy();
+    expect(screen.getByText("Your flashcard decks will show up here.")).toBeTruthy();
+    expect(screen.getByText("Quiz rooms you host will show up here.")).toBeTruthy();
+  });
+});

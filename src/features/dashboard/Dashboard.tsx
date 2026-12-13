@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { AspectRatio } from "@astryxdesign/core/AspectRatio";
 import { ClickableCard } from "@astryxdesign/core/ClickableCard";
 import { Grid } from "@astryxdesign/core/Grid";
@@ -20,9 +20,8 @@ import { Dialog } from "@/ui/Dialog";
 import { Icon } from "@/ui/icons";
 import { useRise } from "@/ui/motion";
 import { Button, EmptyState } from "@/ui/kit";
-import { formatEdited, formatLongDate } from "./dates";
+import { formatEdited } from "./dates";
 import styles from "./dashboard.module.css";
-import { MonthCalendar } from "./MonthCalendar";
 import type { FolderSummary, RecentPage } from "./queries";
 
 const localDay = () => {
@@ -36,7 +35,7 @@ const subscribeDay = (cb: () => void) => {
 const noDay = () => null;
 
 /** The user's local calendar day (null during server render, so no timezone mismatch). */
-function useLocalToday(override?: Date): Date | null {
+export function useLocalToday(override?: Date): Date | null {
   const key = useSyncExternalStore(subscribeDay, localDay, noDay);
   if (override) return override;
   if (!key) return null;
@@ -50,11 +49,11 @@ const cardColumns = { minWidth: 220, repeat: "fill" } as const;
 
 type Rise = ReturnType<ReturnType<typeof useRise>>;
 
-function RecentCard({ page, today, folders, rise }: { page: RecentPage; today: Date | null; folders: FolderSummary[]; rise: Rise }) {
+export function RecentCard({ page, today, folders, rise }: { page: RecentPage; today: Date | null; folders: FolderSummary[]; rise?: Rise }) {
   const title = page.title || t("untitledPage");
   return (
     // The card is a link, so the actions button cannot sit inside it: it is laid over the card's corner.
-    <div className={`${styles.tile} ${rise.className}`} style={rise.style}>
+    <div className={[styles.tile, rise?.className].filter(Boolean).join(" ")} style={rise?.style}>
       <ClickableCard href={`/app/p/${page.id}`}
         label={[title, page.folderName, today && formatEdited(page.editedAt, today)].filter(Boolean).join(", ")}
         padding={3}
@@ -108,18 +107,14 @@ function FolderCard({ s, rise }: { s: FolderSummary; rise: Rise }) {
   );
 }
 
+/** My Notes: search, folder chips, the most recently edited pages and every folder. */
 export function Dashboard({
-  name,
   folders,
   recent,
   today: todayOverride,
-  panels,
 }: {
-  name: string;
   folders: FolderSummary[];
   recent: RecentPage[];
-  /** Today's classes, cards due and similar panels for the side column (server-fetched by the page). */
-  panels?: ReactNode;
   /** Test/fixture override; normally the user's local date, read on the client. */
   today?: Date;
 }) {
@@ -139,18 +134,12 @@ export function Dashboard({
   const empty = folders.length === 0;
 
   return (
-    <HStack wrap="wrap" align="start" gap={5}>
+    <>
       <VStack as="main" gap={8} paddingInline={2} paddingBlock={3} className={styles.main}>
         <HStack as="header" wrap="wrap" justify="between" align="end" gap={5}>
-          <VStack gap={2}>
-            <Heading level={1} type="display-3">
-              {t("dashTitle")}
-            </Heading>
-            {/* Reserves the subtitle's line until the local date is known, so the page does not jump. */}
-            <Text type="supporting" display="block">
-              {today ? t("dashSubtitle").replace("{date}", formatLongDate(today)).replace("{name}", name) : "\u00a0"}
-            </Text>
-          </VStack>
+          <Heading level={1} type="display-3">
+            {t("dashTitle")}
+          </Heading>
           <TextInput
             type="search"
             label={t("dashSearch")}
@@ -239,16 +228,11 @@ export function Dashboard({
         </VStack>
       </VStack>
 
-      <VStack as="aside" aria-label={t("dashToday")} gap={3} className={styles.aside}>
-        {panels}
-        {today && <MonthCalendar today={today} />}
-      </VStack>
-
       {creating && (
         <Dialog title={t("newFolder")} onClose={() => setCreating(false)}>
           <FolderForm bare />
         </Dialog>
       )}
-    </HStack>
+    </>
   );
 }

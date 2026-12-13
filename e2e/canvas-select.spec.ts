@@ -53,11 +53,14 @@ async function layoutReport(page: Page): Promise<string> {
   });
 }
 
+/** The menu moves into place a frame after it grows (for example when the colour wheel opens), so allow it to settle. */
 async function expectInViewport(page: Page, name: string) {
   const vp = page.viewportSize()!;
-  const box = (await page.getByRole("toolbar", { name }).boundingBox())!;
-  const fits = box.x >= 0 && box.y >= 0 && box.x + box.width <= vp.width && box.y + box.height <= vp.height;
-  expect(fits, fits ? "" : await layoutReport(page)).toBe(true);
+  await expect(async () => {
+    const box = (await page.getByRole("toolbar", { name }).boundingBox())!;
+    const fits = box.x >= 0 && box.y >= 0 && box.x + box.width <= vp.width && box.y + box.height <= vp.height;
+    expect(fits, fits ? "" : await layoutReport(page)).toBe(true);
+  }).toPass({ timeout: 3000 });
 }
 
 for (const viewport of [

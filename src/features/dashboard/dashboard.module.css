@@ -1,19 +1,6 @@
-/* Main column and side column: side by side on wide screens, the side column drops below when they do not fit. */
+/* The page's one column. */
 .main {
-  flex: 999 1 35rem;
   min-inline-size: 0;
-}
-
-.aside {
-  flex: 1 1 18.75rem;
-  min-inline-size: 0;
-  max-inline-size: 100%;
-}
-
-@media (min-width: 48em) {
-  .aside {
-    max-inline-size: 22.5rem;
-  }
 }
 
 /* The search field takes the rest of the header row, and is a comfortable tap target. */

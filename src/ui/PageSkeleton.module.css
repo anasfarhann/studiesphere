@@ -24,22 +24,34 @@
   max-inline-size: 100%;
 }
 
-/* Dashboard: main and side column, side by side when they fit (same flex as dashboard.module.css). */
+/* Home and My Notes: one column. */
 .homeMain {
-  flex: 999 1 35rem;
   min-inline-size: 0;
 }
 
-.homeAside {
-  flex: 1 1 18.75rem;
+/*
+ * Home's rows: cards of one width, as many as fit on one line. The cards that do not fit go to rows of no height
+ * and are clipped, so no block reaches past the screen. A card narrower than the screen shrinks to fit it.
+ * Doubled class: the stack's own display rule.
+ */
+.shelf.shelf {
+  --shelf-card: 15rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--shelf-card), 100%), var(--shelf-card)));
+  grid-template-rows: auto;
+  grid-auto-rows: 0;
+  row-gap: 0;
+  overflow: hidden;
   min-inline-size: 0;
-  max-inline-size: 100%;
 }
 
-@media (min-width: 48em) {
-  .homeAside {
-    max-inline-size: 22.5rem;
-  }
+.shelf.shelf:has(.shelfPage) {
+  --shelf-card: 17.5rem;
+}
+
+.shelfCard,
+.shelfPage {
+  min-inline-size: 0;
 }
 
 .homeSearch {

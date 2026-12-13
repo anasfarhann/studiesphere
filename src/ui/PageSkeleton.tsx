@@ -13,6 +13,7 @@ import styles from "./PageSkeleton.module.css";
 /** Which page the placeholder imitates: the same frame (padding, gaps, columns) and block heights as the real page. */
 export type SkeletonPage =
   | "home"
+  | "notes"
   | "folder"
   | "timetable"
   | "flashcards"
@@ -118,9 +119,10 @@ function Cards({
   );
 }
 
-function Home() {
+/** My Notes: header with search, folder chips, recent pages and folders. */
+function Notes() {
   return (
-    <HStack wrap="wrap" align="start" gap={5}>
+    <>
       <VStack
         gap={8}
         paddingInline={2}
@@ -128,10 +130,7 @@ function Home() {
         className={styles.homeMain}
       >
         <HStack wrap="wrap" justify="between" align="end" gap={5}>
-          <VStack gap={2}>
-            <Block w="calc(var(--spacing-12) * 2)" h={tok(10)} />
-            <Block w="calc(var(--spacing-12) * 4)" h={tok(5)} i={1} />
-          </VStack>
+          <Block w="calc(var(--spacing-12) * 3)" h={tok(10)} />
           <div className={styles.homeSearch}>
             <Block h={tok(11)} i={2} />
           </div>
@@ -183,21 +182,55 @@ function Home() {
           </Cards>
         </VStack>
       </VStack>
-      <VStack gap={3} className={styles.homeAside}>
-        {[0, 1].map((i) => (
-          <Card key={i}>
-            <VStack gap={3}>
-              <Block w="50%" h={tok(6)} i={i} />
-              <Block h={tok(5)} i={i + 1} />
-              <Block w="80%" h={tok(5)} i={i + 2} />
-            </VStack>
-          </Card>
-        ))}
-        <Card>
-          <Block h="calc(var(--spacing-12) * 5)" i={2} />
-        </Card>
+    </>
+  );
+}
+
+/** Home: title and greeting, then four rows of cards that scroll sideways. */
+function Home() {
+  return (
+    <VStack gap={8} paddingInline={2} paddingBlock={3} className={styles.homeMain}>
+      <VStack gap={2}>
+        <Block w="calc(var(--spacing-12) * 2)" h={tok(10)} />
+        <Block w="min(100%, calc(var(--spacing-12) * 6))" h={tok(5)} i={1} />
       </VStack>
-    </HStack>
+      <VStack gap={3}>
+        <SectionRow action w={2.5} />
+        <HStack gap={3} className={styles.shelf}>
+          {[0, 1, 2, 3].map((i) => (
+            <Card key={i} padding={3} className={styles.shelfPage}>
+              <VStack gap={3}>
+                <AspectRatio ratio={2}>
+                  <Block h="100%" i={i} />
+                </AspectRatio>
+                <VStack gap={1} className={styles.caption}>
+                  <Block w="75%" h={tok(5)} i={i} />
+                  <Block w="50%" h={tok(4)} i={i + 1} />
+                  <Block w="40%" h={tok(4)} i={i + 2} />
+                </VStack>
+              </VStack>
+            </Card>
+          ))}
+        </HStack>
+      </VStack>
+      {[1, 2, 3].map((row) => (
+        <VStack key={row} gap={3}>
+          <SectionRow action i={row} w={2.5} />
+          <HStack gap={3} className={styles.shelf}>
+            {[0, 1, 2, 3].map((i) => (
+              <Card key={i} padding={4} className={styles.shelfCard}>
+                <VStack gap={1}>
+                  <Block w="calc(var(--spacing-8) * 2)" h={tok(2)} radius="rounded" i={i} />
+                  <Block w="70%" h={tok(6)} i={i + 1} />
+                  <Block w="50%" h={tok(5)} i={i + 2} />
+                  <Block w="40%" h={tok(5)} i={i + 3} />
+                </VStack>
+              </Card>
+            ))}
+          </HStack>
+        </VStack>
+      ))}
+    </VStack>
   );
 }
 
@@ -359,6 +392,7 @@ function Settings() {
 
 const PAGES: Record<SkeletonPage, () => React.JSX.Element> = {
   home: Home,
+  notes: Notes,
   folder: Folder,
   timetable: Timetable,
   flashcards: Flashcards,

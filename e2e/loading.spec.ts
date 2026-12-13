@@ -5,7 +5,8 @@ import { expect, test, type Page } from "@playwright/test";
  * inside the shell frame, and each is laid against the matching dev fixture of the real page.
  */
 const PAGES = [
-  { page: "home", label: "Loading home", real: "/dev/dashboard", header: "h1" },
+  { page: "home", label: "Loading home", real: "/dev/home", header: "h1" },
+  { page: "notes", label: "Loading your notes", real: "/dev/dashboard", header: "h1" },
   {
     page: "folder",
     label: "Loading folder",
@@ -15,7 +16,8 @@ const PAGES = [
   {
     page: "timetable",
     label: "Loading timetable",
-    real: "/dev/timetable",
+    // Pinned to a Wednesday: on a day with no classes the phone day list has no card to measure.
+    real: "/dev/timetable?at=2026-12-09T10:40",
     header: "h1",
   },
   {
@@ -141,11 +143,9 @@ test.describe("a slow route shows its skeleton laid out like the real page", () 
             ? page.getByRole("main", { name: label })
             : page.locator("main").first();
           await expect(main).toBeVisible();
-          // The dashboard fills in the local date (and each card's "edited" line) once it hydrates.
-          if (!skeleton && name === "home")
-            await expect(
-              main.locator("header").getByText(/, \d{1,2} /),
-            ).toBeVisible();
+          // Recent page cards fill in their "edited" line once the page hydrates.
+          if (!skeleton && (name === "home" || name === "notes"))
+            await expect(main.getByText(/edited/).first()).toBeVisible();
           const head = skeleton
             ? main.locator(".astryx-skeleton").first()
             : main.locator(headerSel).first();
