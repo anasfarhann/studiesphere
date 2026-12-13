@@ -63,10 +63,10 @@ describe.skipIf(!configured)("SupabaseSnapshotStore + create_snapshot", () => {
     expect(await store.latestAt(page)).toBeNull();
     const first = randomUUID();
     await saveStrokes(client, page, [first]);
-    await store.create(page, [], 0);
+    await store.create(page);
     const second = randomUUID();
     await saveStrokes(client, page, [second]);
-    for (let i = 0; i < 30; i++) await store.create(page, [], 0);
+    for (let i = 0; i < 30; i++) await store.create(page);
     const list = await store.list(page);
     expect(list).toHaveLength(30);
     expect(list[0].elementCount).toBe(2);
@@ -79,8 +79,8 @@ describe.skipIf(!configured)("SupabaseSnapshotStore + create_snapshot", () => {
     const other = await signedInClient("x");
     const page = await newPage(owner);
     await saveStrokes(owner, page, [randomUUID()]);
-    await new SupabaseSnapshotStore(owner).create(page, [], 0);
+    await new SupabaseSnapshotStore(owner).create(page);
     expect(await new SupabaseSnapshotStore(other).list(page)).toEqual([]);
-    await expect(new SupabaseSnapshotStore(other).create(page, [], 0)).rejects.toThrow();
+    await expect(new SupabaseSnapshotStore(other).create(page)).rejects.toThrow();
   });
 });
