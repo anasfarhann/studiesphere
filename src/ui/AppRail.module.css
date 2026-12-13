@@ -55,3 +55,30 @@
 .sideNav :global(.astryx-side-nav-item) {
   min-block-size: var(--spacing-11);
 }
+
+/* The docked sidebar: hidden on phones and small tablets, where the drawer serves. */
+.dock {
+  display: none;
+}
+
+/*
+ * From 64em (a landscape iPad and up) the sidebar stays open as the first column and the top bar steps aside, so
+ * moving between Home, My notes and the rest is one tap with nothing to open first.
+ */
+@media (min-width: 64em) {
+  .bar:has(~ [data-shell-dock]) {
+    display: none;
+  }
+
+  .dock {
+    position: sticky;
+    inset-block-start: 0;
+    display: block;
+    align-self: start;
+    block-size: 100dvh;
+    margin-block: calc(var(--spacing-5) * -1);
+    margin-inline-start: calc(var(--spacing-5) * -1);
+    border-inline-end: var(--border-width) solid var(--color-border);
+    background: var(--color-background-body);
+  }
+}

@@ -27,3 +27,17 @@
     padding-inline: var(--spacing-2);
   }
 }
+
+/* Wide screens: the docked sidebar is the first column and the page fills the rest. */
+@media (min-width: 64em) {
+  .frame {
+    display: grid;
+    grid-template-columns: 17rem minmax(0, 1fr);
+    align-items: start;
+    column-gap: var(--spacing-8);
+  }
+
+  .content {
+    min-block-size: calc(100dvh - var(--spacing-10));
+  }
+}
