@@ -76,6 +76,24 @@ describe("renameFolderAction", () => {
     await expect(renameFolderAction("f1", null, f)).resolves.toBeNull();
     expect(m.renameSubject).toHaveBeenCalledWith("f1", "Chemistry");
   });
+  it("refreshes every /app page, since the folder's name shows on Home, My notes and its pages", async () => {
+    const f = new FormData();
+    f.set("name", "Chemistry");
+    await renameFolderAction("f1", null, f);
+    expect(m.revalidate).toHaveBeenCalledWith("/app", "layout");
+  });
+  it("refuses the reserved Quick notes name (the quick notes folder is found by it) without touching the folder", async () => {
+    const f = new FormData();
+    f.set("name", "  Quick notes ");
+    await expect(renameFolderAction("f1", null, f)).resolves.toEqual({ error: "That name is kept for your quick notes. Pick another." });
+    expect(m.renameSubject).not.toHaveBeenCalled();
+  });
+  it("returns the validation message for a blank name", async () => {
+    m.renameSubject.mockRejectedValue(new ValidationError("Name is required"));
+    const f = new FormData();
+    f.set("name", "   ");
+    await expect(renameFolderAction("f1", null, f)).resolves.toEqual({ error: "Name is required" });
+  });
 });
 
 describe("deleteFolderAction", () => {

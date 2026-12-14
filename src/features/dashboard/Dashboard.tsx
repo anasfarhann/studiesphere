@@ -11,6 +11,7 @@ import { TextInput } from "@astryxdesign/core/TextInput";
 import { VStack } from "@astryxdesign/core/VStack";
 import { subjectHueToken } from "@/features/library/colors";
 import { JoinDialog } from "@/features/collab/JoinDialog";
+import { FolderActions } from "@/features/library/FolderActions";
 import { FolderForm } from "@/features/library/forms";
 import { NewPageForm } from "@/features/library/NewPageForm";
 import { PageActionsMenu } from "@/features/library/PageActionsMenu";
@@ -95,20 +96,26 @@ export function RecentCard({ page, today, folders, rise }: { page: RecentPage; t
   );
 }
 
-function FolderCard({ s, rise }: { s: FolderSummary; rise: Rise }) {
+function FolderCard({ s, rise, onRenamed }: { s: FolderSummary; rise: Rise; onRenamed: (name: string) => void }) {
   return (
-    <ClickableCard href={`/app/s/${s.id}`} label={`${s.name}, ${count(s.pages, "dashPageOne", "dashPageMany")}`} padding={5} data-press="" className={rise.className} style={rise.style}>
-      <VStack gap={1} paddingBlockStart={6}>
-        {/* The folder's tab, in the folder's colour: the one place the colour sits. */}
-        <span aria-hidden="true" className={styles.tab} style={{ background: subjectHueToken(s.tint) }} />
-        <Text type="large" weight="medium" maxLines={1}>
-          {s.name}
-        </Text>
-        <Text type="supporting" hasTabularNumbers>
-          {count(s.pages, "dashPageOne", "dashPageMany")}
-        </Text>
-      </VStack>
-    </ClickableCard>
+    // The card is a link, so the actions button cannot sit inside it: it is laid over the card's corner, as on a page card.
+    <div className={[styles.tile, rise.className].filter(Boolean).join(" ")} style={rise.style}>
+      <ClickableCard href={`/app/s/${s.id}`} label={`${s.name}, ${count(s.pages, "dashPageOne", "dashPageMany")}`} padding={5} data-press="">
+        <VStack gap={1} paddingBlockStart={6} paddingInlineEnd={10}>
+          {/* The folder's tab, in the folder's colour: the one place the colour sits. */}
+          <span aria-hidden="true" className={styles.tab} style={{ background: subjectHueToken(s.tint) }} />
+          <Text type="large" weight="medium" maxLines={1}>
+            {s.name}
+          </Text>
+          <Text type="supporting" hasTabularNumbers>
+            {count(s.pages, "dashPageOne", "dashPageMany")}
+          </Text>
+        </VStack>
+      </ClickableCard>
+      <div className={styles.menu}>
+        <FolderActions folder={s} pageCount={s.pages} isNamed tone="panel" onRenamed={onRenamed} />
+      </div>
+    </div>
   );
 }
 
@@ -148,7 +155,7 @@ function SharedCard({ page, today, rise }: { page: SharedPage; today: Date | nul
 
 /** My Notes: search, folder chips, the most recently edited pages and every folder. */
 export function Dashboard({
-  folders,
+  folders: foldersProp,
   recent,
   shared = [],
   today: todayOverride,
@@ -165,7 +172,10 @@ export function Dashboard({
   const [selected, setSelected] = useState<string | null>(null); // folder id
   const [creating, setCreating] = useState(false);
   const [joining, setJoining] = useState(false);
+  // Names saved from a card's Rename, shown at once; the server's refreshed list carries the same names.
+  const [renamed, setRenamed] = useState<Record<string, string>>({});
   const rise = useRise();
+  const folders = foldersProp.map((f) => (renamed[f.id] ? { ...f, name: renamed[f.id] } : f));
 
   const q = query.trim().toLowerCase();
   const shownFolders = folders.filter((s) => (!selected || s.id === selected) && s.name.toLowerCase().includes(q));
@@ -261,7 +271,7 @@ export function Dashboard({
           ) : shownFolders.length > 0 ? (
             <Grid columns={cardColumns} gap={3}>
               {shownFolders.map((s, i) => (
-                <FolderCard key={s.id} s={s} rise={rise(`folder:${s.id}`, i)} />
+                <FolderCard key={s.id} s={s} rise={rise(`folder:${s.id}`, i)} onRenamed={(name) => setRenamed((r) => ({ ...r, [s.id]: name }))} />
               ))}
             </Grid>
           ) : (

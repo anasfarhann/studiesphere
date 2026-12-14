@@ -8,7 +8,7 @@ import { SUBJECT_COLORS } from "./colors";
 import { toFormError, type FormState } from "./form-error";
 import { deletePage, duplicatePage, movePage, renamePage } from "./page-ops";
 import { t } from "@/i18n/en";
-import { ensureFolderNotebook, ensureQuickNotebook } from "./quick-notes";
+import { ensureFolderNotebook, ensureQuickNotebook, QUICK_SUBJECT } from "./quick-notes";
 import { SupabaseLibraryRepo } from "./supabase-repo";
 
 async function repo() {
@@ -33,16 +33,22 @@ export async function createFolderAction(_prev: FormState, form: FormData): Prom
   redirect(`/app/s/${id}`);
 }
 
-/** Renames a folder. Returns null on success so the dialog can close. */
+/**
+ * Renames one of the signed-in person's folders (RLS limits the update to their own rows; the repo trims the name
+ * and refuses a blank one). Returns null on success so the dialog can close.
+ */
 export async function renameFolderAction(folderId: string, _prev: FormState, form: FormData): Promise<FormState> {
   const r = await repo(); // auth redirect happens outside the try
+  const name = text(form, "name");
+  // The quick notes folder is found by its name, so a second folder by that name would take its place.
+  if (name.trim() === QUICK_SUBJECT) return { error: t("folderNameReserved") };
   try {
-    await r.renameSubject(folderId, text(form, "name"));
+    await r.renameSubject(folderId, name);
   } catch (e) {
     return toFormError(e);
   }
-  revalidatePath("/app");
-  revalidatePath(`/app/s/${folderId}`);
+  // The name shows on Home, My notes, the folder and its pages' headers: refresh every /app page.
+  revalidatePath("/app", "layout");
   return null;
 }
 

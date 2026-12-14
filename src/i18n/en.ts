@@ -110,6 +110,8 @@ export const en = {
   folderColor: "Colour",
   createFolder: "Create folder",
   folderActions: "Folder actions",
+  folderActionsFor: "Folder actions for {name}",
+  folderNameReserved: "That name is kept for your quick notes. Pick another.",
   renameFolder: "Rename",
   renameFolderTitle: "Rename folder",
   saveName: "Save",

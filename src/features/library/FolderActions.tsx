@@ -10,8 +10,26 @@ import { Dialog } from "@/ui/Dialog";
 import { QUICK_SUBJECT } from "./quick-notes";
 import { DeleteFolderForm, RenameFolderForm } from "./forms";
 
-/** Rename and Delete for the folder banner, in a menu. Delete is only offered for an empty folder. */
-export function FolderActions({ folder, pageCount }: { folder: { id: string; name: string }; pageCount: number }) {
+/**
+ * Rename and Delete for a folder, in a menu: on the folder's banner and on its card on My notes. Delete explains it is
+ * refused while the folder has pages.
+ */
+export function FolderActions({
+  folder,
+  pageCount,
+  isNamed = false,
+  tone,
+  onRenamed,
+}: {
+  folder: { id: string; name: string };
+  pageCount: number;
+  /** Names the button after the folder ("Folder actions for Biology"), for a list of folder cards. */
+  isNamed?: boolean;
+  /** The button's resting look: "panel" is the quiet ghost button used on cards. */
+  tone?: "card" | "panel";
+  /** Called with the new name once a rename is saved, so a list can show it straight away. */
+  onRenamed?: (name: string) => void;
+}) {
   const [open, setOpen] = useState<"rename" | "delete" | null>(null);
   const close = () => setOpen(null);
   // "Quick notes" is found by its name (see quick-notes.ts). Renaming it would make the next quick note create a
@@ -23,7 +41,9 @@ export function FolderActions({ folder, pageCount }: { folder: { id: string; nam
         presentation="adaptive"
         placement="below"
         alignment="end"
-        renderTrigger={(props) => <IconButton {...props} icon="dots" label={t("folderActions")} />}
+        renderTrigger={(props) => (
+          <IconButton {...props} icon="dots" tone={tone} label={isNamed ? t("folderActionsFor", { name: folder.name }) : t("folderActions")} />
+        )}
         items={[
           { label: t("renameFolder"), onClick: () => setOpen("rename") },
           { label: t("deleteFolder"), onClick: () => setOpen("delete") },
@@ -31,7 +51,14 @@ export function FolderActions({ folder, pageCount }: { folder: { id: string; nam
       />
       {open === "rename" && (
         <Dialog title={t("renameFolderTitle")} onClose={close}>
-          <RenameFolderForm folderId={folder.id} name={folder.name} onDone={close} />
+          <RenameFolderForm
+            folderId={folder.id}
+            name={folder.name}
+            onDone={(name) => {
+              close();
+              onRenamed?.(name);
+            }}
+          />
         </Dialog>
       )}
       {open === "delete" && (

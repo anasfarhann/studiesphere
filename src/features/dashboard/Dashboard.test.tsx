@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Dashboard } from "./Dashboard";
 import type { FolderSummary, RecentPage } from "./queries";
 
@@ -10,7 +10,14 @@ vi.mock("next/link", () => ({
     <a href={href} {...rest}>{children}</a>
   ),
 }));
+const m = vi.hoisted(() => ({ renameFolder: vi.fn(), deleteFolder: vi.fn() }));
+beforeEach(() => {
+  m.renameFolder.mockReset().mockResolvedValue(null);
+  m.deleteFolder.mockReset().mockResolvedValue(null);
+});
 vi.mock("@/features/library/actions", () => ({
+  renameFolderAction: m.renameFolder,
+  deleteFolderAction: m.deleteFolder,
   createFolderAction: async () => null,
   createQuickPageAction: async () => null,
   createFolderPageAction: async () => null,
@@ -219,5 +226,52 @@ describe("Dashboard", () => {
     fireEvent.error(img);
     expect(card("p1").querySelector("img")).toBeNull();
     expect(card("p1").querySelector("svg")).toBeNull();
+  });
+
+  it("each folder card has a Folder actions button beside its link, with Rename and Delete", () => {
+    render(<Dashboard folders={folders} recent={recent} today={today} />);
+    const btn = screen.getByRole("button", { name: "Folder actions for Biology" });
+    expect(btn.closest("a")).toBeNull();
+    expect(btn.getAttribute("aria-haspopup")).toBe("menu");
+    fireEvent.click(btn);
+    expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Rename", "Delete"]);
+  });
+
+  it("renames a folder from its card: the server action gets the new name and the card shows it", async () => {
+    render(<Dashboard folders={folders} recent={recent} today={today} />);
+    fireEvent.click(screen.getByRole("button", { name: "Folder actions for Biology" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Rename" }));
+    const dlg = within(screen.getByRole("dialog", { name: "Rename folder" }));
+    fireEvent.change(dlg.getByLabelText("Folder name"), { target: { value: "Botany" } });
+    await act(async () => {
+      fireEvent.click(dlg.getByRole("button", { name: "Save" }));
+    });
+    await waitFor(() => expect(m.renameFolder).toHaveBeenCalled());
+    const [id, , form] = m.renameFolder.mock.calls[0];
+    expect(id).toBe("s1");
+    expect((form as FormData).get("name")).toBe("Botany");
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Rename folder" })).toBeNull());
+    expect(screen.getByRole("link", { name: "Botany, 5 pages" }).getAttribute("href")).toBe("/app/s/s1");
+    expect(screen.getByRole("button", { name: "Folder actions for Botany" })).toBeTruthy();
+  });
+
+  it("keeps the old name and shows the error when renaming fails", async () => {
+    m.renameFolder.mockResolvedValue({ error: "Name is required" });
+    render(<Dashboard folders={folders} recent={recent} today={today} />);
+    fireEvent.click(screen.getByRole("button", { name: "Folder actions for Chemistry" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Rename" }));
+    const dlg = within(screen.getByRole("dialog", { name: "Rename folder" }));
+    fireEvent.change(dlg.getByLabelText("Folder name"), { target: { value: "x" } });
+    await act(async () => {
+      fireEvent.click(dlg.getByRole("button", { name: "Save" }));
+    });
+    expect(await dlg.findByRole("alert")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Chemistry, 1 page" })).toBeTruthy();
+  });
+
+  it("the Quick notes folder card has no actions menu (it is found by its name)", () => {
+    render(<Dashboard folders={[...folders, { id: "q", name: "Quick notes", tint: "#F6CFCF", pages: 2 }]} recent={recent} today={today} />);
+    expect(screen.getByRole("link", { name: "Quick notes, 2 pages" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Folder actions for Quick notes/ })).toBeNull();
   });
 });

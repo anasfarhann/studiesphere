@@ -7,8 +7,9 @@ import { HStack } from "@astryxdesign/core/HStack";
 import { RadioList, RadioListItem } from "@astryxdesign/core/RadioList";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { VStack } from "@astryxdesign/core/VStack";
-import { createFolderAction, deleteFolderAction, renameFolderAction } from "./actions";
+import { createFolderAction } from "./actions";
 import { SUBJECT_COLORS, subjectHueToken } from "./colors";
+import { useFolderActionFns } from "./folder-actions-context";
 import type { FormState } from "./form-error";
 import { t } from "@/i18n/en";
 import { PillButton } from "@/ui/Button";
@@ -60,11 +61,12 @@ export function FolderForm({ bare = false }: { bare?: boolean }) {
   return bare ? form : <Card>{form}</Card>;
 }
 
-/** Rename form for a dialog; calls `onDone` after a successful save. */
-export function RenameFolderForm({ folderId, name, onDone }: { folderId: string; name: string; onDone: () => void }) {
+/** Rename form for a dialog; calls `onDone` with the saved name after a successful save. */
+export function RenameFolderForm({ folderId, name, onDone }: { folderId: string; name: string; onDone: (name: string) => void }) {
+  const { rename } = useFolderActionFns();
   const [state, action, pending] = useActionState(async (prev: FormState, form: FormData) => {
-    const result = await renameFolderAction(folderId, prev, form);
-    if (!result) onDone();
+    const result = await rename(folderId, prev, form);
+    if (!result) onDone(String(form.get("name") ?? "").trim());
     return result;
   }, null);
   const [value, setValue] = useState(name);
@@ -85,7 +87,8 @@ export function RenameFolderForm({ folderId, name, onDone }: { folderId: string;
 
 /** Confirm-delete form for a dialog. The server refuses (and this shows why) if the folder has pages. */
 export function DeleteFolderForm({ folderId, onCancel }: { folderId: string; onCancel: () => void }) {
-  const [state, action, pending] = useActionState(deleteFolderAction.bind(null, folderId), null);
+  const { remove } = useFolderActionFns();
+  const [state, action, pending] = useActionState(() => remove(folderId), null);
   return (
     <form action={action}>
       <VStack gap={4}>
