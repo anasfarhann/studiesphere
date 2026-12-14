@@ -32,12 +32,13 @@ const quizDecks: QuizDeckSummary[] = [
   { id: "q2", title: "Organic reactions", questions: 30, updatedAt: new Date().toISOString() },
 ];
 
-/** Dev-only Home with fixture data and no sign-in, used by e2e layout tests. 404 in production. */
-export default function DevHomePage() {
+/** Dev-only Home with fixture data and no sign-in, used by e2e layout tests. 404 in production. `?classes=none` gives an empty timetable. */
+export default async function DevHomePage({ searchParams }: { searchParams: Promise<{ classes?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
+  const noClasses = (await searchParams).classes === "none";
   return (
     <ShellFrame rail={<AppRail active="home" />}>
-      <Home name="Anas" recent={recent} folders={folders} classes={classes} decks={decks} rooms={rooms} quizDecks={quizDecks} />
+      <Home name="Anas" recent={recent} folders={folders} classes={noClasses ? [] : classes} decks={decks} rooms={rooms} quizDecks={quizDecks} />
     </ShellFrame>
   );
 }

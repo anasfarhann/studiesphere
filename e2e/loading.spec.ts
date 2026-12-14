@@ -169,9 +169,11 @@ test.describe("a slow route shows its skeleton laid out like the real page", () 
         near(skel.c.x, real_.c.x);
         near(skel.c.y, real_.c.y);
         near(skel.c.width, real_.c.width);
-        // Only the dashboard/folder/flashcards/timetable cards are comparable in height: a settings card grows with its form.
+        // Only the dashboard/folder/flashcards/timetable cards are comparable in height: a settings card grows with its form,
+        // and Home's week card with the week's classes.
         if (
           name !== "settings" &&
+          name !== "home" &&
           name !== "flashcards" &&
           name !== "timetable"
         )

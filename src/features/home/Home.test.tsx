@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TimetableEntry } from "@/features/timetable/types";
 import { Home } from "./Home";
@@ -57,19 +57,70 @@ describe("Home", () => {
     expect(screen.queryByText("Today's classes")).toBeNull();
   });
 
-  it("starts with the next class and the cards due, with a way to study them", () => {
+  it("Up next shows this week's timetable, Monday to Sunday when the weekend has classes, today marked", () => {
     render(<Home {...props} />);
-    const up = section("Up next");
-    expect(within(up).getByText("Maths")).toBeTruthy();
-    expect(within(up).getByText("3 cards due")).toBeTruthy();
-    expect(within(up).getByRole("link", { name: "Study now" }).getAttribute("href")).toBe("/app/flashcards/study");
+    const week = within(section("Up next")).getByRole("list", { name: "This week" });
+    const days = [...week.querySelectorAll<HTMLElement>(":scope > li")];
+    expect(days.map((d) => d.getAttribute("data-date"))).toEqual(["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13"]);
+    const today = days.filter((d) => d.getAttribute("aria-current") === "date");
+    expect(today.map((d) => d.getAttribute("data-date"))).toEqual(["2026-12-12"]);
+    expect(within(today[0]).getByText("Saturday 12 December, today")).toBeTruthy();
+    // Each class shows its time and title and opens the timetable; the day's classes go earliest first.
+    const links = within(today[0]).getAllByRole("link");
+    expect(links.map((a) => a.getAttribute("aria-label"))).toEqual(["Biology, Saturday 12 December, 08:00 to 09:00", "Maths, Saturday 12 December, 15:00 to 16:00, Room 12"]);
+    for (const a of links) expect(a.getAttribute("href")).toBe("/app/timetable");
+    expect(within(links[0]).getByText("08:00")).toBeTruthy();
+    expect(within(days[0]).queryAllByRole("link")).toHaveLength(0);
+    expect(within(section("Up next")).getByRole("link", { name: "See all This week" }).getAttribute("href")).toBe("/app/timetable");
   });
 
-  it("marks a class in progress as Now, in words", () => {
-    render(<Home {...props} now={new Date(2026, 11, 12, 15, 20)} />);
+  it("the week is Monday to Friday when no class falls on the weekend, and includes this week's one-offs", () => {
+    const weekday: typeof classes = [
+      { ...classes[0], id: "w1", weekday: 2 },
+      { ...classes[1], id: "o1", title: "Exam", weekday: 4, onDate: "2026-12-10" },
+      { ...classes[1], id: "o2", title: "Later exam", weekday: 4, onDate: "2026-12-17" },
+    ];
+    render(<Home {...props} classes={weekday} />);
+    const days = [...within(section("Up next")).getByRole("list", { name: "This week" }).querySelectorAll<HTMLElement>(":scope > li")];
+    expect(days).toHaveLength(5);
+    expect(within(days[3]).getByRole("link", { name: /^Exam, Thursday 10 December/ })).toBeTruthy();
+    expect(within(section("Up next")).queryByText("Later exam")).toBeNull();
+  });
+
+  it("shows the week card even with an empty timetable, with an Add class link to the timetable", () => {
+    render(<Home {...props} classes={[]} />);
     const up = section("Up next");
-    expect(within(up).getByText("Now")).toBeTruthy();
-    expect(within(up).getByText(/until/)).toBeTruthy();
+    expect(within(up).getByText("This week")).toBeTruthy();
+    expect(within(up).getByText("No classes yet. Add your timetable to see your week here.")).toBeTruthy();
+    expect(within(up).getByRole("link", { name: "Add class" }).getAttribute("href")).toBe("/app/timetable");
+    expect(within(up).queryByRole("list", { name: "This week" })).toBeNull();
+  });
+
+  it("on a phone, a strip of the week's days picks the one whose classes show, starting on today", () => {
+    const withMonday: typeof classes = [...classes, { ...classes[1], id: "c4", title: "Chemistry", weekday: 1 }];
+    render(<Home {...props} classes={withMonday} />);
+    // jsdom has no container queries, so the strip (shown in a narrow card) stays display: none here: queried hidden.
+    const strip = within(section("Up next")).getByRole("group", { name: "Pick a day", hidden: true });
+    const days = within(strip).getAllByRole("button", { hidden: true });
+    expect(days.map((b) => b.getAttribute("aria-label"))).toEqual([
+      "Monday 7 December", "Tuesday 8 December", "Wednesday 9 December", "Thursday 10 December", "Friday 11 December", "Saturday 12 December, today", "Sunday 13 December",
+    ]);
+    expect(days.filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.getAttribute("aria-label"))).toEqual(["Saturday 12 December, today"]);
+    const panel = within(section("Up next")).getByRole("list", { name: "Classes on Saturday 12 December", hidden: true });
+    expect(within(panel).getAllByRole("link", { hidden: true }).map((a) => a.textContent)).toEqual(["08:00Biology", "15:00Maths"]);
+    fireEvent.click(days[0]);
+    expect(days[0].getAttribute("aria-pressed")).toBe("true");
+    const monday = within(section("Up next")).getByRole("list", { name: "Classes on Monday 7 December", hidden: true });
+    expect(within(monday).getByRole("link", { name: /^Chemistry, Monday 7 December/, hidden: true }).getAttribute("href")).toBe("/app/timetable");
+    fireEvent.click(days[2]);
+    expect(within(section("Up next")).getByText("No classes on Wednesday 9 December")).toBeTruthy();
+  });
+
+  it("keeps the cards due beside the week, with a way to study them", () => {
+    render(<Home {...props} />);
+    const up = section("Up next");
+    expect(within(up).getByText("3 cards due")).toBeTruthy();
+    expect(within(up).getByRole("link", { name: "Study now" }).getAttribute("href")).toBe("/app/flashcards/study");
   });
 
   it("says when nothing is due, with no study button", () => {

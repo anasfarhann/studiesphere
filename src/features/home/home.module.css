@@ -36,21 +36,194 @@
   margin-block-end: var(--spacing-2);
 }
 
-/* Up next: the class and the cards due, side by side when there is room. */
+/* Up next: the week and the cards due, side by side when there is room (the week takes the larger share). */
+.upNextSection {
+  container-type: inline-size;
+}
+
 .upNext {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--spacing-3);
 }
 
+@container (min-width: 44rem) {
+  .upNext {
+    grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
+    align-items: start;
+  }
+}
+
+/* The cards-due panel: drawn like the Astryx card of the week beside it. */
 .dueCard {
-  justify-content: space-between;
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-container);
   background: var(--color-background-card);
 }
 
-/* "Now" is the one word in red, as on the timetable. */
-.live {
-  color: var(--color-text-error);
+.weekCard {
+  min-inline-size: 0;
+  container-type: inline-size;
+}
+
+/*
+ * A wide card lists every day in rows; a narrow one (a phone, under 28rem) shows the strip of days and the picked
+ * day's classes instead. Both are in the page; the other is display: none, so it is out of the accessibility tree too.
+ */
+.phoneWeek {
+  display: none;
+}
+
+@container (max-width: 27.99rem) {
+  .days {
+    display: none;
+  }
+
+  .phoneWeek.phoneWeek {
+    display: flex;
+  }
+}
+
+/* The strip: one equal column per day, each at least a 44px target; a full week scrolls sideways inside the card
+   on the narrowest phones rather than shrinking the days. */
+.strip.strip {
+  grid-template-columns: repeat(var(--days, 7), minmax(var(--spacing-11), 1fr));
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  /* Bleeds into the card's padding, so a day past the edge peeks in as a cue to scroll. */
+  margin-inline: calc(-1 * var(--spacing-4));
+  padding-inline: var(--spacing-4);
+  scroll-padding-inline: var(--spacing-4);
+}
+
+.stripDay.stripDay {
+  min-inline-size: var(--spacing-11);
+  min-block-size: var(--spacing-12);
+  padding-inline: 0;
+}
+
+/* Today reads in the accent, and is filled with it while picked, as on the wide card. */
+.stripDay.stripDay[data-today] {
+  color: var(--color-accent);
+}
+
+.stripDay.stripDay[data-today][aria-pressed="true"] {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.stripDot {
+  display: block;
+  inline-size: var(--spacing-1);
+  block-size: var(--spacing-1);
+  border-radius: var(--radius-full);
+  background: transparent;
+}
+
+.stripDotOn {
+  background: currentcolor;
+  opacity: 0.5;
+}
+
+.stripEmpty {
+  min-block-size: var(--spacing-11);
+  display: flex;
+  align-items: center;
+}
+
+.dayClasses {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One row per day, split by hairlines: the day on the left, its classes wrapping beside it. */
+.days {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.day {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-3);
+  padding-block: var(--spacing-1);
+}
+
+.day + .day {
+  border-block-start: var(--border-width) solid var(--color-border);
+}
+
+/* The day: its short name over its date, in a 44px square; today's is filled with the accent. */
+.dayLabel {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--spacing-11);
+  min-block-size: var(--spacing-11);
+  border-radius: var(--radius-element);
+  color: var(--color-text-secondary);
+  line-height: 1;
+}
+
+.day[aria-current="date"] .dayLabel {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.noClasses {
+  align-self: center;
+}
+
+.classes {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: var(--spacing-1);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.classItem {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+/* A class: its colour, start time and title, a 44px tap target that opens the timetable. */
+.class {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  min-block-size: var(--spacing-11);
+  max-inline-size: 100%;
+  padding-inline: var(--spacing-2);
+  border-radius: var(--radius-element);
+  color: var(--color-text-primary);
+  text-decoration: none;
+}
+
+.class:hover {
+  background: var(--color-background-muted);
+}
+
+.class:focus-visible {
+  outline: var(--focus-outline-width) var(--focus-outline-style) var(--focus-outline-color);
+}
+
+.classDot {
+  flex: none;
+  inline-size: var(--spacing-2);
+  block-size: var(--spacing-2);
+  border-radius: var(--radius-full);
+}
+
+.dueCard {
+  justify-content: space-between;
 }

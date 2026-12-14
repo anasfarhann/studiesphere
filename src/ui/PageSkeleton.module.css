@@ -29,6 +29,24 @@
   min-inline-size: 0;
 }
 
+/* Home's Up next, as on the page (home.module.css): the week takes the larger share beside the cards due. */
+.upNextSection {
+  container-type: inline-size;
+}
+
+.upNext {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-3);
+}
+
+@container (min-width: 44rem) {
+  .upNext {
+    grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
+    align-items: start;
+  }
+}
+
 /*
  * Home's rows: cards of one width, as many as fit on one line. The cards that do not fit go to rows of no height
  * and are clipped, so no block reaches past the screen. A card narrower than the screen shrinks to fit it.

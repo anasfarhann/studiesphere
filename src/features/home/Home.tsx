@@ -15,13 +15,14 @@ import { quizCopy } from "@/features/quiz/copy";
 import type { QuizDeckSummary } from "@/features/quiz/deck-types";
 import type { HostedRoom } from "@/features/quiz/types";
 import { dayShort } from "@/features/timetable/copy";
-import { dateOf, minutesOfDay, parseTime, timeRange, toHHMM } from "@/features/timetable/layout";
+import { dateOf, minutesOfDay, timeRange } from "@/features/timetable/layout";
 import type { TimetableEntry } from "@/features/timetable/types";
 import { useNow } from "@/features/timetable/useNow";
 import { t } from "@/i18n/en";
 import { ButtonLink } from "@/ui/kit";
 import styles from "./home.module.css";
 import { upcomingClasses, type UpcomingClass } from "./upcoming";
+import { WeekPreview } from "./WeekPreview";
 
 const fill = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ""));
 
@@ -139,39 +140,18 @@ function QuizDeckCard({ d }: { d: QuizDeckSummary }) {
 }
 
 /**
- * What to do now: the class on now or next, and the cards due today. The first thing on Home, so studying is one tap
- * from opening the app.
+ * What to do now: this week's timetable and the cards due today. The first thing on Home, so the week is in view and
+ * studying is one tap from opening the app.
  */
-function UpNext({ next, minutes, due }: { next: UpcomingClass | undefined; minutes: number | null; due: number }) {
+function UpNext({ classes, today, due }: { classes: TimetableEntry[]; today: string | null; due: number }) {
   const id = useId();
-  const live = !!next && next.inDays === 0 && minutes !== null && parseTime(next.startsAt) <= minutes;
   return (
-    <VStack as="section" aria-labelledby={id} gap={3}>
+    <VStack as="section" aria-labelledby={id} gap={3} className={styles.upNextSection}>
       <Heading level={2} id={id}>
         {t("homeUpNext")}
       </Heading>
       <div className={styles.upNext}>
-        <ClickableCard href="/app/timetable" label={next ? [live ? t("homeNow") : dayWord(next), next.title, live ? fill(t("homeUntil"), { time: toHHMM(next.endsAt) }) : timeRange(next), next.location].filter(Boolean).join(", ") : t("homeOpenTimetable")} padding={5} data-press="">
-          <VStack gap={1}>
-            {next ? (
-              <>
-                <Text type="supporting" weight="semibold" className={live ? styles.live : undefined}>
-                  {live ? t("homeNow") : dayWord(next)}
-                </Text>
-                <Text type="large" weight="semibold" maxLines={1}>
-                  {next.title}
-                </Text>
-                <Text type="supporting" maxLines={1} hasTabularNumbers>
-                  {[live ? fill(t("homeUntil"), { time: toHHMM(next.endsAt) }) : timeRange(next), next.location].filter(Boolean).join(" · ")}
-                </Text>
-              </>
-            ) : (
-              <Text type="large" weight="medium">
-                {t("homeNoClasses")}
-              </Text>
-            )}
-          </VStack>
-        </ClickableCard>
+        <WeekPreview classes={classes} today={today} />
         <VStack gap={3} padding={5} className={styles.dueCard}>
           <VStack gap={1}>
             <Text type="large" weight="semibold" hasTabularNumbers>
@@ -195,7 +175,7 @@ function UpNext({ next, minutes, due }: { next: UpcomingClass | undefined; minut
 }
 
 /**
- * Home: Up next, then My Notes, Timetable, Flashcards and Quiz room, each a row of cards that scrolls sideways with a See all link.
+ * Home: Up next (this week's timetable and the cards due), then My Notes, Timetable, Flashcards and Quiz room, each a row of cards that scrolls sideways with a See all link.
  * The quiz row shows hosted rooms first, then quiz decks.
  * The timetable row shows the classes in the next 7 days, from now (Kuala Lumpur time, read on the client).
  */
@@ -234,7 +214,7 @@ export function Home({
         <Text type="supporting">{fill(t("homeGreeting"), { name })}</Text>
       </VStack>
 
-      <UpNext next={upcoming[0]} minutes={now ? minutesOfDay(now) : null} due={decks.reduce((n, d) => n + d.due, 0)} />
+      <UpNext classes={classes} today={now ? dateOf(now) : null} due={decks.reduce((n, d) => n + d.due, 0)} />
 
       <Shelf title={t("navNotes")} href="/app/notes" action={<NewPageForm variant="pill" />} empty={t("homeNotesEmpty")}>
         {recent.map((p) => (
