@@ -1,4 +1,4 @@
-import { classesOnDate, visibleWeekdays } from "@/features/timetable/layout";
+import { classesOnDate, parseTime, visibleWeekdays } from "@/features/timetable/layout";
 import type { TimetableEntry } from "@/features/timetable/types";
 import { addDays, entriesForWeek, mondayOf } from "@/features/timetable/week";
 
@@ -18,3 +18,28 @@ export function weekPreview(entries: TimetableEntry[], today: string): PreviewDa
     return { date, weekday, isToday: date === today, classes: classesOnDate(week, date) };
   });
 }
+
+/** Hours of margin above the week's first class and below its last. */
+export const PREVIEW_MARGIN_HOURS = 1;
+
+/**
+ * The preview's hour axis: from the hour before the week's earliest start to the hour after its latest end (whole
+ * hours, kept within 00:00–24:00), so the card shows only the part of the day the week uses. Null for a week with no
+ * classes.
+ */
+export function previewHours(days: Pick<PreviewDay, "classes">[], margin = PREVIEW_MARGIN_HOURS): { start: number; end: number } | null {
+  let first = Infinity;
+  let last = -Infinity;
+  for (const d of days)
+    for (const c of d.classes) {
+      const s = parseTime(c.startsAt);
+      const f = parseTime(c.endsAt);
+      if (!Number.isNaN(s)) first = Math.min(first, s);
+      if (!Number.isNaN(f)) last = Math.max(last, f);
+    }
+  if (first === Infinity || last === -Infinity) return null;
+  return { start: Math.max(0, Math.floor(first / 60) - margin), end: Math.min(24, Math.ceil(last / 60) + margin) };
+}
+
+/** Whether a week preview has any class to draw. */
+export const hasClasses = (days: Pick<PreviewDay, "classes">[]) => days.some((d) => d.classes.length > 0);

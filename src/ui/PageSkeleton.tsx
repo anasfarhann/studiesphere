@@ -186,7 +186,7 @@ function Notes() {
   );
 }
 
-/** Home: title and greeting, Up next (the week and the cards due), then four rows of cards that scroll sideways. */
+/** Home: title and greeting, Up next (the week and the cards due), then three rows of cards that scroll sideways. */
 function Home() {
   return (
     <VStack gap={8} paddingInline={2} paddingBlock={3} className={styles.homeMain}>
@@ -196,7 +196,7 @@ function Home() {
       </VStack>
       <VStack gap={3} className={styles.upNextSection}>
         <Block w="calc(var(--spacing-12) * 1.8)" h={tok(7)} />
-        {/* The week card (its title and range, then a few days) and the cards-due card, side by side when there is room. */}
+        {/* The week card (its title and range, then the small week grid) and the cards-due card, side by side when there is room. */}
         <div className={styles.upNext}>
           <Card padding={4}>
             <VStack gap={3}>
@@ -204,9 +204,9 @@ function Home() {
                 <Block w="calc(var(--spacing-12) * 2)" h={tok(6)} />
                 <Block w="calc(var(--spacing-12) * 2.5)" h={tok(5)} i={1} />
               </VStack>
-              {[0, 1, 2].map((i) => (
-                <Block key={i} h={tok(11)} i={i + 2} />
-              ))}
+              {/* The small week grid: day headers over the hours the week's classes use. */}
+              <Block h={tok(11)} i={2} />
+              <Block h="calc(var(--spacing-11) * 8)" i={3} />
             </VStack>
           </Card>
           <Card padding={5}>
@@ -236,7 +236,7 @@ function Home() {
           ))}
         </HStack>
       </VStack>
-      {[1, 2, 3].map((row) => (
+      {[1, 2].map((row) => (
         <VStack key={row} gap={3}>
           <SectionRow action i={row} w={2.5} />
           <HStack gap={3} className={styles.shelf}>

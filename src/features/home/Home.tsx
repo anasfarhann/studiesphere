@@ -14,14 +14,12 @@ import { NewPageForm } from "@/features/library/NewPageForm";
 import { quizCopy } from "@/features/quiz/copy";
 import type { QuizDeckSummary } from "@/features/quiz/deck-types";
 import type { HostedRoom } from "@/features/quiz/types";
-import { dayShort } from "@/features/timetable/copy";
-import { dateOf, minutesOfDay, timeRange } from "@/features/timetable/layout";
+import { dateOf } from "@/features/timetable/layout";
 import type { TimetableEntry } from "@/features/timetable/types";
 import { useNow } from "@/features/timetable/useNow";
 import { t } from "@/i18n/en";
 import { ButtonLink } from "@/ui/kit";
 import styles from "./home.module.css";
-import { upcomingClasses, type UpcomingClass } from "./upcoming";
 import { WeekPreview } from "./WeekPreview";
 
 const fill = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ""));
@@ -52,29 +50,6 @@ function Shelf({ title, href, action, empty, children }: { title: string; href: 
         </Text>
       )}
     </VStack>
-  );
-}
-
-const dayWord = (c: UpcomingClass) => (c.inDays === 0 ? t("homeToday") : c.inDays === 1 ? t("homeTomorrow") : dayShort(c.weekday));
-
-function ClassCard({ c }: { c: UpcomingClass }) {
-  const when = `${dayWord(c)}, ${timeRange(c)}`;
-  return (
-    <ClickableCard href="/app/timetable" label={[c.title, when, c.location].filter(Boolean).join(", ")} padding={4} data-press="" className={styles.card}>
-      <VStack gap={1}>
-        {/* The class's own colour, as on the timetable. */}
-        <span aria-hidden="true" className={styles.swatch} style={{ background: c.color }} />
-        <Text type="large" weight="medium" maxLines={1}>
-          {c.title}
-        </Text>
-        <Text type="supporting" maxLines={1} hasTabularNumbers>
-          {when}
-        </Text>
-        <Text type="supporting" maxLines={1}>
-          {c.location ?? " "}
-        </Text>
-      </VStack>
-    </ClickableCard>
   );
 }
 
@@ -175,9 +150,9 @@ function UpNext({ classes, today, due }: { classes: TimetableEntry[]; today: str
 }
 
 /**
- * Home: Up next (this week's timetable and the cards due), then My Notes, Timetable, Flashcards and Quiz room, each a row of cards that scrolls sideways with a See all link.
- * The quiz row shows hosted rooms first, then quiz decks.
- * The timetable row shows the classes in the next 7 days, from now (Kuala Lumpur time, read on the client).
+ * Home: Up next (this week's timetable, drawn as a small week grid, and the cards due), then My Notes, Flashcards and
+ * Quiz room, each a row of cards that scrolls sideways with a See all link. The quiz row shows hosted rooms first, then
+ * quiz decks. The week follows Kuala Lumpur time, read on the client.
  */
 export function Home({
   name,
@@ -203,7 +178,6 @@ export function Home({
 }) {
   const today = useLocalToday(todayOverride);
   const now = useNow(nowOverride);
-  const upcoming = now ? upcomingClasses(classes, dateOf(now), minutesOfDay(now)) : [];
 
   return (
     <VStack as="main" gap={8} paddingInline={2} paddingBlock={3} className={styles.main}>
@@ -221,12 +195,6 @@ export function Home({
           <div key={p.id} className={styles.pageSlide}>
             <RecentCard page={p} today={today} folders={folders} />
           </div>
-        ))}
-      </Shelf>
-
-      <Shelf title={t("homeTimetable")} href="/app/timetable" empty={now ? t("homeTimetableEmpty") : " "}>
-        {upcoming.map((c) => (
-          <ClassCard key={`${c.id}:${c.date}`} c={c} />
         ))}
       </Shelf>
 

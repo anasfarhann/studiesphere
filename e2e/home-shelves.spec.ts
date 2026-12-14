@@ -1,13 +1,13 @@
 import { expect, test } from "@playwright/test";
 
-const SECTIONS = ["My notes", "Timetable", "Flashcards", "Quiz rooms"];
+const SECTIONS = ["My notes", "Flashcards", "Quiz rooms"];
 
 for (const [w, h] of [[320, 700], [390, 844], [834, 1194], [1280, 800]] as const) {
-  test(`Home at ${w}: four sections in order, rows scroll sideways, the page does not`, async ({ page }) => {
+  test(`Home at ${w}: three rows in order, rows scroll sideways, the page does not`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await page.goto("/dev/home");
     await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
-    // Up next (the next class and the cards due) leads; then the four rows.
+    // Up next (the week's small timetable and the cards due) leads; then the three rows (no row of class cards).
     await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Up next", ...SECTIONS]);
     // No calendar or today's-classes side panel (the docked sidebar from 1024px is the shell's, outside main).
     await expect(page.getByRole("grid")).toHaveCount(0);
@@ -39,5 +39,6 @@ test("Home cards open what they show", async ({ page }) => {
   await expect(page.getByRole("link", { name: /^Cell walls and membranes/ })).toHaveAttribute("href", "/app/p/p1");
   await expect(page.getByRole("link", { name: "Cell biology, 24 cards, Biology" })).toHaveAttribute("href", "/app/flashcards/d1");
   await expect(page.getByRole("link", { name: "Friday revision quiz, Code K7Q2PX, Waiting" })).toHaveAttribute("href", "/app/quiz/r1");
-  await expect(page.getByRole("link", { name: /^Maths, Today/ })).toHaveAttribute("href", "/app/timetable");
+  await expect(page.getByRole("region", { name: "Up next" }).getByRole("link", { name: "Open timetable" })).toHaveAttribute("href", "/app/timetable");
+  await expect(page.getByRole("region", { name: "Timetable cards" })).toHaveCount(0);
 });
