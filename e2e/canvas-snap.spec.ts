@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { showSettings } from "./tool-settings";
 
 type Stroke = { type: string; points: [number, number, number][]; simulatePressure: boolean };
 type EditorHook = { __editor?: { scene: { all(): Stroke[] } } };
@@ -8,7 +9,8 @@ test.use({ viewport: { width: 834, height: 1194 } });
 test("with snap on, a rough rectangle held still for 700 ms becomes a clean rectangle", async ({ page }) => {
   await page.goto("/dev/canvas");
   await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);
-  // The pen is active, so its settings strip shows at once.
+  await showSettings(page);
+  // The bar opens on the tool row; a tap on the active pen shows its settings.
   const opts = page.getByRole("group", { name: "Pen options" });
   const snap = opts.getByRole("switch", { name: "Snap to shape" });
   await expect(snap).not.toBeChecked();
@@ -58,6 +60,7 @@ test("with snap on, a rough rectangle held still for 700 ms becomes a clean rect
 test("with snap on, lifting without a hold keeps the raw stroke", async ({ page }) => {
   await page.goto("/dev/canvas");
   await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);
+  await showSettings(page);
   await page.getByRole("group", { name: "Pen options" }).getByRole("switch", { name: "Snap to shape" }).click();
   await page.keyboard.press("Escape");
   const c = (await page.getByTestId("canvas").boundingBox())!;

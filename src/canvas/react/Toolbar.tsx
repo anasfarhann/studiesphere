@@ -17,8 +17,8 @@ export interface ToolbarProps {
   tool: ToolId;
   onTool: (id: ToolId) => void;
   /**
-   * Content of the tool's settings, shown inside the tool box under the buttons while the pen, highlighter, eraser or text tool
-   * is picked. Tapping the active tool again hides or shows it.
+   * Content of the tool's settings, shown inside the tool box under the buttons for the pen, highlighter, eraser or text
+   * tool. The bar opens on the tool row alone; tapping the active tool shows or hides its settings, as in GoodNotes.
    */
   renderOptions?: (tool: ToolId) => ReactNode;
   canUndo: boolean;
@@ -59,8 +59,9 @@ const TOOLS: ReadonlyArray<{ id: ToolId; icon: IconName; label: keyof typeof en 
  */
 export function Toolbar({ tool, onTool, renderOptions, canUndo, canRedo, onUndo, onRedo, onPhoto, onRecord, recordDisabled, onHistory, left, status, optionsHidden, barRef, readOnly = false }: ToolbarProps) {
   const fileRef = useRef<HTMLInputElement>(null);
-  // The strip shows by default; tapping the active tool hides it until a tool is picked or tapped again.
-  const [open, setOpen] = useState(true);
+  // The bar opens on the tool row alone, so the settings don't cover the page; tapping the active tool shows or hides
+  // them, and picking another tool folds them away.
+  const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const popRef = useRef<HTMLDivElement>(null);
   const close = useCallback((refocus: boolean) => {
@@ -95,7 +96,7 @@ export function Toolbar({ tool, onTool, renderOptions, canUndo, canRedo, onUndo,
       setOpen((v) => !v);
       return;
     }
-    setOpen(true);
+    setOpen(false);
     onTool(id);
   };
   const hasInserts = !!(onPhoto || onRecord);

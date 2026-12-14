@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactElement } from "react";
+import { useState, useSyncExternalStore, type ReactElement } from "react";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Button } from "@astryxdesign/core/Button";
 import { Drawer } from "@astryxdesign/core/Drawer";
@@ -18,6 +18,18 @@ import { IconButton } from "./Button";
 import { Icon, type IconName } from "./icons";
 import { Wordmark } from "./Logo";
 import styles from "./AppRail.module.css";
+
+const WIDE = "(min-width: 64em)";
+const subscribeWide = (onChange: () => void) => {
+  if (typeof window.matchMedia !== "function") return () => {};
+  const q = window.matchMedia(WIDE);
+  q.addEventListener("change", onChange);
+  return () => q.removeEventListener("change", onChange);
+};
+const readWide = () => typeof window.matchMedia === "function" && window.matchMedia(WIDE).matches;
+// The server renders the dock too: CSS hides it below 64em, so a wide screen shows it from the first paint, and a
+// narrow one drops it after hydration without anything moving.
+const serverWide = () => true;
 
 /** The signed-in account: its email, the name the avatar's initials come from, and sign-out. */
 export type RailAccount = { email: string; name?: string | null; signOut: () => void | Promise<void> };
@@ -62,9 +74,63 @@ function AccountMenu({ account, trigger, onNavigate }: { account?: RailAccount; 
 }
 
 /**
+ * The sidebar's contents, shared by the drawer (phones and small tablets) and the docked column (wide screens).
+ * `onClose` is only given in the drawer, where the header carries a close button.
+ */
+function NavBody({ active, account, who, close, onClose }: { active: RailSection; account?: RailAccount; who: string; close: () => void; onClose?: () => void }) {
+  return (
+    <SideNav
+      aria-label={t("navMain")}
+      header={
+        <HStack align="center" justify="between" gap={2}>
+          <Link href="/app" aria-label={t("navHomeLogo")} className={styles.logo} onClick={close}>
+            <Wordmark size={32} />
+          </Link>
+          {onClose && <IconButton icon="close" label={t("navCloseMenu")} tone="panel" onClick={onClose} />}
+        </HStack>
+      }
+      topContent={<NewMenu onNavigate={close} />}
+      footer={
+        <AccountMenu
+          account={account}
+          onNavigate={close}
+          trigger={
+            <Button
+              variant={active === "settings" ? "secondary" : "ghost"}
+              size="lg"
+              label={t("navSettings")}
+              // The person's own avatar (their initials) stands in for a settings cog: Settings is their account. The button's
+              // name stays "Settings", so the avatar is hidden from assistive tech.
+              icon={<span aria-hidden="true" className={styles.avatar}><Avatar name={who} size="sm" tooltip={false} /></span>}
+              className={styles.item}
+            />
+          }
+        />
+      }
+      className={styles.sideNav}
+    >
+      <SideNavSection title={t("navMain")} isHeaderHidden>
+        {DESTINATIONS.map((d) => (
+          <SideNavItem
+            key={d.href}
+            href={d.href}
+            label={d.label}
+            size="lg"
+            icon={<Icon name={d.icon} />}
+            isSelected={d.on(active)}
+            onClick={close}
+          />
+        ))}
+      </SideNavSection>
+    </SideNav>
+  );
+}
+
+/**
  * Navigation: a slim top bar with the menu button and the Studiesphere wordmark, on every screen size. The menu
  * button opens the sidebar (an Astryx SideNav in a Drawer from the start edge): New page, Home, My Notes, Timetable,
- * Flashcards, Quiz rooms, and at the bottom Settings, shown with the person's own avatar.
+ * Flashcards, Quiz rooms, and at the bottom Settings, shown with the person's own avatar. From 64em the same sidebar
+ * stays docked beside the page instead, and the top bar steps aside.
  */
 export function AppRail({ active, account }: { active: RailSection; account?: RailAccount }) {
   const path = usePathname();
@@ -75,6 +141,7 @@ export function AppRail({ active, account }: { active: RailSection; account?: Ra
   const setOpen = (o: boolean) => setOpenOn(o ? path : null);
   const close = () => setOpen(false);
   const who = account?.name?.trim() || account?.email || t("navAccount");
+  const wide = useSyncExternalStore(subscribeWide, readWide, serverWide);
 
   return (
     <>
@@ -88,51 +155,15 @@ export function AppRail({ active, account }: { active: RailSection; account?: Ra
       </header>
 
       <Drawer isOpen={open} onOpenChange={setOpen} side="start" width={300} label={t("navMenu")} padding={0}>
-        <SideNav
-          aria-label={t("navMain")}
-          header={
-            <HStack align="center" justify="between" gap={2}>
-              <Link href="/app" aria-label={t("navHomeLogo")} className={styles.logo} onClick={close}>
-                <Wordmark size={32} />
-              </Link>
-              <IconButton icon="close" label={t("navCloseMenu")} tone="panel" onClick={close} />
-            </HStack>
-          }
-          topContent={<NewMenu onNavigate={close} />}
-          footer={
-            <AccountMenu
-              account={account}
-              onNavigate={close}
-              trigger={
-                <Button
-                  variant={active === "settings" ? "secondary" : "ghost"}
-                  size="lg"
-                  label={t("navSettings")}
-                  // The person's own avatar (their initials) stands in for a settings cog: Settings is their account. The button's
-                  // name stays "Settings", so the avatar is hidden from assistive tech.
-                  icon={<span aria-hidden="true" className={styles.avatar}><Avatar name={who} size="sm" tooltip={false} /></span>}
-                  className={styles.item}
-                />
-              }
-            />
-          }
-          className={styles.sideNav}
-        >
-          <SideNavSection title={t("navMain")} isHeaderHidden>
-            {DESTINATIONS.map((d) => (
-              <SideNavItem
-                key={d.href}
-                href={d.href}
-                label={d.label}
-                size="lg"
-                icon={<Icon name={d.icon} />}
-                isSelected={d.on(active)}
-                onClick={close}
-              />
-            ))}
-          </SideNavSection>
-        </SideNav>
+        <NavBody active={active} account={account} who={who} close={close} onClose={close} />
       </Drawer>
+
+      {/* Wide screens keep the sidebar open beside the page, so every screen is one tap away. CSS shows it from 64em. */}
+      {wide && (
+        <aside data-shell-dock className={styles.dock} aria-label={t("navMenu")}>
+          <NavBody active={active} account={account} who={who} close={() => {}} />
+        </aside>
+      )}
     </>
   );
 }

@@ -1,16 +1,17 @@
 import { expect, test } from "@playwright/test";
 
-const SECTIONS = ["My Notes", "Timetable", "Flashcards", "Quiz room"];
+const SECTIONS = ["My notes", "Timetable", "Flashcards", "Quiz rooms"];
 
 for (const [w, h] of [[320, 700], [390, 844], [834, 1194], [1280, 800]] as const) {
   test(`Home at ${w}: four sections in order, rows scroll sideways, the page does not`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await page.goto("/dev/home");
     await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
-    await expect(page.getByRole("heading", { level: 2 })).toHaveText(SECTIONS);
-    // No calendar, cards-due or today's-classes panel.
+    // Up next (the next class and the cards due) leads; then the four rows.
+    await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Up next", ...SECTIONS]);
+    // No calendar or today's-classes side panel (the docked sidebar from 1024px is the shell's, outside main).
     await expect(page.getByRole("grid")).toHaveCount(0);
-    await expect(page.getByRole("complementary")).toHaveCount(0);
+    await expect(page.getByRole("main").getByRole("complementary")).toHaveCount(0);
     await expect(page.getByText("Today's classes")).toHaveCount(0);
     for (const name of SECTIONS) {
       const row = page.getByRole("region", { name: `${name} cards` });

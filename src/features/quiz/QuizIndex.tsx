@@ -28,6 +28,7 @@ export function JoinPanel({ action, initialCode = "", initialName = "" }: { acti
   const id = useId();
   const codeError = state?.field === "code" ? state.error : null;
   const nameError = state?.field === "name" ? state.error : null;
+  const ready = code.length === 6 && !!name.trim();
   return (
     <Card role="region" aria-labelledby={`${id}-h`} padding={6}>
       <VStack gap={5}>
@@ -52,7 +53,7 @@ export function JoinPanel({ action, initialCode = "", initialName = "" }: { acti
               hasAutoCorrect={false}
               hasSpellCheck={false}
               inputMode="text"
-              placeholder="K7QMXP"
+              placeholder={c.codePlaceholder}
               size="lg"
               description={codeError ? undefined : c.codeHint}
               status={codeError ? { type: "error", message: codeError } : undefined}
@@ -69,10 +70,16 @@ export function JoinPanel({ action, initialCode = "", initialName = "" }: { acti
               description={nameError ? undefined : c.nameHint}
               status={nameError ? { type: "error", message: nameError } : undefined}
             />
-            <VStack align="start">
-              <Button type="submit" size="lg" disabled={pending || code.length !== 6 || !name.trim()} icon="arrowRight">
+            <VStack gap={2} align="start">
+              <Button type="submit" size="lg" disabled={pending || !ready} icon="arrowRight" aria-describedby={ready ? undefined : `${id}-why`}>
                 {pending ? c.joining : c.join}
               </Button>
+              {/* Says why Join is still off, so a grey button never looks broken. */}
+              {!ready && (
+                <Text as="p" type="supporting" color="secondary" id={`${id}-why`} aria-live="polite">
+                  {code.length !== 6 ? c.needCode(6 - code.length) : c.needName}
+                </Text>
+              )}
             </VStack>
           </VStack>
         </form>

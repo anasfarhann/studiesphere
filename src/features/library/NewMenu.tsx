@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useRef, useState, useSyncExternalStore } from "react";
+import { useActionState, useRef, useState } from "react";
 import { Banner } from "@astryxdesign/core/Banner";
 import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
 import { VStack } from "@astryxdesign/core/VStack";
@@ -10,16 +10,11 @@ import { JoinDialog } from "@/features/collab/JoinDialog";
 import { createQuickPageAction } from "./actions";
 import type { FormState } from "./form-error";
 
-const noSubscribe = () => () => {};
-const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
-const serverZone = () => "";
-
 /**
  * The sidebar's "+ New": a menu with New canvas (a page in Quick notes, as the old New page button made) and
  * Join shared page (paste an invite link). `onNavigate` closes the sidebar when a choice leaves it.
  */
 export function NewMenu({ onNavigate }: { onNavigate?: () => void }) {
-  const tz = useSyncExternalStore(noSubscribe, browserZone, serverZone);
   const [state, action, pending] = useActionState(createQuickPageAction, null);
   const [dismissed, setDismissed] = useState<FormState>(null);
   const [open, setOpen] = useState(false);
@@ -30,7 +25,6 @@ export function NewMenu({ onNavigate }: { onNavigate?: () => void }) {
     <VStack gap={2} hAlign="start">
       {/* The hidden form carries the time zone; "New canvas" submits it. */}
       <form ref={form} action={action} hidden>
-        <input type="hidden" name="tz" value={tz} />
       </form>
       <DropdownMenu
         presentation="adaptive"

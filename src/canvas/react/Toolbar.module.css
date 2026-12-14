@@ -166,6 +166,23 @@
 /* The rule and the settings, as one block under the tools. */
 .optionsWrap {
   display: block;
+  /* The settings grow from the tool row that opened them, from 95% (never from zero). Picking another tool closes
+     them with no animation, since that happens hundreds of times a page. */
+  transform-origin: 50% 0;
+  animation: optionsIn var(--duration-fast-max) var(--ease-entrance) backwards;
+}
+
+@keyframes optionsIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .optionsWrap {
+    animation: none;
+  }
 }
 
 .optionsRule.optionsRule {

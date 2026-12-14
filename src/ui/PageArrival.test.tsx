@@ -42,8 +42,15 @@ describe("PageArrival", () => {
 });
 
 describe("route-group templates", () => {
+  it("(shell) wraps its page in the instant wrapper: the app's screens switch with no rise", () => {
+    render(createElement(ShellTemplate, null, page("In (shell)")));
+    const wrapper = screen.getByText("In (shell)").closest("[data-page-arrival]");
+    expect(wrapper).not.toBeNull();
+    expect(wrapper!.className).toMatch(/\bpageInstant\b/);
+    expect(wrapper!.className).not.toMatch(/\bpageIn\b/);
+  });
+
   const templates: [string, (p: { children: ReactNode }) => ReactNode][] = [
-    ["(shell)", ShellTemplate],
     ["(auth)", AuthTemplate],
     ["(legal)", LegalTemplate],
     ["welcome", WelcomeTemplate],

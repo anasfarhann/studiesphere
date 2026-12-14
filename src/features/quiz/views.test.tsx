@@ -31,13 +31,21 @@ describe("JoinPanel", () => {
     expect((screen.getByLabelText(c.nameLabel) as HTMLInputElement).value).toBe("Anas");
     expect(screen.getByRole("button", { name: c.join })).not.toHaveAttribute("aria-disabled", "true");
   });
+  it("says why Join is still off", () => {
+    render(<JoinPanel action={noop} initialCode="k7q" />);
+    expect(screen.getByText(c.needCode(3))).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(c.codeLabel), { target: { value: "K7QMXP" } });
+    expect(screen.getByText(c.needName)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(c.nameLabel), { target: { value: "Aina" } });
+    expect(screen.queryByText(c.needName)).toBeNull();
+  });
   it("keeps the code input's native attributes (no autocorrect, characters keyboard, no spellcheck)", () => {
     render(<JoinPanel action={noop} />);
     const code = screen.getByLabelText(c.codeLabel);
     expect(code).toHaveAttribute("autocapitalize", "characters");
     expect(code).toHaveAttribute("autocomplete", "off");
     expect(code).toHaveAttribute("spellcheck", "false");
-    expect(code).toHaveAttribute("placeholder", "K7QMXP");
+    expect(code).toHaveAttribute("placeholder", c.codePlaceholder);
   });
   it("caps the name at 24 characters and keeps it required with a native maxlength", () => {
     render(<JoinPanel action={noop} initialName={"x".repeat(40)} />);

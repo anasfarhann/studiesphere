@@ -34,6 +34,7 @@ describe("Toolbar (canvas top bar)", () => {
 
   it("optionsHidden keeps the options mounted but out of sight, and outside taps do not close them", () => {
     const { rerender } = render(<Toolbar {...base} renderOptions={(id) => <span>opts for {id}</span>} />);
+    fireEvent.click(screen.getByRole("button", { name: "Pen" }));
     rerender(<Toolbar {...base} optionsHidden renderOptions={(id) => <span>opts for {id}</span>} />);
     expect(screen.getByText("opts for pen").closest("#tool-options")?.parentElement?.getAttribute("style")).toContain("display: none");
     expect(screen.getByTestId("tool-box").getAttribute("data-settings")).toBeNull();
@@ -44,16 +45,21 @@ describe("Toolbar (canvas top bar)", () => {
 
   it("puts the picked tool's settings in the same box as the tool buttons", () => {
     render(<Toolbar {...base} renderOptions={(id) => <span>opts for {id}</span>} />);
+    fireEvent.click(screen.getByRole("button", { name: "Pen" }));
     const box = screen.getByTestId("tool-box");
     expect(box.contains(screen.getByRole("button", { name: "Pen" }))).toBe(true);
     expect(box.contains(screen.getByText("opts for pen"))).toBe(true);
     expect(box.getAttribute("data-settings")).toBe("open");
   });
 
-  it("shows the picked tool's settings strip at once; tapping the active tool hides and shows it; Escape hides it", () => {
+  it("opens on the tool row alone; tapping the active tool shows and hides its settings; Escape hides them", () => {
     const onTool = vi.fn();
     render(<Toolbar {...base} onTool={onTool} renderOptions={(id) => <span>opts for {id}</span>} />);
     const pen = screen.getByRole("button", { name: "Pen" });
+    expect(screen.queryByText("opts for pen")).toBeNull();
+    expect(pen.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getByTestId("tool-box").getAttribute("data-settings")).toBeNull();
+    fireEvent.click(pen);
     expect(screen.getByText("opts for pen")).toBeTruthy();
     expect(pen.getAttribute("aria-expanded")).toBe("true");
     // Drawing on the page (a tap outside) leaves the strip open: it is the tool's settings, not a menu.
@@ -70,13 +76,15 @@ describe("Toolbar (canvas top bar)", () => {
     expect(document.activeElement).toBe(pen);
   });
 
-  it("picking another tool selects it and shows its strip; lasso and hand have none", () => {
+  it("picking another tool selects it with its settings folded; a second tap shows them; lasso and hand have none", () => {
     const onTool = vi.fn();
     const { rerender } = render(<Toolbar {...base} onTool={onTool} renderOptions={(id) => <span>opts for {id}</span>} />);
-    fireEvent.click(screen.getByRole("button", { name: "Pen" })); // hide the pen's strip first
+    fireEvent.click(screen.getByRole("button", { name: "Pen" })); // show the pen's settings first
     fireEvent.click(screen.getByRole("button", { name: "Eraser" }));
     expect(onTool).toHaveBeenCalledWith("eraser");
     rerender(<Toolbar {...base} tool="eraser" onTool={onTool} renderOptions={(id) => <span>opts for {id}</span>} />);
+    expect(screen.queryByText(/opts for/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Eraser" }));
     expect(screen.getByText("opts for eraser")).toBeTruthy();
     cleanup();
     render(<Toolbar {...base} tool="lasso" renderOptions={(id) => <span>opts for {id}</span>} />);

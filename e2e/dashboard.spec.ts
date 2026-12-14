@@ -4,11 +4,12 @@ const noOverflow = (page: import("@playwright/test").Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
 for (const [w, h] of [[390, 844], [834, 1194], [1280, 800]]) {
-  test(`My Notes at ${w}: one column with no calendar or side panel, no horizontal overflow`, async ({ page }) => {
+  test(`My notes at ${w}: one column with no calendar or side panel, no horizontal overflow`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await page.goto("/dev/dashboard");
-    await expect(page.getByRole("heading", { level: 1, name: "My Notes" })).toBeVisible();
-    await expect(page.getByRole("complementary")).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1, name: "My notes" })).toBeVisible();
+    // The docked sidebar (from 1024px) is the shell's, not a side panel of the page.
+    await expect(page.getByRole("main").getByRole("complementary")).toHaveCount(0);
     await expect(page.getByRole("grid")).toHaveCount(0);
     expect(await noOverflow(page)).toBe(true);
   });

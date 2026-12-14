@@ -7,7 +7,8 @@ import { createServerClient } from "@/lib/supabase/server";
 import { SUBJECT_COLORS } from "./colors";
 import { toFormError, type FormState } from "./form-error";
 import { deletePage, duplicatePage, movePage, renamePage } from "./page-ops";
-import { ensureFolderNotebook, ensureQuickNotebook, quickPageTitle } from "./quick-notes";
+import { t } from "@/i18n/en";
+import { ensureFolderNotebook, ensureQuickNotebook } from "./quick-notes";
 import { SupabaseLibraryRepo } from "./supabase-repo";
 
 async function repo() {
@@ -58,13 +59,14 @@ export async function deleteFolderAction(folderId: string): Promise<FormState> {
 }
 
 /** "New page" inside a folder: a dated page in the folder's hidden notebook, then open it. */
-export async function createFolderPageAction(folderId: string, _prev: FormState, form: FormData): Promise<FormState> {
+// The (state, form) pair is useActionState's signature; a new page needs neither.
+export async function createFolderPageAction(folderId: string): Promise<FormState> {
   const user = await getUser(); // redirects to /login when signed out
   const supabase = await createServerClient();
   let id: string;
   try {
     const notebookId = await ensureFolderNotebook(supabase, user.id, folderId);
-    id = (await new SupabaseLibraryRepo(supabase).createPage(notebookId, quickPageTitle(new Date(), form.get("tz")))).id;
+    id = (await new SupabaseLibraryRepo(supabase).createPage(notebookId, t("untitledPage"))).id;
   } catch (e) {
     return toFormError(e);
   }
@@ -73,13 +75,13 @@ export async function createFolderPageAction(folderId: string, _prev: FormState,
 }
 
 /** One-tap "New page": a page in the user's Quick notes folder, created on demand. */
-export async function createQuickPageAction(_prev: FormState, form: FormData): Promise<FormState> {
+export async function createQuickPageAction(): Promise<FormState> {
   const user = await getUser(); // redirects to /login when signed out
   const supabase = await createServerClient();
   let id: string;
   try {
     const notebookId = await ensureQuickNotebook(supabase, user.id);
-    id = (await new SupabaseLibraryRepo(supabase).createPage(notebookId, quickPageTitle(new Date(), form.get("tz")))).id;
+    id = (await new SupabaseLibraryRepo(supabase).createPage(notebookId, t("untitledPage"))).id;
   } catch (e) {
     // Shown inline next to the button (NewPageForm).
     return toFormError(e);

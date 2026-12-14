@@ -100,6 +100,29 @@
   animation: none;
 }
 
+/*
+ * The app's own screens (Home, My notes, Timetable and the rest) switch instantly: people move between them all day,
+ * so the page doesn't rise. The wrapper lays out like pageIn, and its cards only fade their short stagger.
+ */
+.pageInstant {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.pageInstant .riseIn {
+  animation-name: fadeIn;
+}
+
+.pageInstant[data-after-skeleton] .riseIn {
+  animation: none;
+}
+
+.pageInstant[data-after-skeleton] > :not([aria-busy="true"]) {
+  animation: fadeIn var(--duration-fast) var(--ease-standard) backwards;
+}
+
 /* Timetable week change: in from the direction of travel. */
 .slideFromRight {
   animation: slideFromRight var(--duration-medium) var(--ease-entrance) backwards;

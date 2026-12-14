@@ -30,7 +30,22 @@
   position: relative;
   overflow: hidden;
   border-radius: var(--radius-inner);
+  /* The canvas's dot grid, smaller, so an empty page still reads as a page. */
+  background-color: var(--color-background-surface);
+  background-image: radial-gradient(circle, var(--color-border-emphasized) calc(var(--border-width) * 1.1), transparent calc(var(--border-width) * 1.5));
+  background-size: calc(var(--spacing-1) * 4) calc(var(--spacing-1) * 4);
+  background-position: var(--spacing-2) var(--spacing-2);
   box-shadow: inset 0 0 0 var(--border-width) var(--color-border-control);
+}
+
+/* The folder's colour as a thin tab down the paper's left edge, over the preview. */
+.paper[data-tab]::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: var(--spacing-1-5);
+  background: var(--paper-tab);
 }
 
 /* The title block leaves room for the actions button beside it. */
