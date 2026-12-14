@@ -19,3 +19,9 @@
   min-block-size: var(--spacing-11);
   min-inline-size: var(--spacing-11);
 }
+
+/* The font choices and B/I/U take a row of their own, so the four font names spread across the settings' width. */
+.controls {
+  flex: 1 1 100%;
+  min-inline-size: 0;
+}

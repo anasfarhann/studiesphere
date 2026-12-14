@@ -15,26 +15,28 @@
   inline-size: 11rem;
 }
 
-/* A vertical rule between the groups, inset to the controls' height. Hidden when the strip wraps onto rows of its
-   own on phones, where the row gap already separates the groups. */
+/* A vertical rule between the groups, inset to the controls' height. */
 .rule.rule {
   align-self: center;
   block-size: var(--spacing-6);
 }
 
-@media (max-width: 32.9375em) {
-  .rule.rule {
-    display: none;
-  }
+/*
+ * In the strip under the tools, which is exactly as wide as the tool row, the size slider takes a row of its own and
+ * the other groups wrap under it. The row gap separates the groups, so the rules (which would dangle at a row's end
+ * once the strip wraps) are hidden.
+ */
+.strip .rule.rule {
+  display: none;
+}
 
-  .size {
-    inline-size: 100%;
-    flex: 1;
-  }
+.strip .sizeGroup.sizeGroup {
+  inline-size: 100%;
+}
 
-  .sizeGroup.sizeGroup {
-    inline-size: 100%;
-  }
+.strip .size {
+  inline-size: 100%;
+  flex: 1;
 }
 
 .mode {

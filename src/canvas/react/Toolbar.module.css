@@ -163,19 +163,24 @@
  * (--tool-options-top, set in Toolbar.tsx) and scrolling inside. Not an Astryx Popover: its light dismiss, focus
  * handling and input shield would sit over the drawing surface, which must keep every pointer event.
  */
-/* The rule and the settings, as one block under the tools. */
+/*
+ * The rule and the settings, as one block under the tools. The box hugs the tools alone: the settings add nothing to
+ * its width (contain: inline-size gives them no width of their own), so they fill the width the tools set and wrap
+ * inside it. Opening them only grows the box downward.
+ */
 .optionsWrap {
   display: block;
-  /* The settings grow from the tool row that opened them, from 95% (never from zero). Picking another tool closes
-     them with no animation, since that happens hundreds of times a page. */
-  transform-origin: 50% 0;
+  contain: inline-size;
+  /* The settings fade in and settle down from just under the tool row that opened them: opacity and a short vertical
+     move only, so the box never looks wider mid-animation. Picking another tool closes them with no animation, since
+     that happens hundreds of times a page. */
   animation: optionsIn var(--duration-fast-max) var(--ease-entrance) backwards;
 }
 
 @keyframes optionsIn {
   from {
     opacity: 0;
-    transform: scale(0.95);
+    transform: translateY(calc(-1 * var(--spacing-1)));
   }
 }
 
@@ -195,13 +200,6 @@
   max-block-size: calc(100dvh - var(--tool-options-top, 8.75rem) - var(--spacing-3));
   overflow-y: auto;
   overscroll-behavior: contain;
-}
-
-/* On phones the box takes the screen width while the settings are open, so they wrap evenly. */
-@media (max-width: 32.9375em) {
-  .box.box[data-settings="open"] {
-    inline-size: calc(100vw - var(--spacing-6));
-  }
 }
 
 /*

@@ -36,7 +36,7 @@ export function TextStyleControls({ editor }: { editor: Editor }) {
   const on = TOGGLES.filter((b) => style[b.key]).map((b) => b.key);
 
   return (
-    <VStack gap={1}>
+    <VStack gap={1} className={styles.controls}>
       <SegmentedControl label={t("textFont")} size="lg" layout="fill" value={style.font} onChange={(f) => setFont(f as TextFont)}>
         {TEXT_FONTS.map((f) => (
           <SegmentedControlItem key={f} value={f} label={t(FONT_LABEL[f])} className={styles.font} style={{ fontFamily: FONT_FAMILY[f] }} />
