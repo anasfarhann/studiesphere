@@ -185,28 +185,21 @@ export function LandingPage() {
           </ul>
         </Panel>
 
-        {/* 5. Inside: three true counts beside two real screens. */}
+        {/* 5. Inside: three short reasons to try it, beside two real screens. */}
         <NightPanel aria-labelledby="inside-heading">
           <div className={styles.splitEven}>
             <VStack gap={8} hAlign="start">
               <Head id="inside-heading" eyebrow={copy.inside.eyebrow} title={copy.inside.title} lead={copy.inside.lead} />
-              <dl className={styles.stats}>
-                {copy.inside.stats.map((s) => (
-                  <div key={s.label}>
-                    <dt>
-                      <Text type="supporting" color="secondary">
-                        {s.label}
-                      </Text>
-                    </dt>
-                    <dd>
-                      <span className={styles.statValue}>{s.value}</span>
-                      <Text type="supporting" color="secondary">
-                        {s.note}
-                      </Text>
-                    </dd>
-                  </div>
+              <ul className={styles.highlights}>
+                {copy.inside.highlights.map((h) => (
+                  <li key={h.text}>
+                    <span className={styles.highlightIcon} aria-hidden="true">
+                      <Icon name={h.icon} size={20} />
+                    </span>
+                    <Text>{h.text}</Text>
+                  </li>
                 ))}
-              </dl>
+              </ul>
               <ButtonLink href="#how" variant="secondary" className={styles.pill}>
                 {copy.inside.more}
               </ButtonLink>

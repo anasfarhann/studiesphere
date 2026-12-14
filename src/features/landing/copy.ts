@@ -58,10 +58,10 @@ export const landingCopy = {
     eyebrow: "Inside Studiesphere",
     title: "Write on iPad. Revise anywhere.",
     lead: "Every page keeps its ink, highlights, photos, PDFs and recordings, and syncs to your laptop.",
-    stats: [
-      { label: "Tools", value: "4", note: "notes, timetable, flashcards and quiz rooms" },
-      { label: "Flashcard ratings", value: "4", note: "buttons that decide when each card comes back" },
-      { label: "Room code", value: "6", note: "characters to join a quiz" },
+    highlights: [
+      { icon: "mic", text: "Record the lecture right on your page" },
+      { icon: "cards", text: "Flashcards come back just before you forget" },
+      { icon: "users", text: "Quiz your class with a 6-letter code" },
     ],
     more: "See how it works",
     notesAlt,

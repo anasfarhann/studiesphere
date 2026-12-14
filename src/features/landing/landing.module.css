@@ -522,43 +522,34 @@
   }
 }
 
-/* Inside: counts with what each one counts, beside two real screens, tilted. */
+/* Inside: three short reasons to try it, each with a small icon, beside two real screens, tilted. */
 
-.stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--spacing-4);
+.highlights {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
   inline-size: 100%;
   margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.stats > div {
+.highlights > li {
   display: flex;
-  flex-direction: column;
-  gap: var(--spacing-1);
-  padding-block-start: var(--spacing-3);
-  border-block-start: var(--border-width) solid var(--color-border);
+  align-items: center;
+  gap: var(--spacing-3);
 }
 
-.stats dd {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-1);
-  margin: 0;
-}
-
-.statValue {
+.highlightIcon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--spacing-9);
+  block-size: var(--spacing-9);
+  border-radius: var(--radius-full);
+  background: color-mix(in oklab, var(--color-text-accent) 16%, transparent);
   color: var(--color-text-accent);
-  font-size: var(--text-display-2-size);
-  font-weight: var(--font-weight-bold);
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-
-@media (max-width: 40rem) {
-  .stats {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 .collage {
