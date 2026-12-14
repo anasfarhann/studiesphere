@@ -389,18 +389,28 @@ function Settings() {
       className={styles.column}
     >
       <HeaderRow action={false} />
-      <VStack gap={5} className={styles.settingsColumn}>
-        {[7, 11, 3].map((rows, s) => (
-          <Card key={s}>
-            <VStack gap={4}>
-              <Block w="calc(var(--spacing-12) * 2)" h={tok(7)} i={s} />
-              {Array.from({ length: rows }, (_, i) => (
-                <Block key={i} h={tok(11)} i={s + i} />
-              ))}
-            </VStack>
-          </Card>
-        ))}
-      </VStack>
+      {/* On a wide screen the section links sit left of the cards, as on the real page. */}
+      <div className={styles.settingsLayout}>
+        <div className={styles.settingsToc}>
+          <VStack gap={1}>
+            {Array.from({ length: 5 }, (_, i) => (
+              <Block key={i} w="calc(var(--spacing-12) * 3)" h={tok(11)} i={i} />
+            ))}
+          </VStack>
+        </div>
+        <VStack gap={5} className={styles.settingsColumn}>
+          {[7, 11, 3].map((rows, s) => (
+            <Card key={s}>
+              <VStack gap={4}>
+                <Block w="calc(var(--spacing-12) * 2)" h={tok(7)} i={s} />
+                {Array.from({ length: rows }, (_, i) => (
+                  <Block key={i} h={tok(11)} i={s + i} />
+                ))}
+              </VStack>
+            </Card>
+          ))}
+        </VStack>
+      </div>
     </VStack>
   );
 }

@@ -91,6 +91,14 @@
   }
 }
 
+/* The section being read: its link is underlined in the accent colour. */
+.jump [aria-current="location"] {
+  color: var(--color-text-accent);
+  text-decoration: underline;
+  text-decoration-thickness: calc(var(--border-width) * 2);
+  text-underline-offset: var(--spacing-2);
+}
+
 /* The single rounded action of a panel. */
 .pill {
   border-radius: var(--radius-full);

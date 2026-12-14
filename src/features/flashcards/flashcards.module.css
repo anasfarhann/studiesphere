@@ -26,6 +26,12 @@
   min-inline-size: 0;
 }
 
+/* A swiped card leaves the screen sideways: clip it there so the page never scrolls sideways. Clip makes no scroll
+   container, so the sticky top bar still sticks. */
+.page {
+  overflow-x: clip;
+}
+
 /* The flip: both faces share one grid cell, so the card is as tall as its longer side. */
 .scene {
   perspective: calc(var(--spacing-12) * 40);
@@ -37,6 +43,67 @@
   from {
     opacity: 0;
     transform: translateX(var(--spacing-3));
+  }
+}
+
+/*
+ * Swipe to rate: the wrapper around the card follows the finger (`--swipe-x`, set while dragging), slides back when let
+ * go early and leaves the screen when the swipe rates the card. Only `translate` and `opacity` move. While the card can
+ * be swiped, a sideways drag belongs to it and an up or down drag still scrolls the page.
+ */
+.swipe {
+  position: relative;
+  translate: var(--swipe-x, 0) 0;
+}
+
+.swipe[data-swipe-on] {
+  touch-action: pan-y;
+}
+
+.swipe[data-swipe="back"] {
+  transition: translate var(--duration-fast-max) var(--ease-standard);
+}
+
+.swipe[data-swipe="out"] {
+  opacity: 0;
+  transition:
+    translate var(--duration-fast-max) var(--ease-exit),
+    opacity var(--duration-fast-max) var(--ease-exit);
+}
+
+/* The rating a release would give, on the card's leading corner, clearer the further it is pulled. */
+.swipeLabel {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: var(--spacing-4);
+  padding: var(--spacing-1) var(--spacing-3);
+  border: calc(var(--border-width) * 2) solid currentColor;
+  border-radius: var(--radius-full);
+  background: var(--color-background-surface);
+  font-weight: var(--font-weight-semibold);
+  opacity: var(--swipe-p, 0);
+  pointer-events: none;
+}
+
+.swipeLabel[data-grade="3"] {
+  inset-inline-start: var(--spacing-6);
+  color: var(--color-text-accent);
+}
+
+.swipeLabel[data-grade="1"] {
+  inset-inline-end: var(--spacing-6);
+  color: var(--color-text-error);
+}
+
+.swipeHint {
+  display: block;
+  text-align: center;
+}
+
+/* The swipe hint is for touch screens; with a mouse the buttons and keys are quicker. */
+@media (hover: hover) and (pointer: fine) {
+  .swipeHint {
+    display: none;
   }
 }
 

@@ -65,6 +65,7 @@ export const copy = {
   statNone: "Nothing scheduled",
   flipBackLabel: "Show the question",
   rateHeading: "How well did you know it",
+  swipeHint: "Or swipe the card: right for Good, left for Again.",
   grades: { 1: "Again", 2: "Hard", 3: "Good", 4: "Easy" } as const,
   gradeLabel: (name: string, interval: string, key: number) => `${name}, next in ${interval} (key ${key})`,
   progress: "Progress",

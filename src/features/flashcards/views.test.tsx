@@ -126,6 +126,89 @@ describe("StudySession", () => {
     expect(screen.getByText("Next card due in 3 days")).toBeInTheDocument();
   });
 
+  describe("swipe to rate", () => {
+    // jsdom lays nothing out: give every element a 300px-wide box so the swipe can measure the card.
+    beforeEach(() => {
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ x: 0, y: 0, top: 0, left: 0, bottom: 400, right: 300, width: 300, height: 400, toJSON: () => ({}) });
+    });
+    afterEach(() => vi.restoreAllMocks());
+
+    const swipeArea = () => screen.getByRole("button", { name: /Front \d/ }).closest("[data-swipe]") as HTMLElement;
+    /** Presses at the card's middle, moves by dx and dy in a few steps, and lets go. */
+    const drag = (dx: number, dy = 0) => {
+      const el = swipeArea();
+      fireEvent.pointerDown(el, { button: 0, pointerId: 1, clientX: 150, clientY: 200 });
+      for (const f of [0.25, 0.5, 0.75, 1]) fireEvent.pointerMove(el, { pointerId: 1, clientX: 150 + dx * f, clientY: 200 + dy * f });
+      fireEvent.pointerUp(el, { pointerId: 1, clientX: 150 + dx, clientY: 200 + dy });
+    };
+
+    it("once the answer shows, a swipe right rates Good and a swipe left rates Again", () => {
+      vi.useFakeTimers();
+      const a = actions();
+      session(a);
+      fireEvent.keyDown(document.body, { key: " " });
+      drag(160);
+      expect(swipeArea().dataset.swipe).toBe("out");
+      // The card leaves the screen first, then the rating is saved and the next card comes in.
+      act(() => vi.advanceTimersByTime(150));
+      expect(a.reviewCard).toHaveBeenCalledWith("c1", 3);
+      expect(screen.getByText("Card 2 of 3")).toBeInTheDocument();
+      fireEvent.keyDown(document.body, { key: " " });
+      drag(-160);
+      act(() => vi.advanceTimersByTime(150));
+      expect(a.reviewCard).toHaveBeenLastCalledWith("c2", 1);
+      expect(screen.getByText("Card 3 of 3")).toBeInTheDocument();
+    });
+
+    it("names the rating the card leans towards while it is dragged", () => {
+      session(actions());
+      fireEvent.keyDown(document.body, { key: " " });
+      const el = swipeArea();
+      fireEvent.pointerDown(el, { button: 0, pointerId: 1, clientX: 150, clientY: 200 });
+      fireEvent.pointerMove(el, { pointerId: 1, clientX: 200, clientY: 200 });
+      expect(el.querySelector('[data-grade="3"]')?.textContent).toBe("Good");
+      expect(el.style.getPropertyValue("--swipe-x")).toBe("50px");
+      fireEvent.pointerMove(el, { pointerId: 1, clientX: 100, clientY: 200 });
+      expect(el.querySelector('[data-grade="1"]')?.textContent).toBe("Again");
+    });
+
+    it("a short pull slides back, rates nothing, and the click that ends it does not flip the card", () => {
+      vi.useFakeTimers();
+      const a = actions();
+      session(a);
+      fireEvent.keyDown(document.body, { key: " " });
+      drag(40);
+      fireEvent.click(screen.getByRole("button", { name: /Front 1/ }));
+      expect(swipeArea().dataset.swipe).toBe("back");
+      act(() => vi.advanceTimersByTime(1000));
+      expect(a.reviewCard).not.toHaveBeenCalled();
+      expect(screen.getByText("Back 1")).toBeInTheDocument();
+      expect(screen.getByText("Card 1 of 3")).toBeInTheDocument();
+    });
+
+    it("does nothing before the answer shows, and an up or down drag is left to the page", () => {
+      vi.useFakeTimers();
+      const a = actions();
+      session(a);
+      drag(200);
+      act(() => vi.advanceTimersByTime(1000));
+      expect(a.reviewCard).not.toHaveBeenCalled();
+      expect(screen.queryByText("Back 1")).toBeNull();
+      fireEvent.keyDown(document.body, { key: " " });
+      drag(30, 200);
+      act(() => vi.advanceTimersByTime(1000));
+      expect(a.reviewCard).not.toHaveBeenCalled();
+      expect(swipeArea().dataset.swipe).toBe("rest");
+    });
+
+    it("tells touch users about the swipe once the answer shows", () => {
+      session(actions());
+      expect(screen.queryByText(copy.swipeHint)).toBeNull();
+      fireEvent.keyDown(document.body, { key: " " });
+      expect(screen.getByText(copy.swipeHint)).toBeInTheDocument();
+    });
+  });
+
   it("ignores shortcuts typed into a field", () => {
     const a = actions();
     render(

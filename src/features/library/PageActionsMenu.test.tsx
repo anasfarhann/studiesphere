@@ -51,6 +51,22 @@ vi.mock("./actions", () => ({
   deletePageAction: (...a: unknown[]) => m.del(...a),
 }));
 
+// The hold itself (timing, keys, letting go) is covered in src/ui/HoldButton.test.tsx. Here a second button stands in for
+// a finished hold, so these tests cover the menu's wiring without timers.
+vi.mock("@/ui/HoldButton", () => ({
+  HoldButton: ({ label, hint, onComplete, disabled }: { label: string; hint: string; onComplete: () => void; disabled?: boolean }) => (
+    <>
+      <button type="button" aria-describedby="hold-hint" disabled={disabled}>
+        {label}
+      </button>
+      <span id="hold-hint">{hint}</span>
+      <button type="button" onClick={onComplete}>
+        Held (test)
+      </button>
+    </>
+  ),
+}));
+
 import { PageActionsMenu } from "./PageActionsMenu";
 
 const page = { id: "p1", title: "Cell walls", folderId: "f1" };
@@ -172,29 +188,40 @@ describe("PageActionsMenu", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  it("Delete asks first, names the page, says it can't be undone, and only deletes on confirm", async () => {
+  it("Delete keeps the menu open, names the page and deletes only once the hold button is held", async () => {
     render(<PageActionsMenu page={page} folders={folders} />);
     open();
     fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
-    const dlg = screen.getByRole("dialog", { name: "Delete page" });
-    expect(dlg.textContent).toContain(
-      "Delete “Cell walls”? This can't be undone.",
+    // No second dialog: the menu itself now shows the page's name and the hold button.
+    expect(screen.queryByRole("dialog", { name: "Delete page" })).toBeNull();
+    expect(screen.getByRole("menu")).toBeTruthy();
+    expect(document.body.textContent).toContain("Delete “Cell walls”? This can't be undone.");
+    const hold = screen.getByRole("button", { name: "Hold to delete page" });
+    expect(hold.getAttribute("aria-describedby")).toBeTruthy();
+    expect(document.getElementById(hold.getAttribute("aria-describedby")!)?.textContent).toBe(
+      "Press and hold for 2 seconds to delete. Let go early to keep the page.",
     );
     expect(m.del).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(m.del).not.toHaveBeenCalled();
-    open();
-    fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Delete page" }));
+      fireEvent.click(screen.getByRole("button", { name: "Held (test)" }));
     });
-    await waitFor(() => expect(m.del).toHaveBeenCalled());
-    expect(m.del.mock.calls[0][0]).toBe("p1");
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(m.del).toHaveBeenCalledWith("p1"));
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
   });
 
-  it("a failed delete shows the error in the dialog and keeps it open", async () => {
+  it("closing the menu without holding keeps the page, and the next open starts without the hold button", async () => {
+    render(<PageActionsMenu page={page} folders={folders} />);
+    open();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
+    expect(screen.getByRole("button", { name: "Hold to delete page" })).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    open();
+    expect(screen.queryByRole("button", { name: "Hold to delete page" })).toBeNull();
+    expect(m.del).not.toHaveBeenCalled();
+  });
+
+  it("a failed delete shows the error under the hold button and keeps the menu open", async () => {
     m.del.mockResolvedValue({
       error: "Something went wrong, please try again",
     });
@@ -202,12 +229,13 @@ describe("PageActionsMenu", () => {
     open();
     fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Delete page" }));
+      fireEvent.click(screen.getByRole("button", { name: "Held (test)" }));
     });
     expect((await screen.findByRole("alert")).textContent).toContain(
       "Something went wrong",
     );
-    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(screen.getByRole("menu")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Hold to delete page" })).toBeTruthy();
   });
 
   it("Share as PDF runs the share and closes the menu on success", async () => {

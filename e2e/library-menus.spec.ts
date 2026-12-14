@@ -48,10 +48,22 @@ test.describe("with motion on", () => {
     await expect(move.getByRole("button", { name: "Chemistry" })).toBeVisible();
     await page.keyboard.press("Escape");
 
+    // Delete asks for a 2 second hold inside the same menu, with no second dialog. A tap does not delete.
+    let posted = false;
+    page.on("request", (r) => {
+      if (r.method() === "POST" && "next-action" in r.headers()) posted = true;
+    });
     await tapItem(page, trigger, "Delete");
-    const del = page.getByRole("dialog", { name: "Delete page" });
-    await expect(del).toContainText("Delete “Cell walls and membranes”?");
-    await del.getByRole("button", { name: "Cancel" }).tap();
+    const hold = page.getByRole("button", { name: "Hold to delete page" });
+    await expect(hold).toBeVisible();
+    await expect(page.getByText("Delete “Cell walls and membranes”? This can't be undone.")).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Delete page" })).toHaveCount(0);
+    expect((await hold.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await hold.tap();
+    await page.waitForTimeout(500);
+    expect(posted).toBe(false);
+    await expect(hold).toBeVisible();
+    await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
     // Open follows the link.
@@ -67,6 +79,22 @@ test("page actions: Duplicate fires its server action on tap", async ({ page }) 
   await page.waitForLoadState("networkidle");
   const action = page.waitForRequest((r) => r.method() === "POST" && "next-action" in r.headers());
   await tapItem(page, pageMenu(page, "Mitosis"), "Duplicate");
+  await action;
+});
+
+// Deleting needs a signed-in user too, so a full hold only has to reach the server action.
+test("page actions: holding Delete for 2 seconds fires the delete", async ({ page }) => {
+  await page.goto("/dev/folder");
+  await page.waitForLoadState("networkidle");
+  await tapItem(page, pageMenu(page, "Mitosis"), "Delete");
+  const hold = page.getByRole("button", { name: "Hold to delete page" });
+  await expect(hold).toBeVisible();
+  const box = (await hold.boundingBox())!;
+  const action = page.waitForRequest((r) => r.method() === "POST" && "next-action" in r.headers());
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(2300);
+  await page.mouse.up();
   await action;
 });
 

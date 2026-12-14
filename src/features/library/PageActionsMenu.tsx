@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { unstable_rethrow } from "next/navigation";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { Banner } from "@astryxdesign/core/Banner";
 import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
 import { HStack } from "@astryxdesign/core/HStack";
@@ -14,6 +15,7 @@ import { useSharePdf } from "@/features/share/useSharePdf";
 import { CollaborateDialog, collabApi } from "@/features/collab/CollaborateDialog";
 import { createBrowserClient } from "@/lib/supabase/client";
 import { Dialog } from "@/ui/Dialog";
+import { HoldButton } from "@/ui/HoldButton";
 import { deletePageAction, duplicatePageAction, movePageAction, renamePageAction } from "./actions";
 import type { FormState } from "./form-error";
 import { nativeInputProps } from "@/ui/nativeProps";
@@ -79,33 +81,29 @@ function MovePageForm({ page, folders, onDone }: { page: PageRef; folders: Folde
   );
 }
 
-function DeletePageForm({ page, onDone, onCancel }: { page: PageRef; onDone: () => void; onCancel: () => void }) {
-  const [state, action, pending] = useActionState(async () => {
-    const result = await deletePageAction(page.id);
-    if (!result) onDone();
-    return result;
-  }, null);
+/**
+ * The menu's footer once Delete is picked: the page's name, what deleting means, and a button that deletes only once it
+ * has been held for 2 seconds. It replaces a separate "Are you sure?" dialog: letting go early is the cancel.
+ */
+function DeletePageHold({ page, error, busy, onHeld }: { page: PageRef; error: FormState; busy: boolean; onHeld: () => void }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  // Picking Delete from the keyboard moves straight to the hold button, so Space or Enter can be held next.
+  useEffect(() => {
+    ref.current?.focus({ preventScroll: true });
+  }, []);
   return (
-    <form action={action}>
-      <VStack gap={4}>
-        <Text wordBreak="break-word">{t("pageDeleteConfirm", { title: page.title || t("untitledPage") })}</Text>
-        <ErrorText state={state} />
-        <HStack wrap="wrap" gap={3}>
-          <PillButton type="submit" disabled={pending}>
-            {t("pageDeleteButton")}
-          </PillButton>
-          <PillButton variant="light" onClick={onCancel}>
-            {t("cancel")}
-          </PillButton>
-        </HStack>
-      </VStack>
-    </form>
+    <VStack gap={3} paddingBlock={2}>
+      <Text wordBreak="break-word">{t("pageDeleteConfirm", { title: page.title || t("untitledPage") })}</Text>
+      <ErrorText state={error} />
+      <HoldButton ref={ref} label={busy ? t("pageDeleteBusy") : t("pageDeleteButton")} hint={t("pageDeleteHoldHint")} disabled={busy} onComplete={onHeld} />
+    </VStack>
   );
 }
 
 /**
  * The page's actions menu: a round button that opens an Astryx DropdownMenu (a popover with a pointer, a bottom sheet on a
  * phone): Open, Duplicate, Open collaborate, Rename, Move to folder, Share as PDF, Delete. Astryx owns focus, Escape and arrow keys.
+ * Delete keeps the menu open and shows a hold to delete button in its footer, so a page goes with no second dialog.
  */
 export function PageActionsMenu({
   page,
@@ -121,7 +119,8 @@ export function PageActionsMenu({
   direction?: "up" | "down";
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [dialog, setDialog] = useState<"rename" | "move" | "delete" | "collab" | null>(null);
+  const [dialog, setDialog] = useState<"rename" | "move" | "collab" | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState<FormState>(null);
   const [busy, setBusy] = useState(false);
   const pdf = useSharePdf(page);
@@ -131,6 +130,7 @@ export function PageActionsMenu({
     setMenuOpen(open);
     if (!open) {
       setError(null);
+      setConfirmDelete(false);
       clearPdfError();
     }
   };
@@ -158,7 +158,29 @@ export function PageActionsMenu({
     });
   };
 
+  const deletePage = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await deletePageAction(page.id);
+      if (result) setError(result);
+      else onOpenChange(false);
+    } catch (e) {
+      // A redirect (the session ended) goes back to Next; anything else is shown in the footer.
+      unstable_rethrow(e);
+      setError({ error: t("genericError") });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const message = error ?? (pdf.error ? { error: pdf.error } : null);
+  const footer = confirmDelete ? (
+    <DeletePageHold page={page} error={error} busy={busy} onHeld={deletePage} />
+  ) : message ? (
+    <ErrorText state={message} />
+  ) : undefined;
 
   const menu = (
     <DropdownMenu
@@ -168,7 +190,7 @@ export function PageActionsMenu({
       menuWidth="14rem"
       isMenuOpen={menuOpen}
       onOpenChange={onOpenChange}
-      footer={message ? <ErrorText state={message} /> : undefined}
+      footer={footer}
       renderTrigger={(props) => (
         <IconButton
           {...props}
@@ -194,7 +216,15 @@ export function PageActionsMenu({
           hasCloseOnSelect: false,
           isDisabled: pdf.busy,
         },
-        { label: t("pageDelete"), onClick: () => setDialog("delete") },
+        {
+          label: t("pageDelete"),
+          onClick: () => {
+            setError(null);
+            setConfirmDelete(true);
+          },
+          hasCloseOnSelect: false,
+          isDisabled: busy,
+        },
       ]}
     />
   );
@@ -223,11 +253,6 @@ export function PageActionsMenu({
           origin={window.location.origin}
           onClose={closeDialog}
         />
-      )}
-      {dialog === "delete" && (
-        <Dialog title={t("pageDeleteTitle")} onClose={closeDialog}>
-          <DeletePageForm page={page} onDone={closeDialog} onCancel={closeDialog} />
-        </Dialog>
       )}
     </>
   );

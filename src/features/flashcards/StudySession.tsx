@@ -21,6 +21,7 @@ import { copy } from "./copy";
 import styles from "./flashcards.module.css";
 import { GRADES, previewIntervals, schedule, type Grade } from "./srs";
 import { dueWords, earliest } from "./summary";
+import { useSwipeToRate } from "./swipe";
 import type { StudyCard } from "./types";
 
 type Result = { grade: Grade; dueAt: string };
@@ -117,7 +118,7 @@ export function StudySession({
 
   const now = new Date();
   const page = (children: React.ReactNode) => (
-    <VStack as="main" gap={6} paddingInline={2} paddingBlock={3}>
+    <VStack as="main" gap={6} paddingInline={2} paddingBlock={3} className={styles.page}>
       {children}
     </VStack>
   );
@@ -198,7 +199,7 @@ export function StudySession({
 
       <VStack align="center">
         <VStack gap={5} width="100%" maxWidth={680}>
-          <IndexCard key={card.id} ref={cardRef} card={card} flipped={flipped} onFlip={() => setFlipped((f) => !f)} showDeck={showDeck} />
+          <IndexCard key={card.id} ref={cardRef} card={card} flipped={flipped} onFlip={() => setFlipped((f) => !f)} onRate={rate} showDeck={showDeck} />
 
           {flipped && labels ? (
             // One row at every width, so a wrapped "Easy" is never under the thumb where "Good" was. Again is outlined in
@@ -229,6 +230,12 @@ export function StudySession({
                 </Button>
               ))}
             </Grid>
+          ) : null}
+          {flipped && labels ? (
+            // Shown where there is no mouse: phones and iPads, where the swipe is.
+            <span className={styles.swipeHint}>
+              <Text type="supporting">{copy.swipeHint}</Text>
+            </span>
           ) : (
             <HStack gap={1.5} hAlign="center" vAlign="center" wrap="wrap">
               <Text type="supporting">{copy.flipHintTap}</Text>
@@ -276,22 +283,28 @@ function SaveError({ show }: { show: boolean }) {
   return show ? <Banner status="error" title={copy.saveFailed} role="alert" /> : null;
 }
 
-/** The index card. Both faces share one grid cell, so the card is as tall as its longer side. */
+/**
+ * The index card. Both faces share one grid cell, so the card is as tall as its longer side. Once it shows its answer it
+ * can be swiped: right for Good, left for Again.
+ */
 function IndexCard({
   card,
   flipped,
   onFlip,
+  onRate,
   showDeck,
   ref,
 }: {
   card: StudyCard;
   flipped: boolean;
   onFlip: () => void;
+  onRate: (grade: Grade) => void;
   showDeck: boolean;
   ref: React.Ref<HTMLButtonElement>;
 }) {
   const size = frontSize(card.front);
   const hintId = useId();
+  const swipe = useSwipeToRate(flipped, onRate);
   const marker = (side: "front" | "back") => (
     <HStack justify="between" vAlign="center" gap={3}>
       {/* The side marker is decoration: the flip hint and the card's state already say which side shows. */}
@@ -306,52 +319,68 @@ function IndexCard({
     </HStack>
   );
   return (
-    // The 3D turn needs a perspective parent.
-    <div className={styles.scene}>
-      {/* The flip control is the whole card: a native button holding the two faces, since Astryx has no flip card. */}
-      <button
-        ref={ref}
-        type="button"
-        onClick={onFlip}
-        aria-describedby={hintId}
-        className={flipped ? `${styles.flip} ${styles.flipped}` : styles.flip}
-      >
-        <span aria-hidden={flipped} className={flipped ? `${styles.face} ${styles.hidden}` : styles.face}>
-          <Card elevation="low" padding={6} className={styles.ruled}>
-            <VStack gap={6} className={styles.faceBody}>
-              {marker("front")}
-              <StackItem size="fill">
-                <VStack vAlign={size.centred ? "center" : "start"} height="100%" className={styles.copy}>
-                  <Text as="p" size={size.size} weight="medium">
-                    {card.front}
-                  </Text>
-                </VStack>
-              </StackItem>
-            </VStack>
-          </Card>
+    // The swipe moves the whole card; the scene inside it keeps the flip's perspective.
+    <div
+      className={styles.swipe}
+      data-swipe={swipe.phase}
+      data-swipe-on={flipped || undefined}
+      style={swipe.style}
+      {...swipe.handlers}
+      onTransitionEnd={swipe.onTransitionEnd}
+    >
+      {swipe.leaning && (
+        // What letting go now would do. The rating buttons say the same to everyone, so this is not read out.
+        <span aria-hidden="true" className={styles.swipeLabel} data-grade={swipe.leaning}>
+          {copy.grades[swipe.leaning]}
         </span>
-        <span aria-hidden={!flipped} aria-live="polite" className={flipped ? `${styles.face} ${styles.back}` : `${styles.face} ${styles.back} ${styles.hidden}`}>
-          <Card elevation="low" padding={6} className={styles.ruled}>
-            <VStack gap={6} className={styles.faceBody}>
-              {marker("back")}
-              {flipped && (
-                <VStack gap={4} className={styles.copy}>
-                  <Text as="p" color="secondary">
-                    {card.front}
-                  </Text>
-                  <Divider />
-                  <Text as="p" size="xl" weight="medium">
-                    {card.back}
-                  </Text>
-                </VStack>
-              )}
-            </VStack>
-          </Card>
-        </span>
-      </button>
-      <VisuallyHidden>
-        <span id={hintId}>{flipped ? copy.flipBackLabel : copy.flipHint}</span>
-      </VisuallyHidden>
+      )}
+      {/* The 3D turn needs a perspective parent. */}
+      <div className={styles.scene}>
+        {/* The flip control is the whole card: a native button holding the two faces, since Astryx has no flip card. */}
+        <button
+          ref={ref}
+          type="button"
+          onClick={onFlip}
+          aria-describedby={hintId}
+          className={flipped ? `${styles.flip} ${styles.flipped}` : styles.flip}
+        >
+          <span aria-hidden={flipped} className={flipped ? `${styles.face} ${styles.hidden}` : styles.face}>
+            <Card elevation="low" padding={6} className={styles.ruled}>
+              <VStack gap={6} className={styles.faceBody}>
+                {marker("front")}
+                <StackItem size="fill">
+                  <VStack vAlign={size.centred ? "center" : "start"} height="100%" className={styles.copy}>
+                    <Text as="p" size={size.size} weight="medium">
+                      {card.front}
+                    </Text>
+                  </VStack>
+                </StackItem>
+              </VStack>
+            </Card>
+          </span>
+          <span aria-hidden={!flipped} aria-live="polite" className={flipped ? `${styles.face} ${styles.back}` : `${styles.face} ${styles.back} ${styles.hidden}`}>
+            <Card elevation="low" padding={6} className={styles.ruled}>
+              <VStack gap={6} className={styles.faceBody}>
+                {marker("back")}
+                {flipped && (
+                  <VStack gap={4} className={styles.copy}>
+                    <Text as="p" color="secondary">
+                      {card.front}
+                    </Text>
+                    <Divider />
+                    <Text as="p" size="xl" weight="medium">
+                      {card.back}
+                    </Text>
+                  </VStack>
+                )}
+              </VStack>
+            </Card>
+          </span>
+        </button>
+        <VisuallyHidden>
+          <span id={hintId}>{flipped ? copy.flipBackLabel : copy.flipHint}</span>
+        </VisuallyHidden>
+      </div>
     </div>
   );
 }

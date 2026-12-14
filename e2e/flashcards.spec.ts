@@ -102,3 +102,56 @@ test("reduced motion: the card does not turn, it swaps faces", async ({ page }) 
   await expect(page.getByText("Makes most of the cell's ATP through aerobic respiration.")).toBeVisible();
   expect(await card.evaluate((el) => getComputedStyle(el).transform)).toBe("none");
 });
+
+/** Drags the study card by dx with the mouse, in small steps, from its middle. */
+async function dragCard(page: Page, dx: number) {
+  const box = (await page.getByRole("button", { name: /mitochondrion/i }).boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + dx, y, { steps: 12 });
+  await page.mouse.up();
+  return box.width;
+}
+
+test("study: a short swipe slides the card back, a long one rates it Good", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/dev/flashcards?view=study");
+  await flip(page);
+  // With a mouse the swipe still works, but the hint about it is for touch screens only.
+  await expect(page.getByText("Or swipe the card: right for Good, left for Again.")).toBeHidden();
+  await dragCard(page, 30);
+  // Let go early: same card, still showing its answer, and the page did not scroll sideways.
+  await expect(page.getByText("Card 1 of 5")).toBeVisible();
+  await expect(page.getByText("Makes most of the cell's ATP through aerobic respiration.")).toBeVisible();
+  const width = (await page.getByRole("button", { name: /mitochondrion/i }).boundingBox())!.width;
+  await dragCard(page, width * 0.6);
+  await expect(page.getByText("Card 2 of 5")).toBeVisible();
+  expect(await noOverflow(page)).toBe(true);
+});
+
+test.describe("with motion on", () => {
+  test.use({ reducedMotion: "no-preference" });
+
+  test("study: a swiped card flies off left as Again and the next one comes in", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 820 });
+    await page.goto("/dev/flashcards?view=study");
+    await flip(page);
+    await dragCard(page, -400);
+    await expect(page.getByText("Card 2 of 5")).toBeVisible();
+    await expect(page.getByText("Ribosome", { exact: true })).toBeVisible();
+    expect(await noOverflow(page)).toBe(true);
+  });
+});
+
+test.describe("on a touch phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("study: the flipped card tells you that you can swipe it", async ({ page }) => {
+    await page.goto("/dev/flashcards?view=study");
+    await expect(page.getByText("Or swipe the card: right for Good, left for Again.")).toHaveCount(0);
+    await flip(page);
+    await expect(page.getByText("Or swipe the card: right for Good, left for Again.")).toBeVisible();
+  });
+});

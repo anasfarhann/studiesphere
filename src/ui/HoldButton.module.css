@@ -1,0 +1,71 @@
+/*
+ * Hold to act, tokens only. Two copies of the label share one grid cell: the resting one in red on the button, and one
+ * on a red fill that is clipped from the right. Holding uncovers the fill over `--hold-ms`, linearly, so the fill is a
+ * true clock; letting go covers it again quickly.
+ */
+.hold {
+  display: inline-grid;
+  grid-template-areas: "label";
+  place-items: center;
+  position: relative;
+  overflow: hidden;
+  min-block-size: var(--spacing-11);
+  inline-size: 100%;
+  padding: 0 var(--spacing-5);
+  border: var(--border-width) solid var(--color-text-error);
+  border-radius: var(--radius-full);
+  background: var(--color-background-surface);
+  color: var(--color-text-error);
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  /* A finger held on it must not scroll the sheet, select the label or open the callout. */
+  touch-action: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.hold:focus-visible {
+  outline: var(--focus-outline-width) var(--focus-outline-style) var(--focus-outline-color);
+  outline-offset: var(--focus-outline-offset);
+}
+
+.hold[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.label,
+.fill {
+  grid-area: label;
+  white-space: nowrap;
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--color-error);
+  color: light-dark(var(--color-on-dark), var(--color-on-light));
+  clip-path: inset(0 100% 0 0);
+  /* Letting go: fast, so the app answers at once. */
+  transition: clip-path var(--duration-fast) var(--ease-exit);
+}
+
+.holding .fill {
+  clip-path: inset(0 0 0 0);
+  /* Holding: as slow as the hold itself, at an even pace, so the fill shows how long is left. */
+  transition: clip-path var(--hold-ms) linear;
+}
+
+/*
+ * Under reduced motion every transition in the app is cut to nothing (globals.css), which would show a full fill the
+ * moment the press starts while the action still waits for the hold. The fill is a progress bar, not decoration, so it
+ * keeps its even pace; letting go still clears it at once.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .holding .fill {
+    transition-duration: var(--hold-ms) !important;
+  }
+}
