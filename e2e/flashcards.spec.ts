@@ -119,7 +119,8 @@ test("study: a short swipe slides the card back, a long one rates it Good", asyn
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/dev/flashcards?view=study");
   await flip(page);
-  await expect(page.getByText("Or swipe the card: right for Good, left for Again.")).toBeVisible();
+  // With a mouse the swipe still works, but the hint about it is for touch screens only.
+  await expect(page.getByText("Or swipe the card: right for Good, left for Again.")).toBeHidden();
   await dragCard(page, 30);
   // Let go early: same card, still showing its answer, and the page did not scroll sideways.
   await expect(page.getByText("Card 1 of 5")).toBeVisible();
@@ -141,5 +142,16 @@ test.describe("with motion on", () => {
     await expect(page.getByText("Card 2 of 5")).toBeVisible();
     await expect(page.getByText("Ribosome", { exact: true })).toBeVisible();
     expect(await noOverflow(page)).toBe(true);
+  });
+});
+
+test.describe("on a touch phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("study: the flipped card tells you that you can swipe it", async ({ page }) => {
+    await page.goto("/dev/flashcards?view=study");
+    await expect(page.getByText("Or swipe the card: right for Good, left for Again.")).toHaveCount(0);
+    await flip(page);
+    await expect(page.getByText("Or swipe the card: right for Good, left for Again.")).toBeVisible();
   });
 });

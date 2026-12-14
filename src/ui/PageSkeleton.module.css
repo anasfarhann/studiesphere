@@ -105,6 +105,24 @@
   max-inline-size: 40rem;
 }
 
+/* Matches Settings: the section links only show from 64em, in a 12rem column left of the cards. */
+.settingsToc {
+  display: none;
+}
+
+@media (min-width: 64em) {
+  .settingsLayout {
+    display: grid;
+    grid-template-columns: 12rem minmax(0, 40rem);
+    align-items: start;
+    column-gap: var(--spacing-8);
+  }
+
+  .settingsToc {
+    display: block;
+  }
+}
+
 /* A header's description line: one line tall; two on phones when the real description wraps. */
 .desc,
 .descWraps {
