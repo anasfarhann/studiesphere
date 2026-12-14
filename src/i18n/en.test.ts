@@ -11,7 +11,11 @@ describe("t interpolation", () => {
 
 describe("folder wording", () => {
   it("no UI string mentions notebooks or subjects", () => {
+    // The sign-in headline ("…in one notebook") is the owner-approved brand line about the app as a whole, not a name
+    // for a folder.
+    const BRAND_LINES = new Set(["brandHeadline"]);
     for (const [key, value] of Object.entries(en)) {
+      if (BRAND_LINES.has(key)) continue;
       expect(value, key).not.toMatch(/notebook|subject/i);
     }
   });

@@ -1,231 +1,92 @@
-import { Badge } from "@astryxdesign/core/Badge";
-import { Card } from "@astryxdesign/core/Card";
-import { Grid } from "@astryxdesign/core/Grid";
-import { HStack } from "@astryxdesign/core/HStack";
-import { Text } from "@astryxdesign/core/Text";
-import { VStack } from "@astryxdesign/core/VStack";
+import { Theme } from "@astryxdesign/core/theme";
 import { t } from "@/i18n/en";
+import { notebookTheme } from "@/themes/notebook/notebook";
 import styles from "./BrandPanel.module.css";
-import { Icon, type IconName } from "./icons";
 import { Wordmark } from "./Logo";
 
-/** A preview card's head: the tool's icon and name. */
-function CardHead({ icon, title }: { icon: IconName; title: string }) {
-  return (
-    <HStack gap={2} align="center">
-      <Icon name={icon} size={16} />
-      <Text weight="semibold">{title}</Text>
-    </HStack>
-  );
-}
-
-function NotesPreview() {
-  return (
-    <Card variant="muted">
-      <VStack gap={3}>
-        <CardHead icon="pen" title={t("featureNotes")} />
-        <Text as="p" type="supporting">
-          {t("featureNotesBody")}
-        </Text>
-        <Card padding={3}>
-          <VStack gap={1} className={styles.sample}>
-            <Text as="p" size="lg" weight="semibold">
-              {t("previewNoteTitle")}
-            </Text>
-            <Text as="p">{t("previewNoteHighlight")}</Text>
-            <Text as="p" color="accent">
-              {t("previewNoteLine")}
-            </Text>
-            <HStack>
-              <Badge
-                label={t("previewLecture")}
-                icon={<Icon name="mic" size={12} />}
-              />
-            </HStack>
-          </VStack>
-        </Card>
-      </VStack>
-    </Card>
-  );
-}
-
-const CLASSES = [
-  { time: "8:00", name: "previewMaths", done: true },
-  { time: "10:00", name: "previewBiology", now: true },
-  { time: "13:00", name: "previewHistory" },
-  { time: "15:00", name: "previewEnglish" },
+const TABS = [
+  { label: "brandTabTimetable", detail: "brandTabTimetableDetail", hue: styles.tabPink },
+  { label: "brandTabFlashcards", detail: "brandTabFlashcardsDetail", hue: styles.tabGreen },
+  { label: "brandTabQuiz", detail: "brandTabQuizDetail", hue: styles.tabPurple },
 ] as const;
 
-function TimetablePreview() {
+/** Bar heights of the recording chip's little waveform, in the chip's SVG units. */
+const WAVE = [8, 16, 11, 19, 9, 14, 6];
+
+/**
+ * One page of handwritten notes, the way the canvas draws it: light paper in every app theme (like the canvas), with
+ * three folder tabs on its right edge. Purely decorative: the headline and lead beside it carry the message.
+ * On a phone only the tabs are left, as a row of small labels.
+ */
+function NotebookPage() {
   return (
-    <Card variant="muted">
-      <VStack gap={3}>
-        <CardHead icon="calendar" title={t("featureTimetable")} />
-        <Card padding={3}>
-          <VStack gap={2}>
-            <HStack justify="between" gap={2}>
-              <Text weight="semibold">{t("previewToday")}</Text>
-              <Text type="supporting" color="secondary">
-                {t("previewDate")}
-              </Text>
-            </HStack>
-            {CLASSES.map((c) => (
-              <HStack key={c.time} gap={2} align="center">
-                <Text type="supporting" color="secondary" hasTabularNumbers>
-                  <span className={styles.time}>{c.time}</span>
-                </Text>
-                <Text
-                  weight={"now" in c ? "semibold" : "normal"}
-                  hasStrikethrough={"done" in c}
-                  color={"done" in c ? "secondary" : "primary"}
-                >
-                  {t(c.name)}
-                </Text>
-                {"now" in c && <Badge variant="info" label={t("previewNow")} />}
-              </HStack>
-            ))}
-          </VStack>
-        </Card>
-      </VStack>
-    </Card>
+    <div className={styles.stage} aria-hidden="true">
+      <Theme theme={notebookTheme} mode="light">
+        <div className={styles.art}>
+          <div className={styles.page}>
+            <div className={styles.writing}>
+              <p className={styles.title}>
+                {t("brandNoteTitle")}
+                <svg className={styles.underline} viewBox="0 0 300 14" preserveAspectRatio="none">
+                  <path d="M2 9 C 60 4, 140 12, 298 5" />
+                </svg>
+              </p>
+              <p className={`${styles.line} ${styles.first}`}>
+                <span className={styles.highlight}>{t("brandNoteHighlight")}</span>
+              </p>
+              <p className={`${styles.line} ${styles.blue}`}>{t("brandNoteBlue")}</p>
+              <p className={styles.line}>{t("brandNoteFolds")}</p>
+              <p className={styles.line}>{t("brandNoteArea")}</p>
+
+              <svg className={styles.sketch} viewBox="0 0 210 150">
+                <ellipse className={styles.inkStroke} cx="105" cy="70" rx="98" ry="58" />
+                <path className={styles.redStroke} d="M30 76 C 48 40, 62 40, 74 70 S 100 104, 112 70 S 140 36, 156 70 S 176 96, 186 64" />
+                <path className={styles.redStroke} d="M150 128 L 162 148" />
+              </svg>
+              <span className={styles.sketchLabel}>{t("brandNoteLabel")}</span>
+
+              <span className={styles.recording}>
+                <svg className={styles.play} viewBox="0 0 32 32">
+                  <circle className={styles.playDisc} cx="16" cy="16" r="16" />
+                  <path className={styles.playIcon} d="M13 10 L22 16 L13 22 Z" />
+                </svg>
+                <svg className={styles.wave} viewBox="0 0 39 20">
+                  {WAVE.map((h, i) => (
+                    <rect key={i} x={i * 6} y={(20 - h) / 2} width="3" height={h} rx="1.5" />
+                  ))}
+                </svg>
+                {t("brandNoteLecture")}
+              </span>
+            </div>
+
+            <div className={styles.tabs}>
+              {TABS.map((tab) => (
+                <p key={tab.label} data-tab="" className={`${styles.tab} ${tab.hue}`}>
+                  <b>{t(tab.label)}</b>
+                  <span>{t(tab.detail)}</span>
+                </p>
+              ))}
+            </div>
+          </div>
+        </div>
+      </Theme>
+    </div>
   );
 }
 
-function FlashcardsPreview() {
-  return (
-    <Card variant="muted">
-      <VStack gap={3}>
-        <HStack justify="between" gap={2} wrap="wrap">
-          <CardHead icon="cards" title={t("featureFlashcards")} />
-          <Text type="supporting" color="secondary">
-            {t("previewDue")}
-          </Text>
-        </HStack>
-        <Card padding={3}>
-          <VStack gap={3}>
-            <Text as="p" weight="medium">
-              {t("previewCardQuestion")}
-            </Text>
-            <HStack gap={2} wrap="wrap">
-              <Badge variant="error" label={t("previewAgain")} />
-              <Badge variant="success" label={t("previewGotIt")} />
-            </HStack>
-          </VStack>
-        </Card>
-      </VStack>
-    </Card>
-  );
-}
-
-const ANSWERS = [
-  "previewNucleus",
-  "previewMitochondria",
-  "previewRibosome",
-  "previewGolgi",
-] as const;
-
-function QuizPreview() {
-  return (
-    <Card variant="muted">
-      <VStack gap={3}>
-        <HStack justify="between" gap={2} wrap="wrap">
-          <CardHead icon="trophy" title={t("featureQuiz")} />
-          <Badge variant="success" label={t("previewLive")} />
-        </HStack>
-        <Card padding={3}>
-          <Grid columns={2} gap={2}>
-            {ANSWERS.map((key) => (
-              <Badge
-                key={key}
-                variant={key === "previewMitochondria" ? "info" : "neutral"}
-                label={t(key)}
-              />
-            ))}
-          </Grid>
-        </Card>
-      </VStack>
-    </Card>
-  );
-}
-
-/** Neutral panel beside the sign-in form: the Orbit S wordmark, the headline and static feature previews. */
+/**
+ * The paper desk beside the sign-in form: the Orbit S wordmark, the headline and lead, and one tilted notebook page.
+ * Phones and iPad portrait get a compact header (wordmark, headline, the three tabs as labels) so the form follows at
+ * once.
+ */
 export function BrandPanel({ className }: { className?: string }) {
   return (
     // A real <section> carries the landmark: Astryx Card and Section render a div and put aria-label on a bare wrapper.
-    <section
-      aria-label={t("brandPanelLabel")}
-      className={[styles.panel, className].filter(Boolean).join(" ")}
-    >
-      <Card variant="muted" padding={0} className={styles.surface}>
-        <VStack gap={6} className={styles.content}>
-          <HStack wrap="wrap" align="center" justify="between" gap={3}>
-            <Wordmark size={34} />
-            <Badge
-              label={t("madeForIpad")}
-              icon={<Icon name="pen" size={14} />}
-            />
-          </HStack>
-
-          <VStack gap={2}>
-            <Text as="p" type="display-2" textWrap="balance">
-              {t("brandHeadline")}
-            </Text>
-            <Text as="p" color="secondary">
-              {t("brandSubhead")}
-            </Text>
-          </VStack>
-
-          <Grid
-            columns={{ minWidth: 240, max: 2 }}
-            gap={3}
-            className={styles.previews}
-            aria-hidden="true"
-          >
-            <NotesPreview />
-            <TimetablePreview />
-            <FlashcardsPreview />
-            <QuizPreview />
-          </Grid>
-        </VStack>
-      </Card>
+    <section aria-label={t("brandPanelLabel")} className={[styles.desk, className].filter(Boolean).join(" ")}>
+      <Wordmark size={28} className={styles.brand} />
+      <p className={styles.headline}>{t("brandHeadline")}</p>
+      <p className={styles.lead}>{t("brandSubhead")}</p>
+      <NotebookPage />
     </section>
-  );
-}
-
-const TILES: {
-  icon: IconName;
-  label: "tileNotes" | "tileTimetable" | "tileFlashcards" | "tileQuizzes";
-}[] = [
-  { icon: "pen", label: "tileNotes" },
-  { icon: "calendar", label: "tileTimetable" },
-  { icon: "cards", label: "tileFlashcards" },
-  { icon: "trophy", label: "tileQuizzes" },
-];
-
-/**
- * Compact brand header for phones: wordmark, then a small, plainly non-interactive list of what's inside.
- * (These were large pastel tiles that read as navigation buttons but did nothing.)
- */
-export function PhoneBrand({ className }: { className?: string }) {
-  return (
-    <VStack
-      as="section"
-      gap={3}
-      aria-label={t("brandPanelLabel")}
-      className={className}
-    >
-      <HStack paddingInline={1.5} paddingBlockStart={2}>
-        <Wordmark size={30} />
-      </HStack>
-      <HStack gap={1.5} wrap="wrap" paddingInline={1} aria-hidden="true">
-        {TILES.map((tile) => (
-          <Badge
-            key={tile.label}
-            label={t(tile.label)}
-            icon={<Icon name={tile.icon} size={12} />}
-          />
-        ))}
-      </HStack>
-    </VStack>
   );
 }

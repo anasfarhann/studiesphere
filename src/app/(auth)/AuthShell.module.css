@@ -1,40 +1,31 @@
 /*
- * Auth layout, tokens only. Phone: the brand strip, then the form fills the rest. iPad portrait (48rem): the panel above
- * the form. Laptop (64rem): the panel beside a form column. Astryx stacks carry the spacing inside each part.
+ * Auth layout, tokens only. Phone and iPad portrait: the brand header, then the form fills the rest. Laptop (64rem):
+ * the paper desk beside a quiet form column on the card colour. Astryx stacks carry the spacing inside each part.
  */
 .shell {
   flex: 1;
   min-block-size: 100dvh;
-  padding: var(--spacing-4);
   box-sizing: border-box;
-  background: var(--color-background-body);
-  gap: var(--spacing-3);
+  background: var(--color-background-card);
 }
 
 .panel {
-  display: none;
+  flex: none;
 }
 
-.phoneBrand {
-  display: flex;
-}
-
-/* The landmark; the card inside is the form's surface and carries the padding. */
+/* The landmark: the form column on the card colour, a hairline away from the desk. */
 .form {
   display: flex;
   flex: 1;
-  min-inline-size: 0;
-}
-
-.surface {
-  display: flex;
-  flex: 1;
   flex-direction: column;
-  padding: var(--spacing-6) var(--spacing-5);
+  min-inline-size: 0;
+  padding: var(--spacing-7) var(--spacing-6) var(--spacing-8);
   box-sizing: border-box;
+  border-block-start: var(--border-width) solid var(--color-border);
+  background: var(--color-background-card);
 }
 
-/* The form's column: centred and capped on a phone and iPad, the full card width on a laptop. */
+/* The form's column: centred and capped. */
 .column {
   flex: 1;
   inline-size: 100%;
@@ -42,67 +33,52 @@
   margin-inline: auto;
 }
 
-/* "Sign in" / "Create account" sits at the card's bottom on a phone. */
+/* "Sign in" / "Create account" sits at the form's bottom on a phone. */
 .alt {
   margin-block-start: auto;
   padding-block-start: var(--spacing-6);
 }
 
 .footer {
-  display: none;
+  padding-block-start: var(--spacing-6);
 }
 
 @media (min-width: 48rem) {
-  .shell {
-    gap: var(--spacing-5);
-    padding: var(--spacing-5);
-  }
-  .panel {
-    display: flex;
-  }
-  .phoneBrand {
-    display: none;
-  }
-  .surface {
+  .form {
     padding: var(--spacing-10) var(--spacing-12);
   }
   .column {
-    justify-content: center;
+    flex: none;
   }
   .alt {
     margin-block-start: 0;
     padding-block-start: var(--spacing-5);
   }
-  .footer {
-    display: flex;
-    padding-block-start: var(--spacing-6);
-  }
 }
 
 @media (min-width: 64rem) {
   .shell {
-    flex-direction: row;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(26.25rem, 36%);
   }
   .panel {
-    flex: 1;
+    min-block-size: 100dvh;
   }
+  /* The form stays in view, centred, however tall the desk is. */
   .form {
-    flex: none;
-    flex-basis: 24rem;
-  }
-  .surface {
-    padding-inline: var(--spacing-8);
+    position: sticky;
+    inset-block-start: 0;
+    align-self: start;
+    justify-content: center;
+    min-block-size: 100dvh;
+    padding: calc(var(--spacing-8) * 2) var(--spacing-14, calc(var(--spacing-7) * 2));
+    border-block-start: 0;
+    border-inline-start: var(--border-width) solid var(--color-border);
   }
   .column {
-    max-inline-size: none;
+    max-inline-size: 23.75rem;
   }
-}
-
-@media (min-width: 80rem) {
-  .form {
-    flex-basis: 30rem;
-  }
-  .surface {
-    padding-inline: var(--spacing-12);
+  .footer {
+    padding-block-start: var(--spacing-6);
   }
 }
