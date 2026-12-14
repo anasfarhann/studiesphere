@@ -124,14 +124,20 @@ test("?admin=1 shows the Admin link; without it there is none", async ({ page })
   await expect(page.getByRole("link", { name: "Open admin" })).toHaveAttribute("href", "/app/settings/admin");
 });
 
-test("the plan section shows usage, compares Free and Pro, and redeems a code", async ({ page }) => {
+test("the plan section shows usage, the two plans, and redeems a code", async ({ page }) => {
   await page.goto("/dev/settings");
   const m = main(page);
-  await expect(m.getByText("You're on the Free plan.")).toBeVisible();
-  await expect(m.getByText("4 of 5 pages")).toBeVisible();
-  const compare = m.getByRole("region", { name: "Free and Pro compared" });
-  await expect(compare.getByRole("cell", { name: "RM19.90 launch price (usually RM29)" })).toBeVisible();
-  await expect(m.getByText("Buying Pro is coming soon. For now, Pro comes with a promo code.")).toBeVisible();
+  await expect(m.getByText("You're on the Free plan")).toBeVisible();
+  const usage = m.getByRole("list", { name: "What you're using" });
+  await expect(usage.getByRole("listitem")).toHaveText(["4 of 5 pages", "3 of 3 flashcard decks", "1 of 3 quiz decks", "1.2 GB of 2 GB storage"]);
+  const plans = m.getByRole("list", { name: "Plans" });
+  const pro = plans.getByRole("article", { name: "Pro" });
+  await expect(pro.getByText("RM19.90")).toBeVisible();
+  await expect(pro.locator("s")).toHaveText("RM29");
+  await expect(pro.getByText("Buying Pro is coming soon. Redeem a promo code below.")).toBeVisible();
+  await expect(pro.getByRole("button")).toHaveCount(0);
+  await expect(plans.getByRole("article", { name: "Free" }).getByText("Your current plan")).toBeVisible();
+  await expect(m.getByText("Buying Pro in the app is coming soon. For now, Pro comes with a promo code.")).toBeVisible();
   await expectTouchTargets([m.locator(".astryx-text-input").filter({ has: page.getByLabel("Promo code") }), m.getByRole("button", { name: "Redeem" })]);
 
   await m.getByLabel("Promo code").fill("nope-nope-nope");
@@ -142,8 +148,20 @@ test("the plan section shows usage, compares Free and Pro, and redeems a code", 
   await expect(m.getByText("Code redeemed. You're on Pro until 12 March 2027.")).toBeVisible();
 
   await page.goto("/dev/settings?plan=pro");
-  await expect(main(page).getByText("You're on Pro until 12 March 2027.")).toBeVisible();
-  await expect(main(page).getByText("42 pages")).toBeVisible();
+  await expect(main(page).getByText("You're on Pro", { exact: true })).toBeVisible();
+  await expect(main(page).getByText("until 12 March 2027", { exact: false }).first()).toBeVisible();
+  await expect(main(page).getByRole("list", { name: "What you're using" }).getByRole("listitem").first()).toHaveText("42 pages");
+  await expect(main(page).getByRole("article", { name: "Pro" }).getByText("Active until 12 March 2027")).toBeVisible();
+});
+
+test("on a phone the plan section puts Pro first and fits 320px", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/dev/settings?plan=pro");
+  const plans = main(page).getByRole("list", { name: "Plans" });
+  const pro = await plans.getByRole("article", { name: "Pro" }).boundingBox();
+  const free = await plans.getByRole("article", { name: "Free" }).boundingBox();
+  expect(pro!.y).toBeLessThan(free!.y);
+  expect(await overflowX(page)).toBeLessThanOrEqual(0);
 });
 
 test.describe("section links", () => {

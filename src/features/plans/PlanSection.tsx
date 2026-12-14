@@ -1,14 +1,13 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useId, useState, type CSSProperties, type ReactNode } from "react";
 import { Banner } from "@astryxdesign/core/Banner";
-import { HStack } from "@astryxdesign/core/HStack";
-import { Table } from "@astryxdesign/core/Table";
 import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
+import { VisuallyHidden } from "@astryxdesign/core/VisuallyHidden";
 import { VStack } from "@astryxdesign/core/VStack";
 import { Button } from "@/ui/kit";
-import { nativeInputProps } from "@/ui/nativeProps";
+import { forwardedAttrs, nativeInputProps } from "@/ui/nativeProps";
 import { planCopy as c } from "./copy";
 import { formatStorage, PLAN_LIMITS, PRO_PRICE } from "./limits";
 import type { MyPlan, RedeemState } from "./types";
@@ -20,28 +19,122 @@ export const formatPlanDate = (iso: string) => dayFormat.format(new Date(iso));
 
 const free = PLAN_LIMITS.free;
 const pro = PLAN_LIMITS.pro;
-const count = (n: number) => (Number.isFinite(n) ? String(n) : c.unlimited);
+const finite = (n: number) => (Number.isFinite(n) ? n : null);
 
-type Row = { id: string; feature: string; free: string; pro: string };
-const rows: Row[] = [
-  { id: "pages", feature: c.rowPages, free: count(free.pages), pro: count(pro.pages) },
-  { id: "decks", feature: c.rowDecks, free: count(free.decks), pro: count(pro.decks) },
-  { id: "quiz", feature: c.rowQuizDecks, free: count(free.quizDecks), pro: count(pro.quizDecks) },
-  { id: "questions", feature: c.rowQuestions, free: count(free.questionsPerQuizDeck), pro: count(pro.questionsPerQuizDeck) },
-  { id: "sharing", feature: c.rowSharing, free: c.no, pro: c.yes },
-  { id: "storage", feature: c.rowStorage, free: formatStorage(free.storageBytes), pro: formatStorage(pro.storageBytes) },
-  { id: "early", feature: c.rowEarly, free: c.no, pro: c.yes },
-  { id: "price", feature: c.rowPrice, free: c.free, pro: c.proPrice(PRO_PRICE.launch, PRO_PRICE.regular) },
+/** A plan's lines: ticked when included, a dash (and "Not included" for screen readers) when not. */
+const FREE_FEATURES = [
+  { text: c.featurePages(free.pages), on: true },
+  { text: c.featureDecks(free.decks, free.quizDecks), on: true },
+  { text: c.featureQuestions(free.questionsPerQuizDeck), on: true },
+  { text: c.featureStorage(formatStorage(free.storageBytes)), on: true },
+  { text: c.featureSharingOff, on: free.sharing },
 ];
-const columns = [
-  { key: "feature" as const, header: c.colFeature },
-  { key: "free" as const, header: c.colFree },
-  { key: "pro" as const, header: c.colPro },
+const PRO_FEATURES = [
+  { text: c.featurePages(pro.pages), on: true },
+  { text: c.featureDecks(pro.decks, pro.quizDecks), on: true },
+  { text: c.featureQuestions(pro.questionsPerQuizDeck), on: true },
+  { text: c.featureStorage(formatStorage(pro.storageBytes)), on: true },
+  { text: c.featureSharing, on: pro.sharing },
+  { text: c.featureEarly, on: true },
 ];
+
+function TickIcon() {
+  return (
+    <svg className={styles.tick} viewBox="0 0 24 24" aria-hidden="true">
+      <path d="m5 12 5 5 9-10" />
+    </svg>
+  );
+}
+
+function DashIcon() {
+  return (
+    <svg className={styles.tick} viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M7 12h10" />
+    </svg>
+  );
+}
+
+function CheckCircleIcon() {
+  return (
+    <svg className={styles.tick} viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="m8 12 3 3 5-6" />
+    </svg>
+  );
+}
+
+/** One usage tile: the number, its caption, and a bar when there is a limit to fill. */
+function UsageTile({ value, caption, used, max }: { value: string; caption: string; used: number; max: number | null }) {
+  const share = max ? Math.min(1, used / max) : 0;
+  return (
+    <li className={styles.tile}>
+      <span className={styles.tileValue}>{value}</span>{" "}
+      <span className={styles.tileCaption}>{caption}</span>
+      {max !== null && (
+        <span
+          className={styles.bar}
+          data-bar=""
+          data-full={used >= max ? "" : undefined}
+          aria-hidden="true"
+          style={{ "--fill": `${share * 100}%` } as CSSProperties}
+        >
+          <span className={styles.barFill} />
+        </span>
+      )}
+    </li>
+  );
+}
+
+function PlanCard({
+  id,
+  name,
+  isPro,
+  isCurrent,
+  price,
+  note,
+  features,
+  status,
+}: {
+  id: string;
+  name: string;
+  isPro: boolean;
+  isCurrent: boolean;
+  price: ReactNode;
+  note: string;
+  features: { text: string; on: boolean }[];
+  status: ReactNode;
+}) {
+  return (
+    <li className={isPro ? `${styles.planItem} ${styles.proItem}` : styles.planItem}>
+      <article aria-labelledby={id} className={isPro ? `${styles.plan} ${styles.pro}` : styles.plan}>
+        <span className={styles.planHead}>
+          <h3 id={id} className={styles.planName}>
+            {name}
+          </h3>
+          {isCurrent && <span className={isPro ? `${styles.tag} ${styles.tagPro}` : styles.tag}>{c.yourPlan}</span>}
+        </span>
+        <p className={styles.price}>{price}</p>
+        <p className={styles.note}>{note}</p>
+        <ul className={styles.features}>
+          {features.map((f) => (
+            <li key={f.text} className={f.on ? styles.feature : `${styles.feature} ${styles.off}`}>
+              {f.on ? <TickIcon /> : <DashIcon />}
+              <span>
+                {!f.on && <VisuallyHidden>{c.notIncluded}</VisuallyHidden>}
+                {f.text}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p className={styles.status}>{status}</p>
+      </article>
+    </li>
+  );
+}
 
 /**
- * Settings > Plan: which plan the person is on and what they use, Free and Pro side by side, and a promo code box.
- * Buying Pro comes later.
+ * Settings > Plan: which plan the person is on, what they use, Free and Pro as two plan cards, and a promo code
+ * ticket. Buying Pro comes later, so no card has a buy button.
  */
 export function PlanSection({ plan, redeem }: { plan: MyPlan; redeem: (prev: RedeemState, form: FormData) => Promise<RedeemState> }) {
   const [code, setCode] = useState("");
@@ -50,70 +143,113 @@ export function PlanSection({ plan, redeem }: { plan: MyPlan; redeem: (prev: Red
     if (r && "ok" in r) setCode("");
     return r;
   }, null);
+  const ids = useId();
   const limits = plan.isPro ? pro : free;
-  const max = (n: number) => (Number.isFinite(n) ? n : null);
-  const current = !plan.isPro ? c.currentFree : plan.proUntil && !plan.paidPro ? c.proUntil(formatPlanDate(plan.proUntil)) : c.currentPro;
+  const until = plan.isPro && plan.proUntil && !plan.paidPro ? formatPlanDate(plan.proUntil) : null;
+  const pages = finite(limits.pages);
+  const decks = finite(limits.decks);
+  const quizDecks = finite(limits.quizDecks);
 
   return (
-    <VStack gap={5}>
-      <VStack gap={2}>
-        <Text as="p" weight="semibold">
-          {current}
-        </Text>
-        <VStack as="ul" gap={1} aria-label={c.usageLabel} className={styles.usage}>
-          <li>
-            <Text type="supporting" hasTabularNumbers>
-              {c.usagePages(plan.pages, max(limits.pages))}
-            </Text>
-          </li>
-          <li>
-            <Text type="supporting" hasTabularNumbers>
-              {c.usageDecks(plan.decks, max(limits.decks))}
-            </Text>
-          </li>
-          <li>
-            <Text type="supporting" hasTabularNumbers>
-              {c.usageQuizDecks(plan.quizDecks, max(limits.quizDecks))}
-            </Text>
-          </li>
-          <li>
-            <Text type="supporting" hasTabularNumbers>
-              {c.usageStorage(formatStorage(plan.storageBytes), formatStorage(plan.storageLimit))}
-            </Text>
-          </li>
-        </VStack>
-      </VStack>
+    <VStack gap={6} className={styles.root}>
+      <p className={styles.statusLine}>
+        <strong className={styles.statusStrong}>{plan.isPro ? c.statusPro : c.statusFree}</strong>
+        {until && c.statusUntil(until)}
+      </p>
 
-      <VStack as="section" aria-label={c.compareLabel} gap={2}>
-        <div className={styles.compare}>
-          <Table data={rows} columns={columns} idKey="id" density="compact" />
-        </div>
+      <ul aria-label={c.usageLabel} className={styles.usage}>
+        <UsageTile value={String(plan.pages)} caption={c.usagePages(plan.pages, pages)} used={plan.pages} max={pages} />
+        <UsageTile value={String(plan.decks)} caption={c.usageDecks(plan.decks, decks)} used={plan.decks} max={decks} />
+        <UsageTile value={String(plan.quizDecks)} caption={c.usageQuizDecks(plan.quizDecks, quizDecks)} used={plan.quizDecks} max={quizDecks} />
+        <UsageTile
+          value={formatStorage(plan.storageBytes)}
+          caption={c.usageStorage(formatStorage(plan.storageLimit))}
+          used={plan.storageBytes}
+          max={plan.storageLimit}
+        />
+      </ul>
+
+      <ul aria-label={c.plansLabel} className={styles.plans}>
+        <PlanCard
+          id={`${ids}-free`}
+          name={c.freeName}
+          isPro={false}
+          isCurrent={!plan.isPro}
+          price={<span className={styles.big}>{c.freePrice}</span>}
+          note={c.freeNote}
+          features={FREE_FEATURES}
+          status={
+            plan.isPro ? (
+              <span className={styles.muted}>{c.freeStart}</span>
+            ) : (
+              <>
+                <CheckCircleIcon />
+                {c.freeCurrent}
+              </>
+            )
+          }
+        />
+        <PlanCard
+          id={`${ids}-pro`}
+          name={c.proName}
+          isPro
+          isCurrent={plan.isPro}
+          price={
+            <>
+              <span className={styles.big}>{PRO_PRICE.launch}</span>{" "}
+              <VisuallyHidden>{c.usualPrice} </VisuallyHidden>
+              <s className={styles.was}>{PRO_PRICE.regular}</s>
+            </>
+          }
+          note={c.proNote}
+          features={PRO_FEATURES}
+          status={
+            plan.isPro ? (
+              <span className={styles.active}>
+                <CheckCircleIcon />
+                {until ? c.activeUntil(until) : c.active}
+              </span>
+            ) : (
+              <span className={styles.muted}>{c.proSoon}</span>
+            )
+          }
+        />
+      </ul>
+
+      <VStack gap={3}>
+        <form action={submit} noValidate className={styles.promo}>
+          <span className={styles.stub}>
+            <span className={styles.stubTitle}>{c.promoTitle}</span>
+            <span id={`${ids}-hint`} className={styles.stubHint}>
+              {c.redeemHint}
+            </span>
+          </span>
+          <span className={styles.field}>
+            <TextInput
+              label={c.redeemLabel}
+              isLabelHidden
+              htmlName="code"
+              value={code}
+              onChange={setCode}
+              placeholder={c.redeemPlaceholder}
+              autoComplete="off"
+              size="lg"
+              containerClassName={styles.input}
+              controlClassName={styles.inputControl}
+              status={state && "error" in state ? { type: "error", message: state.error } : undefined}
+              {...nativeInputProps({ maxLength: 20, spellCheck: false })}
+              {...forwardedAttrs({ "aria-describedby": `${ids}-hint` })}
+            />
+            <Button type="submit" size="lg" disabled={pending} className={styles.redeem}>
+              {c.redeem}
+            </Button>
+          </span>
+        </form>
+        {state && "ok" in state && <Banner status="success" title={c.redeemed(formatPlanDate(state.proUntil))} role="status" />}
         <Text as="p" type="supporting" color="secondary">
           {c.buySoon}
         </Text>
       </VStack>
-
-      <form action={submit} noValidate>
-        <VStack gap={3}>
-          <TextInput
-            label={c.redeemLabel}
-            htmlName="code"
-            value={code}
-            onChange={setCode}
-            description={c.redeemHint}
-            autoComplete="off"
-            size="lg"
-            status={state && "error" in state ? { type: "error", message: state.error } : undefined}
-            {...nativeInputProps({ maxLength: 20, spellCheck: false })}
-          />
-          <HStack>
-            <Button type="submit" size="lg" disabled={pending}>
-              {c.redeem}
-            </Button>
-          </HStack>
-          {state && "ok" in state && <Banner status="success" title={c.redeemed(formatPlanDate(state.proUntil))} role="status" />}
-        </VStack>
-      </form>
     </VStack>
   );
 }
