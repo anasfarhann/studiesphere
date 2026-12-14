@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database, Json } from "@/lib/supabase/types";
+import type { Database } from "@/lib/supabase/types";
 import type { CanvasElement } from "../model/types";
 import type { SnapshotMeta, SnapshotStore } from "./snapshot-store";
 import { SNAPSHOT_KEEP } from "./snapshot-store";
@@ -40,9 +40,12 @@ export class SupabaseSnapshotStore implements SnapshotStore {
     return res.data.elements as unknown as CanvasElement[];
   }
 
-  /** The server stamps created_at itself (`at` is only used by the memory store). */
-  async create(pageId: string, elements: CanvasElement[]): Promise<void> {
-    const res = await this.client.rpc("create_snapshot", { p_page: pageId, p_elements: elements as unknown as Json });
+  /**
+   * The server builds the snapshot from the page's saved rows and stamps created_at itself, so `elements` and
+   * `at` are only used by the memory store. Uploading the elements ran past the statement timeout on large pages.
+   */
+  async create(pageId: string): Promise<void> {
+    const res = await this.client.rpc("create_snapshot", { p_page: pageId });
     if (res.error) fail(res.error);
   }
 }

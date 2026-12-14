@@ -3,6 +3,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
 import { SupabaseSnapshotStore } from "@/canvas/persistence/supabase-snapshot-store";
+import { rowFromElement } from "@/canvas/persistence/supabase-store";
 import type { StrokeEl } from "@/canvas/model/types";
 import type { Database } from "@/lib/supabase/types";
 
@@ -41,20 +42,35 @@ describe.skipIf(!configured)("SupabaseSnapshotStore + create_snapshot", () => {
     return p!.id;
   }
 
+  /** Snapshots are built from the page's saved rows, so elements go through save_elements first. */
+  async function saveStrokes(client: SupabaseClient<Database>, page: string, ids: string[]): Promise<void> {
+    const { error } = await client.rpc("save_elements", {
+      p_page: page,
+      p_rows: ids.map((id) => rowFromElement(stroke(id))),
+      p_deleted: null,
+    });
+    if (error) throw error;
+  }
+
   afterAll(async () => {
     for (const id of createdUserIds) await admin.auth.admin.deleteUser(id);
   });
 
-  it("round-trips a snapshot and keeps only the latest 30", async () => {
+  it("snapshots the saved rows and keeps only the latest 30", async () => {
     const client = await signedInClient("a");
     const page = await newPage(client);
     const store = new SupabaseSnapshotStore(client);
     expect(await store.latestAt(page)).toBeNull();
-    for (let i = 0; i < 31; i++) await store.create(page, [stroke(`e${i}`)]);
+    const first = randomUUID();
+    await saveStrokes(client, page, [first]);
+    await store.create(page);
+    const second = randomUUID();
+    await saveStrokes(client, page, [second]);
+    for (let i = 0; i < 30; i++) await store.create(page);
     const list = await store.list(page);
     expect(list).toHaveLength(30);
-    expect(list[0].elementCount).toBe(1);
-    expect((await store.load(list[0].id)).map((e) => e.id)).toEqual(["e30"]);
+    expect(list[0].elementCount).toBe(2);
+    expect((await store.load(list[0].id)).map((e) => e.id).sort()).toEqual([first, second].sort());
     expect(await store.latestAt(page)).toBe(list[0].createdAt);
   });
 
@@ -62,8 +78,9 @@ describe.skipIf(!configured)("SupabaseSnapshotStore + create_snapshot", () => {
     const owner = await signedInClient("o");
     const other = await signedInClient("x");
     const page = await newPage(owner);
-    await new SupabaseSnapshotStore(owner).create(page, [stroke("a")]);
+    await saveStrokes(owner, page, [randomUUID()]);
+    await new SupabaseSnapshotStore(owner).create(page);
     expect(await new SupabaseSnapshotStore(other).list(page)).toEqual([]);
-    await expect(new SupabaseSnapshotStore(other).create(page, [stroke("b")])).rejects.toThrow();
+    await expect(new SupabaseSnapshotStore(other).create(page)).rejects.toThrow();
   });
 });
