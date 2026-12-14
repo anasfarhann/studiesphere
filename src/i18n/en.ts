@@ -387,6 +387,7 @@ export const en = {
   settingsPlan: "Plan",
   settingsHelp: "Help and legal",
   settingsAdmin: "Admin",
+  settingsSections: "Settings sections",
   settingsEmail: "Email",
   settingsNotSet: "Not set",
   settingsSaveProfile: "Save profile",

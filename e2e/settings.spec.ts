@@ -145,3 +145,36 @@ test("the plan section shows usage, compares Free and Pro, and redeems a code", 
   await expect(main(page).getByText("You're on Pro until 12 March 2027.")).toBeVisible();
   await expect(main(page).getByText("42 pages")).toBeVisible();
 });
+
+test.describe("section links", () => {
+  test("on a wide screen they sit left of the settings and mark the section you are on", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/dev/settings?admin=1");
+    const nav = page.getByRole("navigation", { name: "Settings sections" });
+    await expect(nav).toBeVisible();
+    const links = nav.getByRole("link");
+    await expect(links).toHaveText(["Profile", "Account and security", "Appearance", "Plan", "Help and legal", "Admin"]);
+    await expectTouchTargets(await links.all());
+    // The links are left of the settings column.
+    const navBox = (await nav.boundingBox())!;
+    const profile = (await page.getByRole("heading", { level: 2, name: "Profile" }).boundingBox())!;
+    expect(navBox.x + navBox.width).toBeLessThanOrEqual(profile.x);
+    await expect(links.first()).toHaveAttribute("aria-current", "location");
+
+    // A section with enough below it to reach the top of the screen.
+    await nav.getByRole("link", { name: "Account and security" }).click();
+    await expect(nav.getByRole("link", { name: "Account and security" })).toHaveAttribute("aria-current", "location");
+    await expect(links.first()).not.toHaveAttribute("aria-current", "location");
+    await expect.poll(async () => (await page.getByRole("heading", { level: 2, name: "Account and security" }).boundingBox())!.y).toBeLessThan(200);
+    // The links stay in view while the page scrolls.
+    await expect(nav).toBeInViewport();
+    expect(await overflowX(page)).toBeLessThanOrEqual(0);
+  });
+
+  test("on a phone they are hidden and the settings fill the width", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto("/dev/settings?admin=1");
+    await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Settings sections" })).toBeHidden();
+  });
+});

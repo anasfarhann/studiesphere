@@ -14,6 +14,7 @@ import { ButtonLink } from "@/ui/kit";
 import { Wordmark } from "@/ui/Logo";
 import { landingCopy as copy } from "./copy";
 import { HeroLoop } from "./HeroLoop";
+import { LandingJump } from "./LandingJump";
 import styles from "./landing.module.css";
 import { NightPanel } from "./NightPanel";
 import { ScanCode } from "./ScanCode";
@@ -105,17 +106,7 @@ export function LandingPage() {
         }
         endContent={
           <HStack gap={1} vAlign="center">
-            <span className={styles.jump}>
-              <ButtonLink href="#how" variant="ghost">
-                {copy.nav.how}
-              </ButtonLink>
-              <ButtonLink href="#pricing" variant="ghost">
-                {copy.nav.pricing}
-              </ButtonLink>
-              <ButtonLink href="#questions" variant="ghost">
-                {copy.nav.questions}
-              </ButtonLink>
-            </span>
+            <LandingJump />
             <ButtonLink href="/login" variant="secondary" className={styles.pill}>
               {copy.nav.signIn}
             </ButtonLink>

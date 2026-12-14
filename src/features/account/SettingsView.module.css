@@ -57,3 +57,28 @@
   min-block-size: var(--spacing-11);
   overflow-wrap: anywhere;
 }
+
+/* The section links only show on a wide screen, beside the settings. */
+.toc {
+  display: none;
+}
+
+@media (min-width: 64em) {
+  .layout {
+    display: grid;
+    grid-template-columns: 12rem minmax(0, 40rem);
+    align-items: start;
+    column-gap: var(--spacing-8);
+  }
+
+  .toc {
+    display: block;
+    position: sticky;
+    inset-block-start: var(--spacing-6);
+  }
+
+  /* Each link is a full 44px tap target. */
+  .toc a {
+    min-block-size: var(--spacing-11);
+  }
+}

@@ -7,6 +7,7 @@ import { Banner } from "@astryxdesign/core/Banner";
 import { Card } from "@astryxdesign/core/Card";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Link } from "@astryxdesign/core/Link";
+import { Outline, type OutlineItem } from "@astryxdesign/core/Outline";
 import { RadioList, RadioListItem } from "@astryxdesign/core/RadioList";
 import { Text } from "@astryxdesign/core/Text";
 import { useToast } from "@astryxdesign/core/Toast";
@@ -62,72 +63,86 @@ export function SettingsView({
   /** Settings > Plan, filled by the plans feature; a plain Free line when left out. */
   planSection?: ReactNode;
 }) {
+  const sections: OutlineItem[] = [
+    { id: "settings-profile", label: t("settingsProfile"), level: 2 },
+    { id: "settings-account", label: t("settingsAccount"), level: 2 },
+    { id: "settings-appearance", label: t("settingsAppearance"), level: 2 },
+    { id: "settings-plan", label: t("settingsPlan"), level: 2 },
+    { id: "settings-help", label: t("settingsHelp"), level: 2 },
+    ...(isAdmin ? [{ id: "settings-admin", label: t("settingsAdmin"), level: 2 }] : []),
+  ];
   return (
     <VStack as="main" gap={6} paddingInline={2} paddingBlock={3} className={styles.main}>
       <PageHeader title={t("settingsTitle")} description={t("settingsDescription")} />
-      <VStack gap={5} className={styles.column}>
-        <Section id="settings-profile" title={t("settingsProfile")}>
-          <ProfileSection profile={profile} save={actions.saveProfile} />
-        </Section>
-        <Section id="settings-account" title={t("settingsAccount")}>
-          {accountSection ?? (
-            <Text as="p" color="secondary">
-              {t("settingsAccountSoon")}
-            </Text>
-          )}
-        </Section>
-        <Section id="settings-appearance" title={t("settingsAppearance")}>
-          <AppearanceSection initial={theme} setThemePref={actions.setThemePref} />
-        </Section>
-        <Section id="settings-plan" title={t("settingsPlan")}>
-          {planSection ?? (
+      {/* On a wide screen, links to each section on the left and the settings on the right. On a phone the column alone. */}
+      <div className={styles.layout}>
+        <div className={styles.toc}>
+          <Outline items={sections} label={t("settingsSections")} />
+        </div>
+        <VStack gap={5} className={styles.column}>
+          <Section id="settings-profile" title={t("settingsProfile")}>
+            <ProfileSection profile={profile} save={actions.saveProfile} />
+          </Section>
+          <Section id="settings-account" title={t("settingsAccount")}>
+            {accountSection ?? (
+              <Text as="p" color="secondary">
+                {t("settingsAccountSoon")}
+              </Text>
+            )}
+          </Section>
+          <Section id="settings-appearance" title={t("settingsAppearance")}>
+            <AppearanceSection initial={theme} setThemePref={actions.setThemePref} />
+          </Section>
+          <Section id="settings-plan" title={t("settingsPlan")}>
+            {planSection ?? (
+              <VStack gap={1}>
+                <Text as="p" weight="semibold">
+                  {t("settingsPlanFree")}
+                </Text>
+                <Text as="p" color="secondary">
+                  {t("settingsPlanBody")}
+                </Text>
+              </VStack>
+            )}
+          </Section>
+          <Section id="settings-help" title={t("settingsHelp")}>
             <VStack gap={1}>
-              <Text as="p" weight="semibold">
-                {t("settingsPlanFree")}
-              </Text>
               <Text as="p" color="secondary">
-                {t("settingsPlanBody")}
+                {t("settingsHelpBody")}
               </Text>
-            </VStack>
-          )}
-        </Section>
-        <Section id="settings-help" title={t("settingsHelp")}>
-          <VStack gap={1}>
-            <Text as="p" color="secondary">
-              {t("settingsHelpBody")}
-            </Text>
-            <VStack as="ul" className={styles.links}>
-              <li>
-                <Link href="/terms" className={styles.link}>
-                  {t("settingsTerms")}
-                </Link>
-              </li>
-              <li>
-                <Link href="/privacy" className={styles.link}>
-                  {t("settingsPrivacy")}
-                </Link>
-              </li>
-              <li>
-                <Link href={`mailto:${CONTACT_EMAIL}`} className={styles.link}>
-                  {t("settingsContact", { email: CONTACT_EMAIL })}
-                </Link>
-              </li>
-            </VStack>
-          </VStack>
-        </Section>
-        {isAdmin && (
-          <Section id="settings-admin" title={t("settingsAdmin")}>
-            <VStack gap={3} hAlign="start">
-              <Text as="p" color="secondary">
-                {t("settingsAdminBody")}
-              </Text>
-              <ButtonLink href="/app/settings/admin" variant="secondary" size="lg">
-                {t("settingsAdminLink")}
-              </ButtonLink>
+              <VStack as="ul" className={styles.links}>
+                <li>
+                  <Link href="/terms" className={styles.link}>
+                    {t("settingsTerms")}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/privacy" className={styles.link}>
+                    {t("settingsPrivacy")}
+                  </Link>
+                </li>
+                <li>
+                  <Link href={`mailto:${CONTACT_EMAIL}`} className={styles.link}>
+                    {t("settingsContact", { email: CONTACT_EMAIL })}
+                  </Link>
+                </li>
+              </VStack>
             </VStack>
           </Section>
-        )}
-      </VStack>
+          {isAdmin && (
+            <Section id="settings-admin" title={t("settingsAdmin")}>
+              <VStack gap={3} hAlign="start">
+                <Text as="p" color="secondary">
+                  {t("settingsAdminBody")}
+                </Text>
+                <ButtonLink href="/app/settings/admin" variant="secondary" size="lg">
+                  {t("settingsAdminLink")}
+                </ButtonLink>
+              </VStack>
+            </Section>
+          )}
+        </VStack>
+      </div>
     </VStack>
   );
 }

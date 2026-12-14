@@ -201,6 +201,20 @@ describe("SettingsView", () => {
     expect(hrefs).toEqual(expect.arrayContaining(["/terms", "/privacy", "mailto:anasfarhan00@gmail.com"]));
   });
 
+  it("links to each section, Admin only for admins", () => {
+    renderView();
+    const nav = screen.getByRole("navigation", { name: "Settings sections" });
+    const links = within(nav).getAllByRole("link");
+    expect(links.map((l) => l.textContent)).toEqual(["Profile", "Account and security", "Appearance", "Plan", "Help and legal"]);
+    expect(links.map((l) => l.getAttribute("href")?.replace(/^.*#/, "#"))).toEqual(["#settings-profile", "#settings-account", "#settings-appearance", "#settings-plan", "#settings-help"]);
+    // Each link points at a section heading that is on the page.
+    for (const l of links) expect(document.getElementById(l.getAttribute("href")!.replace(/^.*#/, ""))?.tagName).toBe("H2");
+    cleanup();
+    renderView({ isAdmin: true });
+    const admin = within(screen.getByRole("navigation", { name: "Settings sections" })).getByRole("link", { name: "Admin" });
+    expect(admin.getAttribute("href")).toMatch(/#settings-admin$/);
+  });
+
   it("shows the Admin section only to admins", () => {
     renderView();
     expect(screen.queryByRole("heading", { level: 2, name: "Admin" })).not.toBeInTheDocument();
