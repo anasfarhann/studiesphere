@@ -35,7 +35,7 @@ test("the hero loop and subject strip stop with Pause motion", async ({ page }) 
 
 test("the contents chips jump to each chapter", async ({ page }) => {
   await page.goto("/");
-  const contents = page.getByRole("navigation", { name: "Chapters" });
+  const contents = page.getByRole("navigation", { name: "Tools" });
   for (const [name, id] of [["Notes", "notes"], ["Timetable", "timetable"], ["Flashcards", "flashcards"], ["Quiz room", "quiz"]]) {
     await expect(contents.getByRole("link", { name })).toHaveAttribute("href", `#chapter-${id}`);
   }

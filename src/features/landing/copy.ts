@@ -60,7 +60,7 @@ export const landingCopy = {
     lead: "Every page keeps its ink, highlights, photos, PDFs and recordings, and syncs to your laptop.",
     stats: [
       { label: "Tools", value: "4", note: "notes, timetable, flashcards and quiz rooms" },
-      { label: "Ratings", value: "4", note: "Again, Hard, Good and Easy" },
+      { label: "Flashcard ratings", value: "4", note: "buttons that decide when each card comes back" },
       { label: "Room code", value: "6", note: "characters to join a quiz" },
     ],
     more: "See how it works",
@@ -71,8 +71,8 @@ export const landingCopy = {
   how: {
     eyebrow: "How it works",
     title: "Four tools, one subject at a time",
-    contents: "Chapters",
-    chapter: "Chapter",
+    contents: "Tools",
+    chapter: "Tool",
     notesAlt,
     scrollLabel: "Sample week timetable. Scrolls sideways on small screens.",
     chapters: [
