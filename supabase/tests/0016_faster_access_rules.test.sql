@@ -1,4 +1,4 @@
--- Run after applying 0015_faster_access_rules.sql. Read-only checks; rolled back anyway.
+-- Run after applying 0016_faster_access_rules.sql. Read-only checks; rolled back anyway.
 -- Success = the script finishes with no error. The earlier test files cover who can see and change what,
 -- and must still pass with the merged rules.
 begin;

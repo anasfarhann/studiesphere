@@ -1,4 +1,4 @@
--- Run after applying 0014_server_snapshots.sql. Everything happens in one transaction and is rolled back.
+-- Run after applying 0015_server_snapshots.sql. Everything happens in one transaction and is rolled back.
 -- Success = the script finishes with no error.
 -- Users: 81 owner, 84 stranger.
 begin;
