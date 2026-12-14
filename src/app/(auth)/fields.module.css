@@ -24,6 +24,9 @@
   display: inline-flex;
   align-items: center;
   min-block-size: var(--spacing-11);
+  /* Underlined, so Terms and Privacy read as links inside the sentence. */
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 /* A field error under a control that has no status message of its own. */

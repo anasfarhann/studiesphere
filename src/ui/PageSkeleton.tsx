@@ -186,13 +186,28 @@ function Notes() {
   );
 }
 
-/** Home: title and greeting, then four rows of cards that scroll sideways. */
+/** Home: title and greeting, Up next (the next class and the cards due), then four rows of cards that scroll sideways. */
 function Home() {
   return (
     <VStack gap={8} paddingInline={2} paddingBlock={3} className={styles.homeMain}>
       <VStack gap={2}>
         <Block w="calc(var(--spacing-12) * 2)" h={tok(10)} />
         <Block w="min(100%, calc(var(--spacing-12) * 6))" h={tok(5)} i={1} />
+      </VStack>
+      <VStack gap={3}>
+        <Block w="calc(var(--spacing-12) * 1.8)" h={tok(7)} />
+        <Grid columns={{ minWidth: 256, repeat: "fit" }} gap={3}>
+          {[0, 1].map((i) => (
+            <Card key={i} padding={5}>
+              <VStack gap={1}>
+                {/* Line heights of the class card: a supporting line, a large title, a supporting line. */}
+                <Block w="calc(var(--spacing-8) * 2)" h={tok(5)} i={i} />
+                <Block w="60%" h={tok(6)} i={i + 1} />
+                <Block w="45%" h={tok(5)} i={i + 2} />
+              </VStack>
+            </Card>
+          ))}
+        </Grid>
       </VStack>
       <VStack gap={3}>
         <SectionRow action w={2.5} />

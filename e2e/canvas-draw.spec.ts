@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { showSettings } from "./tool-settings";
 
 type EditorHook = { __editor?: { scene: { all(): unknown[] } } };
 
@@ -59,7 +60,8 @@ test("strokes can start in the gap between top-bar pills and just below the tool
   // Top row, centred: empty space between the title slot and the undo/redo cluster.
   await draw(bar.x + bar.width / 2, Math.max(8, bar.y - 30));
   expect(await count()).toBe(1);
-  // Just below the pen's settings strip, which hangs under the toolbar pill.
+  // Just below the pen's settings strip, which hangs under the toolbar pill once the pen is tapped again.
+  await showSettings(page);
   const strip = (await page.locator("#tool-options").boundingBox())!;
   await draw(bar.x + bar.width / 2, strip.y + strip.height + 6);
   expect(await count()).toBe(2);
@@ -138,11 +140,13 @@ for (const vp of [
 type SettingsHook = { __editor?: { scene: { all(): Array<{ size?: number; color?: string }> }; settings: { pen: { size: number; color: string } } } };
 
 for (const [w, h] of [[834, 1194], [390, 844]] as const) {
-  test(`the Pen's settings strip shows at once, the slider sets the stroke size, Escape hides it (${w}px)`, async ({ page }) => {
+  test(`a tap on the Pen shows its settings, the slider sets the stroke size, Escape hides it (${w}px)`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await page.goto("/dev/canvas");
     await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);
     const pen = page.getByRole("button", { name: "Pen", exact: true });
+    await expect(pen).toHaveAttribute("aria-expanded", "false");
+    await pen.click();
     await expect(pen).toHaveAttribute("aria-expanded", "true");
     const slider = page.getByRole("slider", { name: "Pen size" });
     await expect(slider).toBeVisible();
@@ -185,17 +189,18 @@ for (const [w, h] of [[834, 1194], [390, 844]] as const) {
   });
 }
 
-test("tapping the page keeps the settings strip; tapping the active tool hides and shows it", async ({ page }) => {
+test("the bar opens on the tool row; tapping the active tool shows and hides its settings; tapping the page keeps them", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/dev/canvas");
   const pen = page.getByRole("button", { name: "Pen", exact: true });
+  await expect(pen).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator("#tool-options")).toHaveCount(0);
+  await pen.click();
   await expect(pen).toHaveAttribute("aria-expanded", "true");
   await page.mouse.click(200, 700);
   await expect(pen).toHaveAttribute("aria-expanded", "true");
   await pen.click();
   await expect(pen).toHaveAttribute("aria-expanded", "false");
-  await pen.click();
-  await expect(pen).toHaveAttribute("aria-expanded", "true");
 });
 
 test.describe("tool pill arrangement", () => {

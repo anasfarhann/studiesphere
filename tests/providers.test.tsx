@@ -12,7 +12,7 @@ describe("Providers", () => {
     );
     expect(screen.getByRole("button", { name: "Go" })).toBeInTheDocument();
     const root = container.querySelector("[data-astryx-theme]");
-    expect(root).toHaveAttribute("data-astryx-theme", "neutral");
+    expect(root).toHaveAttribute("data-astryx-theme", "notebook");
     expect(root).toContainElement(screen.getByRole("button", { name: "Go" }));
   });
 

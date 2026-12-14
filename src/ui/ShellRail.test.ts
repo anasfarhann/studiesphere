@@ -64,7 +64,7 @@ describe("ShellRail", () => {
     const nav = side.closest("nav") ?? within(side).getByRole("navigation", { name: "Main" });
     expect(nav.getAttribute("aria-label")).toBe("Main");
     expect(w.getByRole("link", { name: "Home" }).getAttribute("href")).toBe("/app");
-    expect(w.getByRole("link", { name: "My Notes" }).getAttribute("href")).toBe("/app/notes");
+    expect(w.getByRole("link", { name: "My notes" }).getAttribute("href")).toBe("/app/notes");
     expect(w.getByRole("link", { name: "Timetable" }).getAttribute("aria-current")).toBe("page");
     expect(w.getByRole("link", { name: "Flashcards" }).getAttribute("href")).toBe("/app/flashcards");
     expect(w.getByRole("link", { name: "Quiz rooms" }).getAttribute("href")).toBe("/app/quiz");
@@ -75,14 +75,14 @@ describe("ShellRail", () => {
   it("keeps My Notes current inside a folder", async () => {
     renderRail("/app/s/abc");
     const w = await openMenu();
-    expect(w.getByRole("link", { name: "My Notes" }).getAttribute("aria-current")).toBe("page");
+    expect(w.getByRole("link", { name: "My notes" }).getAttribute("aria-current")).toBe("page");
     expect(w.getByRole("link", { name: "Home" }).getAttribute("aria-current")).toBeNull();
   });
 
   it("on settings marks no destination current and offers Settings above Sign out in the account popover", async () => {
     renderRail("/app/settings");
     const w = await openMenu();
-    for (const name of ["Home", "My Notes", "Timetable", "Flashcards", "Quiz rooms"]) expect(w.getByRole("link", { name }).getAttribute("aria-current")).toBeNull();
+    for (const name of ["Home", "My notes", "Timetable", "Flashcards", "Quiz rooms"]) expect(w.getByRole("link", { name }).getAttribute("aria-current")).toBeNull();
     await userEvent.click(w.getByRole("button", { name: "Settings" }));
     const panel = (await screen.findByText("a@b.co")).parentElement as HTMLElement;
     const settings = within(panel).getByRole("link", { name: "Settings", hidden: true });

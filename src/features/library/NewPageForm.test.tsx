@@ -10,11 +10,9 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-it("submits the browser's time zone in a hidden tz field", () => {
+it("is a plain submit button: new pages are Untitled, so no time zone is sent", () => {
   const { container } = render(<NewPageForm variant="pill" />);
-  const tz = container.querySelector("input[name=tz]") as HTMLInputElement;
-  expect(tz.type).toBe("hidden");
-  expect(tz.value).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  expect(container.querySelector("input[name=tz]")).toBeNull();
   expect((screen.getByRole("button", { name: "New page" }) as HTMLButtonElement).type).toBe("submit");
 });
 

@@ -201,9 +201,19 @@ export function StudySession({
           <IndexCard key={card.id} ref={cardRef} card={card} flipped={flipped} onFlip={() => setFlipped((f) => !f)} showDeck={showDeck} />
 
           {flipped && labels ? (
-            <Grid role="group" aria-label={copy.rateHeading} columns={{ minWidth: 130, max: 4 }} gap={2}>
+            // One row at every width, so a wrapped "Easy" is never under the thumb where "Good" was. Again is outlined in
+            // red and Good, the usual answer, is filled.
+            <Grid role="group" aria-label={copy.rateHeading} columns={4} gap={2}>
               {GRADES.map((g) => (
-                <Button key={g} variant="secondary" size="lg" width="100%" aria-label={copy.gradeLabel(copy.grades[g], labels[g], g)} onClick={() => rate(g)}>
+                <Button
+                  key={g}
+                  variant={g === 3 ? "primary" : "secondary"}
+                  size="lg"
+                  width="100%"
+                  className={g === 1 ? styles.again : undefined}
+                  aria-label={copy.gradeLabel(copy.grades[g], labels[g], g)}
+                  onClick={() => rate(g)}
+                >
                   <HStack gap={2} vAlign="center" hAlign="center" wrap="wrap">
                     <Text weight="medium" color="inherit">
                       {copy.grades[g]}
@@ -307,7 +317,7 @@ function IndexCard({
         className={flipped ? `${styles.flip} ${styles.flipped}` : styles.flip}
       >
         <span aria-hidden={flipped} className={flipped ? `${styles.face} ${styles.hidden}` : styles.face}>
-          <Card elevation="low" padding={6}>
+          <Card elevation="low" padding={6} className={styles.ruled}>
             <VStack gap={6} className={styles.faceBody}>
               {marker("front")}
               <StackItem size="fill">
@@ -321,7 +331,7 @@ function IndexCard({
           </Card>
         </span>
         <span aria-hidden={!flipped} aria-live="polite" className={flipped ? `${styles.face} ${styles.back}` : `${styles.face} ${styles.back} ${styles.hidden}`}>
-          <Card elevation="low" padding={6}>
+          <Card elevation="low" padding={6} className={styles.ruled}>
             <VStack gap={6} className={styles.faceBody}>
               {marker("back")}
               {flipped && (

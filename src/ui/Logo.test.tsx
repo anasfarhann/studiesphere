@@ -5,7 +5,7 @@ import { LogoMark, Wordmark, logoStrokeWidth } from "./Logo";
 afterEach(cleanup);
 
 describe("LogoMark", () => {
-  it("draws the Orbit S geometry with a gradient stroke", () => {
+  it("draws the Orbit S geometry in one flat colour, the theme accent", () => {
     const { container } = render(<LogoMark size={64} />);
     const svg = container.querySelector("svg")!;
     expect(svg.getAttribute("viewBox")).toBe("0 0 100 100");
@@ -16,19 +16,15 @@ describe("LogoMark", () => {
     const path = svg.querySelector("path")!;
     expect(path).toHaveAttribute("d", "M50 10 A20 20 0 0 0 50 50 A20 20 0 0 1 50 90");
     expect(path).toHaveAttribute("stroke-linecap", "butt");
-    const stops = [...svg.querySelectorAll("stop")].map((s) => [s.getAttribute("offset"), s.getAttribute("stop-color")]);
-    expect(stops).toEqual([["0", "#D9D2FF"], ["0.5", "#A597F4"], ["1", "#6E5CD8"]]);
-    const grad = svg.querySelector("linearGradient")!;
-    expect(circle.getAttribute("stroke")).toBe(`url(#${grad.id})`);
-    expect(path.getAttribute("stroke")).toBe(`url(#${grad.id})`);
+    expect(svg.querySelector("linearGradient")).toBeNull();
+    expect(circle.getAttribute("stroke")).toBe("currentColor");
+    expect(path.getAttribute("stroke")).toBe("currentColor");
+    expect(svg.getAttribute("class")).toContain("mark");
   });
 
-  it("gives every rendered instance its own gradient id", () => {
-    const { container } = render(<><LogoMark size={24} /><LogoMark size={24} /><Wordmark /></>);
-    const ids = [...container.querySelectorAll("linearGradient")].map((g) => g.id);
-    expect(ids).toHaveLength(3);
-    expect(new Set(ids).size).toBe(3);
-    for (const id of ids) expect(container.querySelector(`[stroke="url(#${id})"]`)).not.toBeNull();
+  it("keeps a caller's class beside its own", () => {
+    const { container } = render(<LogoMark size={24} className="extra" />);
+    expect(container.querySelector("svg")!.getAttribute("class")).toMatch(/mark.* extra$/);
   });
 
   it("is a labelled image when given a title", () => {

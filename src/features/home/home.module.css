@@ -35,3 +35,22 @@
   border-radius: var(--radius-full);
   margin-block-end: var(--spacing-2);
 }
+
+/* Up next: the class and the cards due, side by side when there is room. */
+.upNext {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--spacing-3);
+}
+
+.dueCard {
+  justify-content: space-between;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-container);
+  background: var(--color-background-card);
+}
+
+/* "Now" is the one word in red, as on the timetable. */
+.live {
+  color: var(--color-text-error);
+}

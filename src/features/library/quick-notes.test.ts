@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
 import type { Database } from "@/lib/supabase/types";
-import { ensureFolderNotebook, ensureQuickNotebook, quickPageTitle } from "./quick-notes";
+import { ensureFolderNotebook, ensureQuickNotebook } from "./quick-notes";
 
 type Row = Record<string, string | number>;
 
@@ -174,20 +174,5 @@ describe("ensureFolderNotebook", () => {
     tables().subjects.push(folder("f1"));
     tables().notebooks.push(nb("b", "f1", MIN), nb("a", "f1", MIN));
     expect(await ensureFolderNotebook(db, "u1", "f1")).toBe("a");
-  });
-});
-
-describe("quickPageTitle", () => {
-  it("formats 'Page · 25 Nov' in UTC by default", () => {
-    expect(quickPageTitle(new Date("2026-11-25T12:00:00Z"))).toBe("Page · 25 Nov");
-  });
-  it("uses the user's zone: 20:00Z on the 24th is the 25th in Kuala Lumpur", () => {
-    const at = new Date("2026-11-24T20:00:00Z");
-    expect(quickPageTitle(at, "Asia/Kuala_Lumpur")).toBe("Page · 25 Nov");
-    expect(quickPageTitle(at, "UTC")).toBe("Page · 24 Nov");
-  });
-  it("falls back to UTC for invalid, missing or oversized zones", () => {
-    const at = new Date("2026-11-24T20:00:00Z");
-    for (const tz of ["Not/AZone", "", null, undefined, 5, "x".repeat(65)]) expect(quickPageTitle(at, tz)).toBe("Page · 24 Nov");
   });
 });

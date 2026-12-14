@@ -39,6 +39,12 @@
   text-transform: uppercase;
 }
 
+/* The placeholder reads as a hint, not as a code already typed in. */
+.joinCode input::placeholder {
+  letter-spacing: normal;
+  text-transform: none;
+}
+
 /* The leaderboard's rank column keeps one width, so names line up from rank 1 to 99. */
 .rank {
   display: inline-block;

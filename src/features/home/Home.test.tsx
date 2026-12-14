@@ -40,22 +40,43 @@ const props = {
 const section = (name: string) => screen.getByRole("region", { name });
 
 describe("Home", () => {
-  it("has My Notes, Timetable, Flashcards and Quiz room sections in that order, each with a See all link", () => {
+  it("has Up next, then My notes, Timetable, Flashcards and Quiz rooms sections in that order, each shelf with a See all link", () => {
     render(<Home {...props} />);
     expect(screen.getByRole("heading", { level: 1, name: "Home" })).toBeTruthy();
     const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
-    expect(headings).toEqual(["My Notes", "Timetable", "Flashcards", "Quiz room"]);
-    for (const [name, href] of [["My Notes", "/app/notes"], ["Timetable", "/app/timetable"], ["Flashcards", "/app/flashcards"], ["Quiz room", "/app/quiz"]]) {
+    expect(headings).toEqual(["Up next", "My notes", "Timetable", "Flashcards", "Quiz rooms"]);
+    for (const [name, href] of [["My notes", "/app/notes"], ["Timetable", "/app/timetable"], ["Flashcards", "/app/flashcards"], ["Quiz rooms", "/app/quiz"]]) {
       expect(screen.getByRole("link", { name: `See all ${name}` }).getAttribute("href")).toBe(href);
     }
   });
 
-  it("has no calendar, cards-due panel or today's classes panel", () => {
+  it("has no calendar or side panel", () => {
     render(<Home {...props} />);
     expect(screen.queryByRole("grid")).toBeNull();
     expect(screen.queryByRole("complementary")).toBeNull();
-    expect(screen.queryByText(/due/i)).toBeNull();
     expect(screen.queryByText("Today's classes")).toBeNull();
+  });
+
+  it("starts with the next class and the cards due, with a way to study them", () => {
+    render(<Home {...props} />);
+    const up = section("Up next");
+    expect(within(up).getByText("Maths")).toBeTruthy();
+    expect(within(up).getByText("3 cards due")).toBeTruthy();
+    expect(within(up).getByRole("link", { name: "Study now" }).getAttribute("href")).toBe("/app/flashcards/study");
+  });
+
+  it("marks a class in progress as Now, in words", () => {
+    render(<Home {...props} now={new Date(2026, 11, 12, 15, 20)} />);
+    const up = section("Up next");
+    expect(within(up).getByText("Now")).toBeTruthy();
+    expect(within(up).getByText(/until/)).toBeTruthy();
+  });
+
+  it("says when nothing is due, with no study button", () => {
+    render(<Home {...props} decks={[{ ...props.decks[0], due: 0 }]} />);
+    const up = section("Up next");
+    expect(within(up).getByText("No cards due")).toBeTruthy();
+    expect(within(up).queryByRole("link", { name: "Study now" })).toBeNull();
   });
 
   it("each section's cards sit in a carousel that scrolls sideways", () => {
@@ -65,7 +86,7 @@ describe("Home", () => {
 
   it("My Notes shows recent pages and a New page button", () => {
     render(<Home {...props} />);
-    const notes = section("My Notes");
+    const notes = section("My notes");
     expect(within(notes).getByRole("link", { name: /Cell walls/ }).getAttribute("href")).toBe("/app/p/p1");
     expect(within(notes).getByRole("button", { name: "New page" })).toBeTruthy();
   });
@@ -79,14 +100,14 @@ describe("Home", () => {
   it("Flashcards and Quiz room cards open the deck and the room", () => {
     render(<Home {...props} />);
     expect(within(section("Flashcards")).getByRole("link", { name: "French verbs, 12 cards" }).getAttribute("href")).toBe("/app/flashcards/d1");
-    expect(within(section("Quiz room")).getByRole("link", { name: "Friday quiz, Code ABC123, Finished" }).getAttribute("href")).toBe("/app/quiz/r1");
+    expect(within(section("Quiz rooms")).getByRole("link", { name: "Friday quiz, Code ABC123, Finished" }).getAttribute("href")).toBe("/app/quiz/r1");
   });
 
   it("Quiz room lists quiz decks after hosted rooms", () => {
     render(<Home {...props} quizDecks={[{ id: "q1", title: "Cell parts", questions: 4, updatedAt: now.toISOString() }]} />);
-    const links = within(section("Quiz room")).getAllByRole("link").map((l) => l.getAttribute("href"));
+    const links = within(section("Quiz rooms")).getAllByRole("link").map((l) => l.getAttribute("href"));
     expect(links.indexOf("/app/quiz/r1")).toBeLessThan(links.indexOf("/app/quiz/decks/q1"));
-    expect(within(section("Quiz room")).getByRole("link", { name: "Cell parts, 4 questions, Quiz deck" })).toBeTruthy();
+    expect(within(section("Quiz rooms")).getByRole("link", { name: "Cell parts, 4 questions, Quiz deck" })).toBeTruthy();
   });
 
   it("an empty section says what will show up there", () => {

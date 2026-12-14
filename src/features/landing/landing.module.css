@@ -1,12 +1,14 @@
 /*
- * Landing layout, tokens only. Astryx components carry type, colour and controls; this module places them: a centred
- * container, the column splits, the product frames and the sample views' small geometry.
+ * Landing layout, tokens only. Astryx components carry type, colour and controls; this module places them: panels on
+ * the paper page (dark ones take the notebook theme's dark mode through NightPanel), the column splits, the product
+ * frames, the hero loop, the subject strip and the sample views' small geometry.
  */
 
 .page {
-  --gap-section: calc(var(--spacing-12) * 2);
-  --gap-block: var(--spacing-10);
-  --container: 80rem;
+  --gap-section: var(--spacing-6);
+  --panel-edge: var(--spacing-6);
+  --panel-pad: calc(var(--spacing-12) + var(--spacing-4));
+  --panel-max: 84rem;
 
   display: flex;
   flex-direction: column;
@@ -15,35 +17,53 @@
   color: var(--color-text-primary);
 }
 
+@media (max-width: 40rem) {
+  .page {
+    --gap-section: var(--spacing-3);
+    --panel-edge: var(--spacing-3);
+    --panel-pad: var(--spacing-6);
+  }
+}
+
 .main {
   display: flex;
   flex: 1;
   flex-direction: column;
   gap: var(--gap-section);
-  padding-block: var(--spacing-6) var(--gap-section);
+  padding-block: var(--spacing-2) var(--gap-section);
 }
 
-@media (max-width: 40rem) {
-  .page {
-    --gap-section: calc(var(--spacing-12) + var(--spacing-4));
+/* A reading line under the top of the screen: it grows as you scroll, where the browser can tie it to scrolling. */
+
+.progress {
+  display: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  .progress {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline: 0;
+    z-index: 10;
+    display: block;
+    block-size: calc(var(--border-width) * 2);
+    background: var(--color-accent);
+    transform-origin: 0 50%;
+    animation: grow linear both;
+    animation-timeline: scroll(root);
   }
 }
 
-.container {
-  inline-size: 100%;
-  max-inline-size: var(--container);
-  margin-inline: auto;
-  padding-inline: var(--spacing-6);
-  box-sizing: border-box;
-}
-
-@media (max-width: 40rem) {
-  .container {
-    padding-inline: var(--spacing-4);
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
   }
 }
 
-/* The top bar: the wordmark link is a 44px target. */
+/* The top bar: the wordmark link is a 44px target; the jump links hide on a phone. */
 
 .home {
   display: inline-flex;
@@ -60,56 +80,776 @@
   outline-offset: var(--spacing-0-5);
 }
 
-@media (max-width: 40rem) {
-  .tour {
+.jump {
+  display: inline-flex;
+  gap: var(--spacing-1);
+}
+
+@media (max-width: 48rem) {
+  .jump {
     display: none;
   }
 }
 
-/* Unequal column splits (ratios at a breakpoint, which Astryx Grid does not express). One column on a phone. */
+/* The single rounded action of a panel. */
+.pill {
+  border-radius: var(--radius-full);
+}
+
+/* Panels: rounded sheets inset from the screen edge, dark or light. */
+
+.panel {
+  box-sizing: border-box;
+  inline-size: calc(100% - var(--panel-edge) * 2);
+  max-inline-size: var(--panel-max);
+  margin-inline: auto;
+  padding: var(--panel-pad);
+  border-radius: calc(var(--radius-container) * 2);
+  min-inline-size: 0;
+}
+
+.light {
+  background: var(--color-background-surface);
+  border: var(--border-width) solid var(--color-border);
+}
+
+.night {
+  background-color: var(--color-background-body);
+  background-image: radial-gradient(circle, var(--color-border) calc(var(--border-width) * 1.5), transparent calc(var(--border-width) * 1.5));
+  background-size: calc(var(--spacing-1) * 7) calc(var(--spacing-1) * 7);
+  color: var(--color-text-primary);
+  color-scheme: dark;
+}
+
+.centred {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-10);
+  text-align: center;
+}
+
+.centred > :first-child {
+  align-items: center;
+}
+
+.anchor {
+  scroll-margin-block-start: var(--spacing-12);
+}
+
+/* One coloured line under a headline. */
+.accentLine {
+  display: block;
+  inline-size: calc(var(--spacing-12) + var(--spacing-4));
+  block-size: calc(var(--border-width) * 3);
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+}
+
+/* Ticks: a filled circle with a check, then the words. */
+
+.ticks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: start;
+}
+
+.ticks li {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+}
+
+.tick {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--spacing-5);
+  block-size: var(--spacing-5);
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+/* Splits: ratios at a breakpoint, which Astryx Grid does not express. One column below 60rem. */
 
 .splitHero,
+.splitEven,
 .splitNarrowHead,
-.splitWideHead {
+.chapter {
   display: grid;
-  gap: var(--spacing-8);
+  gap: var(--spacing-10);
   min-inline-size: 0;
 }
 
 @media (min-width: 60rem) {
   .splitHero {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+    gap: var(--spacing-12);
+    align-items: center;
+  }
+  .splitEven,
+  .chapter {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: var(--spacing-12);
     align-items: center;
   }
   .splitNarrowHead {
     grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-    gap: var(--spacing-10);
-  }
-  .splitWideHead {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
     gap: var(--spacing-12);
-    align-items: center;
   }
-  .headLast {
+  .chapterTextLast {
     order: 2;
   }
 }
 
-.hero {
-  padding-block: var(--spacing-4) 0;
+.chapter {
+  padding-block-start: var(--spacing-10);
+  border-block-start: var(--border-width) solid var(--color-border);
 }
 
-@media (min-width: 60rem) {
-  .hero {
-    min-block-size: calc(100dvh - var(--spacing-12) * 2);
-    display: grid;
-    align-items: center;
+.chapterDemo {
+  min-inline-size: 0;
+}
+
+/* The hero. */
+
+.hero {
+  padding-block: calc(var(--panel-pad) * 0.75);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rise {
+    display: inline-block;
+    animation: rise var(--duration-slow) var(--ease-entrance) both;
   }
 }
 
-.anchor {
-  scroll-margin-block-start: var(--spacing-12);
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--spacing-3));
+  }
+}
+
+/* The hero loop: a page being written. One cycle is six seconds; every part keys off the same clock. */
+
+.loopWrap {
+  min-inline-size: 0;
+}
+
+.loop {
+  --cycle: 6s;
+
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--radius-container);
+  border: var(--border-width) solid var(--color-border);
+  background: var(--color-background-card);
+  text-align: start;
+}
+
+.loopBar {
+  padding: var(--spacing-3) var(--spacing-5);
+  border-block-end: var(--border-width) solid var(--color-border);
+}
+
+.recording {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  color: var(--color-text-secondary);
+}
+
+.recDot {
+  inline-size: var(--spacing-2);
+  block-size: var(--spacing-2);
+  border-radius: var(--radius-full);
+  background: var(--color-text-error);
+}
+
+.loopPage {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--spacing-2);
+  min-block-size: calc(var(--spacing-12) * 6);
+  padding: var(--spacing-8) var(--spacing-6);
+  background-image: radial-gradient(circle, var(--color-border-emphasized) calc(var(--border-width) * 1.2), transparent calc(var(--border-width) * 1.2));
+  background-size: calc(var(--spacing-1) * 7) calc(var(--spacing-1) * 7);
+}
+
+.ink {
+  margin: 0;
+  justify-self: start;
+  font-family: Caveat, cursive;
+  font-size: var(--text-display-3-size);
+  line-height: 1.2;
+}
+
+.inkTwo {
+  color: var(--color-accent);
+}
+
+.mark {
+  background-image: linear-gradient(var(--color-background-yellow), var(--color-background-yellow));
+  background-repeat: no-repeat;
+  background-position: 0 70%;
+  background-size: 100% 55%;
+}
+
+.sketch {
+  inline-size: calc(var(--spacing-12) * 4);
+  max-inline-size: 70%;
+  margin-block-start: var(--spacing-4);
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .inkOne {
+    animation: write var(--cycle) var(--ease-standard) infinite;
+  }
+  .mark {
+    animation: highlight var(--cycle) var(--ease-standard) infinite;
+  }
+  .inkTwo {
+    animation: writeTwo var(--cycle) var(--ease-standard) infinite;
+  }
+  .sketch * {
+    stroke-dasharray: 1;
+    animation: draw var(--cycle) var(--ease-standard) infinite;
+  }
+  .loop[data-paused] *,
+  :global(html[data-landing-motion="paused"]) .loop * {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes write {
+  0%,
+  4% {
+    clip-path: inset(0 100% 0 0);
+  }
+  30%,
+  100% {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes highlight {
+  0%,
+  34% {
+    background-size: 0% 55%;
+  }
+  46%,
+  100% {
+    background-size: 100% 55%;
+  }
+}
+
+@keyframes writeTwo {
+  0%,
+  48% {
+    clip-path: inset(0 100% 0 0);
+  }
+  72%,
+  100% {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes draw {
+  0%,
+  60% {
+    stroke-dashoffset: 1;
+  }
+  88%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* The subject strip: two identical runs drift left, one full pass every 40 seconds. */
+
+.strip {
+  overflow: hidden;
+  padding-block: var(--spacing-2);
+  mask-image: linear-gradient(to right, transparent, black var(--spacing-12), black calc(100% - var(--spacing-12)), transparent);
+}
+
+.stripTrack {
+  display: flex;
+  inline-size: max-content;
+}
+
+.stripRun {
+  display: flex;
+  gap: var(--spacing-3);
+  padding-inline-end: var(--spacing-3);
+}
+
+.subject {
+  padding: var(--spacing-2) var(--spacing-4);
+  border-radius: var(--radius-full);
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+}
+
+.hue0 {
+  background: var(--color-background-pink);
+}
+.hue1 {
+  background: var(--color-background-orange);
+}
+.hue2 {
+  background: var(--color-background-purple);
+}
+.hue3 {
+  background: var(--color-background-green);
+}
+.hue4 {
+  background: var(--color-background-blue);
+}
+.hue5 {
+  background: var(--color-background-yellow);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .stripTrack {
+    animation: drift 40s linear infinite;
+  }
+  .strip:hover .stripTrack,
+  :global(html[data-landing-motion="paused"]) .stripTrack {
+    animation-play-state: paused;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stripTrack {
+    inline-size: auto;
+    justify-content: center;
+  }
+  .stripRun {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .stripRun + .stripRun {
+    display: none;
+  }
+}
+
+@keyframes drift {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Why one app: the problem, an arrow, the answer. The arrow turns down when a row stacks. */
+
+.beforeAfter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  inline-size: 100%;
+  max-inline-size: 60rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: start;
+}
+
+.beforeAfter li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--spacing-3);
+}
+
+.before,
+.after {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  min-block-size: var(--spacing-12);
+  padding: var(--spacing-3) var(--spacing-4);
+  border-radius: var(--radius-element);
+}
+
+.before {
+  background: var(--color-background-muted);
+  color: var(--color-text-secondary);
+}
+
+.after {
+  background: var(--color-accent-muted);
+  color: var(--color-text-primary);
+}
+
+.after > :first-child {
+  flex: none;
+  color: var(--color-text-accent);
+}
+
+.arrow {
+  display: inline-grid;
+  place-items: center;
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 40rem) {
+  .beforeAfter li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--spacing-1);
+  }
+  .arrow {
+    transform: rotate(90deg);
+  }
+}
+
+/* Inside: counts with what each one counts, beside two real screens, tilted. */
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--spacing-4);
+  inline-size: 100%;
+  margin: 0;
+}
+
+.stats > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  padding-block-start: var(--spacing-3);
+  border-block-start: var(--border-width) solid var(--color-border);
+}
+
+.stats dd {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  margin: 0;
+}
+
+.statValue {
+  color: var(--color-text-accent);
+  font-size: var(--text-display-2-size);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+@media (max-width: 40rem) {
+  .stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.collage {
+  position: relative;
+  display: grid;
+  min-inline-size: 0;
+  padding-block-end: var(--spacing-12);
+}
+
+.collage > * {
+  grid-area: 1 / 1;
+}
+
+.tiltBack {
+  inline-size: 90%;
+  justify-self: end;
+  transform: rotate(2deg);
+}
+
+.tiltFront {
+  inline-size: 70%;
+  align-self: end;
+  transform: translateY(var(--spacing-12)) rotate(-3deg);
+  box-shadow: var(--shadow-high);
+}
+
+/* How it works: numbered chips that jump to each chapter, and the chapter's badge. */
+
+.contents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contentsLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  min-block-size: var(--spacing-11);
+  padding-inline: var(--spacing-4);
+  border-radius: var(--radius-full);
+  border: var(--border-width) solid var(--color-border-emphasized);
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+}
+
+.contentsLink:focus-visible {
+  outline: calc(var(--border-width) * 2) solid var(--color-accent);
+  outline-offset: var(--spacing-0-5);
+}
+
+@media (hover: hover) {
+  .contentsLink:hover {
+    background: var(--color-background-muted);
+  }
+}
+
+.num {
+  color: var(--color-text-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.badge {
+  display: inline-flex;
+  padding: var(--spacing-1) var(--spacing-3);
+  border-radius: var(--radius-full);
+  background: var(--color-accent-muted);
+  color: var(--color-text-accent);
+}
+
+/* Ticks fill in as a chapter scrolls into view, where the browser can tie them to scrolling. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .chapter .tick {
+      animation: fill linear both;
+      animation-timeline: view();
+      animation-range: entry 60% cover 35%;
+    }
+    .chapter li:nth-child(2) .tick {
+      animation-range: entry 75% cover 40%;
+    }
+    .chapter li:nth-child(3) .tick {
+      animation-range: entry 90% cover 45%;
+    }
+  }
+}
+
+@keyframes fill {
+  from {
+    background: transparent;
+    color: transparent;
+    box-shadow: inset 0 0 0 calc(var(--border-width) * 1.5) var(--color-border-emphasized);
+  }
+}
+
+/* Get started: numbered steps, and the scan code on laptop widths. */
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-4);
+}
+
+.stepNum {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--spacing-10);
+  block-size: var(--spacing-10);
+  border-radius: var(--radius-full);
+  border: var(--border-width) solid var(--color-border-emphasized);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.scan {
+  display: none;
+}
+
+@media (min-width: 64rem) and (hover: hover) {
+  .scan {
+    display: block;
+  }
+}
+
+.qr,
+.qrBlank {
+  display: block;
+  flex: none;
+  inline-size: calc(var(--spacing-12) * 3);
+  aspect-ratio: 1;
+  border-radius: var(--radius-element);
+  background: var(--color-background-muted);
+}
+
+.qr img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  border-radius: var(--radius-element);
+}
+
+/* Pricing: two cards side by side, one above the other on a phone. */
+
+.plans {
+  display: grid;
+  gap: var(--spacing-4);
+  inline-size: 100%;
+  max-inline-size: 52rem;
+  text-align: start;
+}
+
+@media (min-width: 48rem) {
+  .plans {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.price,
+.soon {
+  font-size: var(--text-display-2-size);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+}
+
+.soon {
+  font-size: var(--text-display-3-size);
+  color: var(--color-text-secondary);
+}
+
+/* Questions: native details, grouped by name so one is open at a time. */
+
+.faq details {
+  border-block-start: var(--border-width) solid var(--color-border);
+}
+
+.faq details:last-child {
+  border-block-end: var(--border-width) solid var(--color-border);
+}
+
+.faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-4);
+  min-block-size: var(--spacing-12);
+  padding-block: var(--spacing-4);
+  cursor: pointer;
+  list-style: none;
+}
+
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq summary:focus-visible {
+  outline: calc(var(--border-width) * 2) solid var(--color-accent);
+  outline-offset: var(--spacing-1);
+  border-radius: var(--radius-element);
+}
+
+.faq details > p {
+  margin: 0;
+  padding-block-end: var(--spacing-5);
+}
+
+.faqIcon {
+  display: inline-grid;
+  place-items: center;
+  color: var(--color-text-secondary);
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.faq details[open] .faqIcon {
+  transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .faqIcon {
+    transition: none;
+  }
+}
+
+/* Footer: the sign-off and three columns, then the wordmark large and faint along the bottom. */
+
+.footer {
+  box-sizing: border-box;
+  inline-size: calc(100% - var(--panel-edge) * 2);
+  max-inline-size: var(--panel-max);
+  margin-inline: auto;
+  padding: var(--spacing-12) var(--spacing-2) 0;
+  overflow: hidden;
+}
+
+.footerTop {
+  display: grid;
+  gap: var(--spacing-10);
+}
+
+@media (min-width: 48rem) {
+  .footerTop {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+}
+
+.footerCols {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--spacing-6);
+}
+
+.footerCols ul {
+  margin: var(--spacing-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.footerLink {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--spacing-11);
+  color: var(--color-text-primary);
+  text-decoration: none;
+}
+
+.footerLink:focus-visible {
+  outline: calc(var(--border-width) * 2) solid var(--color-accent);
+  outline-offset: var(--spacing-0-5);
+  border-radius: var(--radius-element);
+}
+
+@media (hover: hover) {
+  .footerLink:hover {
+    text-decoration: underline;
+  }
+}
+
+.bigMark {
+  margin: var(--spacing-10) 0 0;
+  color: var(--color-border-emphasized);
+  font-size: clamp(var(--spacing-12), 17vw, calc(var(--spacing-12) * 5));
+  font-weight: var(--font-weight-bold);
+  letter-spacing: -0.04em;
+  line-height: 0.8;
+  white-space: nowrap;
+  user-select: none;
 }
 
 /* Product pictures: captures and built views share one frame. */
@@ -124,98 +864,10 @@
   background: var(--color-background-card);
 }
 
-.frame > img,
-.shot {
+.frame > img {
   display: block;
   inline-size: 100%;
   block-size: auto;
-}
-
-.mutedFrame {
-  background: var(--color-background-muted);
-  padding: var(--spacing-4);
-}
-
-@media (min-width: 40rem) {
-  .mutedFrame {
-    padding: var(--spacing-8);
-  }
-}
-
-/* On a phone the whole home screen is too small to read: crop to the folders row, at a readable size. */
-
-@media (max-width: 40rem) {
-  .shot {
-    aspect-ratio: 4 / 3;
-    object-fit: cover;
-    object-position: 0% 100%;
-  }
-}
-
-/* The map: two lanes of nodes joined by labelled links. */
-
-/* The map lanes: five tracks (node, link, node, link, node) from 60rem, a column below: not an equal grid. */
-.lane {
-  display: grid;
-  gap: var(--spacing-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.node {
-  min-inline-size: 0;
-}
-
-.chip {
-  min-block-size: calc(var(--spacing-12) + var(--spacing-4));
-  padding: var(--spacing-2) var(--spacing-3);
-  border-radius: var(--radius-element);
-  background: var(--color-background-muted);
-}
-
-.edge {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-2);
-  color: var(--color-text-secondary);
-  white-space: nowrap;
-}
-
-.edge::before,
-.edge::after {
-  content: "";
-  flex: 1 1 var(--spacing-4);
-  min-inline-size: var(--spacing-4);
-  border-block-start: var(--border-width) dashed var(--color-border-emphasized);
-}
-
-@media (min-width: 60rem) {
-  .lane {
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
-    align-items: center;
-    gap: var(--spacing-2);
-  }
-  .edge {
-    min-inline-size: calc(var(--spacing-12) * 2 + var(--spacing-4));
-  }
-}
-
-@media (max-width: 59.99rem) {
-  .edge {
-    flex-direction: column;
-    align-items: flex-start;
-    padding-inline-start: var(--spacing-6);
-    min-block-size: calc(var(--spacing-12) + var(--spacing-4));
-  }
-  .edge::before,
-  .edge::after {
-    flex: 1 1 var(--spacing-3);
-    min-inline-size: 0;
-    min-block-size: var(--spacing-3);
-    border-block-start: 0;
-    border-inline-start: var(--border-width) dashed var(--color-border-emphasized);
-  }
 }
 
 /* Subject colours, from the Astryx tinted backgrounds. */
@@ -367,41 +1019,6 @@
 .player {
   min-block-size: var(--spacing-12);
   border-block-start: var(--border-width) solid var(--color-border);
-}
-
-/* Questions as rows. */
-
-/* Questions: the term and its answer split 5/7 from 60rem (a ratio, which Astryx Grid does not express). */
-.rows {
-  margin: 0;
-  padding: 0;
-}
-
-.rows > div {
-  display: grid;
-  gap: var(--spacing-2);
-  padding-block: var(--spacing-6);
-  border-block-start: var(--border-width) solid var(--color-border);
-}
-
-.rows > div:last-child {
-  border-block-end: var(--border-width) solid var(--color-border);
-}
-
-.rows dd {
-  margin: 0;
-}
-
-@media (min-width: 60rem) {
-  .rows > div {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: var(--spacing-8);
-    align-items: baseline;
-  }
-}
-
-.footer {
-  padding-block-end: var(--spacing-12);
 }
 
 /* The study card. */

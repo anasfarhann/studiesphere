@@ -224,8 +224,8 @@ describe("AppRail", () => {
   it("lists Home, My Notes, Timetable, Flashcards and Quiz rooms, marking the active one", async () => {
     renderIn(<AppRail active="flashcards" />);
     const w = await openMenu();
-    expect(w.getAllByRole("link").map((a) => a.textContent)).toEqual(expect.arrayContaining(["Home", "My Notes", "Timetable", "Flashcards", "Quiz rooms"]));
-    expect(w.getByRole("link", { name: "My Notes" }).getAttribute("href")).toBe("/app/notes");
+    expect(w.getAllByRole("link").map((a) => a.textContent)).toEqual(expect.arrayContaining(["Home", "My notes", "Timetable", "Flashcards", "Quiz rooms"]));
+    expect(w.getByRole("link", { name: "My notes" }).getAttribute("href")).toBe("/app/notes");
     expect(w.getByRole("link", { name: "Timetable" }).getAttribute("href")).toBe("/app/timetable");
     const cards = w.getByRole("link", { name: "Flashcards" });
     expect(cards.getAttribute("href")).toBe("/app/flashcards");
@@ -236,7 +236,7 @@ describe("AppRail", () => {
   it("marks My Notes current in the notes section", async () => {
     renderIn(<AppRail active="notes" />);
     const w = await openMenu();
-    expect(w.getByRole("link", { name: "My Notes" }).getAttribute("aria-current")).toBe("page");
+    expect(w.getByRole("link", { name: "My notes" }).getAttribute("aria-current")).toBe("page");
   });
   it("has a New menu in the sidebar: New canvas and Join shared page", async () => {
     renderIn(<AppRail active="home" />);

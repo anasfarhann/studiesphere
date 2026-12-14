@@ -1,4 +1,3 @@
-import { useId } from "react";
 import styles from "./Logo.module.css";
 
 /** The "Orbit S" stroke width (viewBox units) grows at small sizes so the mark stays legible. */
@@ -9,35 +8,24 @@ export function logoStrokeWidth(size: number): number {
   return 11;
 }
 
-export const LOGO_STOPS = [
-  { offset: "0", color: "#D9D2FF" },
-  { offset: "0.5", color: "#A597F4" },
-  { offset: "1", color: "#6E5CD8" },
-] as const;
 export const LOGO_RING = { cx: 50, cy: 50, r: 40 } as const;
 export const LOGO_S_PATH = "M50 10 A20 20 0 0 0 50 50 A20 20 0 0 1 50 90";
 
-/** Studiesphere mark: a ring with an S running through it, soft purple gradient. Decorative unless `title` is set. */
+/**
+ * Studiesphere mark: a ring with an S running through it, flat in biro blue (the theme accent, so it lightens in dark
+ * mode). Decorative unless `title` is set.
+ */
 export function LogoMark({ size = 32, className, title }: { size?: number; className?: string; title?: string }) {
-  // useId returns ":r0:"-style ids; strip the colons so `url(#…)` stays a plain reference.
-  const gradientId = `logo-grad-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  const stroke = `url(#${gradientId})`;
+  const stroke = "currentColor";
   const width = logoStrokeWidth(size);
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 100 100"
-      className={className}
+      className={className ? `${styles.mark} ${className}` : styles.mark}
       {...(title ? { role: "img", "aria-label": title } : { "aria-hidden": true })}
     >
-      <defs>
-        <linearGradient id={gradientId} x1="82" y1="12" x2="18" y2="88" gradientUnits="userSpaceOnUse">
-          {LOGO_STOPS.map((s) => (
-            <stop key={s.offset} offset={s.offset} stopColor={s.color} />
-          ))}
-        </linearGradient>
-      </defs>
       <circle {...LOGO_RING} fill="none" stroke={stroke} strokeWidth={width} />
       <path d={LOGO_S_PATH} fill="none" stroke={stroke} strokeWidth={width} strokeLinecap="butt" />
     </svg>

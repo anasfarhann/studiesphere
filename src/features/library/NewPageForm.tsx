@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useRef, type RefObject, useState, useSyncExternalStore } from "react";
+import { useActionState, useRef, type RefObject, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { t } from "@/i18n/en";
 import { Banner } from "@astryxdesign/core/Banner";
@@ -36,10 +36,6 @@ function Submit({ variant, className }: { variant: "pill" | "rail"; className?: 
   );
 }
 
-const noSubscribe = () => () => {};
-const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
-const serverZone = () => "";
-
 /**
  * One-tap "New page". The button disables while the action runs, so a double tap submits once. A failure is
  * shown inline (pill: a banner under the button; rail: a small dismissible popover above the phone bar's button).
@@ -54,7 +50,6 @@ export function NewPageForm({
   className?: string;
   folderId?: string;
 }) {
-  const tz = useSyncExternalStore(noSubscribe, browserZone, serverZone);
   const [state, action] = useActionState(
     folderId ? createFolderPageAction.bind(null, folderId) : createQuickPageAction,
     null,
@@ -67,7 +62,6 @@ export function NewPageForm({
   const form = (
     // Wraps the button only so it can submit the hidden time zone; `contents` keeps the form out of the layout.
     <form ref={anchor} action={action} className={isPill ? styles.form : styles.anchor}>
-      <input type="hidden" name="tz" value={tz} />
       <Submit variant={variant} className={className} />
     </form>
   );

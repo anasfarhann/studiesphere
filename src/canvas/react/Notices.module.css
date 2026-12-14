@@ -47,6 +47,16 @@
   max-inline-size: 100%;
 }
 
+/* The empty page shown while a page loads: the paper with the canvas's dot grid, in tokens. */
+.pagePaper {
+  flex: 1;
+  min-block-size: 0;
+  color-scheme: light;
+  background-color: var(--color-background-card);
+  background-image: radial-gradient(circle, var(--color-border) calc(var(--border-width) * 1.2), transparent calc(var(--border-width) * 1.6));
+  background-size: calc(var(--spacing-1) * 7) calc(var(--spacing-1) * 7);
+}
+
 .pageRoot {
   position: relative;
   display: flex;

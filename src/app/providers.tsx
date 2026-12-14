@@ -4,7 +4,7 @@ import Link from "next/link";
 import { LayerProvider } from "@astryxdesign/core/Layer";
 import { LinkProvider } from "@astryxdesign/core/Link";
 import { Theme } from "@astryxdesign/core/theme";
-import { neutralTheme } from "@astryxdesign/theme-neutral/built";
+import { notebookTheme } from "@/themes/notebook/notebook";
 import type { ThemePref } from "@/lib/theme-pref";
 import { AnchorPositioningPolyfill } from "./AnchorPositioningPolyfill";
 
@@ -14,7 +14,7 @@ import { AnchorPositioningPolyfill } from "./AnchorPositioningPolyfill";
 // (see globals.css).
 export function Providers({ mode, children }: { mode: ThemePref; children: React.ReactNode }) {
   return (
-    <Theme theme={neutralTheme} mode={mode}>
+    <Theme theme={notebookTheme} mode={mode}>
       <LinkProvider component={Link}>
         <LayerProvider inset={{ blockEnd: "var(--app-bar-inset)" }}>
           {children}

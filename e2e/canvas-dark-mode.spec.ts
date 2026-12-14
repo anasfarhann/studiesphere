@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { showSettings } from "./tool-settings";
 
 type EditorHook = { __editor?: unknown };
 
@@ -108,7 +109,7 @@ test.describe("with the dark theme chosen (ss-theme=dark)", () => {
   test("the unselected default ink swatch keeps a visible edge on the dark options panel", async ({ page }) => {
     await page.goto("/dev/canvas");
     await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);
-    // The pen's settings strip shows at once.
+    await showSettings(page);
     await page.getByRole("button", { name: "Colour #2563EB" }).click();
     const black = page.getByRole("button", { name: "Colour #1B1A1F" });
     await expect(black).toHaveAttribute("aria-pressed", "false");

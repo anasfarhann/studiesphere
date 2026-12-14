@@ -41,48 +41,30 @@ beforeEach(() => {
 });
 
 describe("createQuickPageAction", () => {
-  it("creates a page in the quick notebook titled with the user's local date, then redirects", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-11-24T20:00:00Z"));
-    const f = new FormData();
-    f.set("tz", "Asia/Kuala_Lumpur");
-    await createQuickPageAction(null, f);
-    expect(m.createPage).toHaveBeenCalledWith("nb1", "Page · 25 Nov");
+  it("creates an Untitled page in the quick notebook, then redirects", async () => {
+    await createQuickPageAction();
+    expect(m.createPage).toHaveBeenCalledWith("nb1", "Untitled page");
     expect(m.redirect).toHaveBeenCalledWith("/app/p/p9");
-  });
-  it("falls back to UTC for a bad zone", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-11-24T20:00:00Z"));
-    const f = new FormData();
-    f.set("tz", "bogus");
-    await createQuickPageAction(null, f);
-    expect(m.createPage).toHaveBeenCalledWith("nb1", "Page · 24 Nov");
   });
   it("returns a translated form error instead of throwing when creating fails, and does not redirect", async () => {
     m.createPage.mockRejectedValue(new Error("db down: secret detail"));
-    const f = new FormData();
-    f.set("tz", "UTC");
-    await expect(createQuickPageAction(null, f)).resolves.toEqual({ error: "Something went wrong, please try again" });
+    await expect(createQuickPageAction()).resolves.toEqual({ error: "Something went wrong, please try again" });
     expect(m.redirect).not.toHaveBeenCalled();
     m.ensure.mockRejectedValue(new Error("no notebook"));
-    await expect(createQuickPageAction(null, f)).resolves.toEqual({ error: "Something went wrong, please try again" });
+    await expect(createQuickPageAction()).resolves.toEqual({ error: "Something went wrong, please try again" });
   });
 });
 
 describe("createFolderPageAction", () => {
-  it("creates a dated page in the folder's hidden notebook and opens it", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-11-24T20:00:00Z"));
-    const f = new FormData();
-    f.set("tz", "Asia/Kuala_Lumpur");
-    await createFolderPageAction("f1", null, f);
+  it("creates an Untitled page in the folder's hidden notebook and opens it", async () => {
+    await createFolderPageAction("f1");
     expect(m.ensureFolder).toHaveBeenCalledWith(expect.anything(), "u1", "f1");
-    expect(m.createPage).toHaveBeenCalledWith("nbF", "Page · 25 Nov");
+    expect(m.createPage).toHaveBeenCalledWith("nbF", "Untitled page");
     expect(m.redirect).toHaveBeenCalledWith("/app/p/p9");
   });
   it("returns a form error and does not redirect when it fails", async () => {
     m.ensureFolder.mockRejectedValue(new Error("nope"));
-    await expect(createFolderPageAction("f1", null, new FormData())).resolves.toEqual({ error: "Something went wrong, please try again" });
+    await expect(createFolderPageAction("f1")).resolves.toEqual({ error: "Something went wrong, please try again" });
     expect(m.redirect).not.toHaveBeenCalled();
   });
 });

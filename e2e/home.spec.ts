@@ -6,11 +6,41 @@ test("the public home introduces the product and points visitors to signup", asy
   await expect(page.getByRole("heading", { level: 1, name: "Handwritten notes, with the lecture beside them" })).toBeVisible();
   await expect(page.getByText("Notes, timetable, flashcards and quiz rooms for students on iPad and laptop.")).toBeVisible();
   await expect(page.locator("h1")).toHaveCount(1);
+  // The hero, Get started and the Free plan each offer sign-up; every one goes to /signup.
   const signupLinks = page.getByRole("link", { name: "Create a free account" });
-  await expect(signupLinks).toHaveCount(2);
-  await expect(signupLinks.first()).toHaveAttribute("href", "/signup");
+  await expect(signupLinks).toHaveCount(3);
+  for (const link of await signupLinks.all()) await expect(link).toHaveAttribute("href", "/signup");
   await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");
   await expect(page).toHaveTitle(/Studiesphere/);
+});
+
+test("the questions open one at a time, with the free plan answered first", async ({ page }) => {
+  await page.goto("/");
+  const free = page.locator("details", { hasText: "Is it free?" });
+  await expect(free).toHaveAttribute("open", "");
+  await expect(free).toContainText("You can start free with 5 pages, 3 flashcard decks and 3 quiz decks.");
+  await page.getByText("Do I need an iPad?").click();
+  await expect(page.locator("details", { hasText: "Do I need an iPad?" })).toHaveAttribute("open", "");
+  await expect(free).not.toHaveAttribute("open", "");
+});
+
+test("the hero loop and subject strip stop with Pause motion", async ({ page }) => {
+  await page.goto("/");
+  const pause = page.getByRole("button", { name: "Pause motion" });
+  await pause.click();
+  await expect(page.locator("html")).toHaveAttribute("data-landing-motion", "paused");
+  await page.getByRole("button", { name: "Play motion" }).click();
+  await expect(page.locator("html")).not.toHaveAttribute("data-landing-motion", "paused");
+});
+
+test("the contents chips jump to each chapter", async ({ page }) => {
+  await page.goto("/");
+  const contents = page.getByRole("navigation", { name: "Chapters" });
+  for (const [name, id] of [["Notes", "notes"], ["Timetable", "timetable"], ["Flashcards", "flashcards"], ["Quiz room", "quiz"]]) {
+    await expect(contents.getByRole("link", { name })).toHaveAttribute("href", `#chapter-${id}`);
+  }
+  await expect(page.getByRole("contentinfo").getByRole("link", { name: "Terms" })).toHaveAttribute("href", "/terms");
+  await expect(page.getByRole("contentinfo").getByRole("link", { name: "Privacy" })).toHaveAttribute("href", "/privacy");
 });
 
 test("the sign-in route stays available for returning users", async ({ page }) => {
