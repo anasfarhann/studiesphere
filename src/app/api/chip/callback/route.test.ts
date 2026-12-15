@@ -25,11 +25,8 @@ describe("CHIP callback", () => {
   });
 
   it("answers 500 when it can't confirm, so CHIP tries again", async () => {
-    // A plain throw: the route awaits the call inside try, so either kind of failure reaches its catch.
-    confirmByChipPurchase.mockImplementation(() => {
-      throw new Error("network");
-    });
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    expect((await post(JSON.stringify({ id: CHIP }))).status).toBe(500);
+    confirmByChipPurchase.mockRejectedValue(new Error("network"));
+    const res = await post(JSON.stringify({ id: CHIP }));
+    expect(res.status).toBe(500);
   });
 });
