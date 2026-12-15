@@ -112,7 +112,9 @@ describe("beginProCheckout", () => {
       .mockReturnValueOnce(query({ data: { plan: "free" } }))
       .mockReturnValueOnce(query({ data: { id: PAY } }))
       .mockReturnValueOnce(failedUpdate);
-    createChipPurchase.mockRejectedValue(new Error("CHIP POST purchases failed: 400"));
+    createChipPurchase.mockImplementation(async () => {
+      throw new Error("CHIP POST purchases failed: 400");
+    });
     vi.spyOn(console, "error").mockImplementation(() => {});
     expect(await beginProCheckout({ id: "u1", email: "a@b.co" }, "https://s.app")).toEqual({ error: "failed" });
     expect(failedUpdate.update).toHaveBeenCalledWith({ status: "failed" });

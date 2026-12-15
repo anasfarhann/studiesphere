@@ -25,7 +25,9 @@ describe("CHIP callback", () => {
   });
 
   it("answers 500 when it can't confirm, so CHIP tries again", async () => {
-    confirmByChipPurchase.mockRejectedValue(new Error("network"));
+    confirmByChipPurchase.mockImplementation(async () => {
+      throw new Error("network");
+    });
     vi.spyOn(console, "error").mockImplementation(() => {});
     expect((await post(JSON.stringify({ id: CHIP }))).status).toBe(500);
   });

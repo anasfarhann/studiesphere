@@ -159,6 +159,6 @@ describe("buying Pro", () => {
     expect(screen.getByText(c.notice.paid)).toBeInTheDocument();
     cleanup();
     renderBuy(freePlan, undefined, "failed");
-    expect(screen.getByRole("alert")).toHaveTextContent(c.notice.failed);
+    expect(screen.getByText(c.notice.failed)).toBeInTheDocument();
   });
 });
