@@ -8,7 +8,10 @@ import { POST } from "./route";
 const CHIP = "6f1c2a8e-3b4d-4c5e-8f9a-0b1c2d3e4f50";
 const post = (body: string) => POST(new Request("https://s.app/api/chip/callback", { method: "POST", body }));
 
-beforeEach(() => confirmByChipPurchase.mockReset());
+// Block body: a function returned from beforeEach runs as its teardown.
+beforeEach(() => {
+  confirmByChipPurchase.mockReset();
+});
 
 describe("CHIP callback", () => {
   it("confirms the purchase by its id and answers 200", async () => {
