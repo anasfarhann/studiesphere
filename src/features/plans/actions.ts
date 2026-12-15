@@ -1,11 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
+import { requestOrigin } from "@/lib/request-origin";
 import { createServerClient } from "@/lib/supabase/server";
+import { beginProCheckout } from "./checkout";
 import { planCopy } from "./copy";
 import { normalizePromoCode } from "./limits";
-import type { RedeemState } from "./types";
+import type { CheckoutState, RedeemState } from "./types";
 
 const e = planCopy.errors;
 
@@ -25,4 +28,12 @@ export async function redeemPromoAction(_prev: RedeemState, form: FormData): Pro
   }
   revalidatePath("/app", "layout");
   return { ok: true, proUntil: data };
+}
+
+/** Starts buying Pro: sends the person to CHIP's checkout, or says why it couldn't. */
+export async function startProCheckoutAction(_prev: CheckoutState): Promise<CheckoutState> {
+  const user = await getUser();
+  const result = await beginProCheckout(user, await requestOrigin());
+  if ("error" in result) return { error: planCopy.checkoutErrors[result.error] };
+  redirect(result.url);
 }

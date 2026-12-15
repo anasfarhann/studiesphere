@@ -5,9 +5,11 @@ import { saveProfile } from "@/features/account/profile-actions";
 import { changeEmail, changePassword, deleteAccount, signOutEverywhere } from "@/features/account/security-actions";
 import { SettingsView } from "@/features/account/SettingsView";
 import { setThemePref } from "@/features/account/theme-actions";
-import { redeemPromoAction } from "@/features/plans/actions";
+import { redeemPromoAction, startProCheckoutAction } from "@/features/plans/actions";
+import { checkoutReady } from "@/features/plans/checkout";
 import { PlanSection } from "@/features/plans/PlanSection";
 import { getMyPlan } from "@/features/plans/queries";
+import type { CheckoutNotice } from "@/features/plans/types";
 import { t } from "@/i18n/en";
 import { readThemePref } from "@/lib/read-theme-pref";
 import { createServerClient } from "@/lib/supabase/server";
@@ -28,8 +30,11 @@ async function countHostedRooms(userId: string): Promise<number | null> {
   return count;
 }
 
-export default async function SettingsPage() {
-  const [profile, theme, plan] = await Promise.all([getMyProfile(), readThemePref(), getMyPlan()]);
+const NOTICES: readonly CheckoutNotice[] = ["paid", "pending", "failed"];
+
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const [profile, theme, plan, { pro }] = await Promise.all([getMyProfile(), readThemePref(), getMyPlan(), searchParams]);
+  const notice = NOTICES.find((n) => n === pro) ?? null;
   const hostedRooms = await countHostedRooms(profile.id);
   return (
     <SettingsView
@@ -44,7 +49,9 @@ export default async function SettingsPage() {
       theme={theme}
       isAdmin={profile.is_admin}
       actions={{ saveProfile, setThemePref }}
-      planSection={<PlanSection plan={plan} redeem={redeemPromoAction} />}
+      planSection={
+        <PlanSection plan={plan} redeem={redeemPromoAction} checkout={checkoutReady() ? startProCheckoutAction : undefined} notice={notice} />
+      }
       accountSection={
         <AccountSection
           email={profile.email}

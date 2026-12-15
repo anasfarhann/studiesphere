@@ -196,3 +196,18 @@ test.describe("section links", () => {
     await expect(page.getByRole("navigation", { name: "Settings sections" })).toBeHidden();
   });
 });
+
+test("?buy=1 puts a Pro buy button on the Pro card; ?pro= shows how a payment went", async ({ page }) => {
+  await page.goto("/dev/settings?buy=1");
+  const m = main(page);
+  const pro = m.getByRole("list", { name: "Plans" }).getByRole("article", { name: "Pro" });
+  const buy = pro.getByRole("button", { name: "Get Pro for RM19.90" });
+  await expect(buy).toBeVisible();
+  await expect(pro.getByText("Buying Pro is coming soon. Redeem a promo code below.")).toHaveCount(0);
+  await expectTouchTargets([buy]);
+  await buy.click();
+  await expect(pro.getByText("Couldn't open checkout. Try again in a moment.")).toBeVisible();
+
+  await page.goto("/dev/settings?pro=failed");
+  await expect(main(page).getByText("The payment didn't go through. You can try again.")).toBeVisible();
+});
