@@ -17,7 +17,7 @@ describe("ShortcutsSection", () => {
     render(<ShortcutsSection userId="u1" />, { wrapper: Wrapper });
     expect(within(row("undo")).getByRole("button", { name: "Finger tap for Undo: Three-finger tap" })).toHaveTextContent("Three-finger tap");
     expect(within(row("eraserSwap")).getByRole("button", { name: /^Finger tap for Swap.*: Two-finger tap$/ })).toHaveTextContent("Two-finger tap");
-    expect(within(row("pen")).getByText("No key")).toBeInTheDocument();
+    expect(within(row("pen")).getByRole("button", { name: "Set a key for Pen" })).toHaveTextContent("Set key");
     expect(within(row("undo")).getByRole("button", { name: "Change the key for Undo" })).toBeInTheDocument();
   });
 
@@ -60,7 +60,7 @@ describe("ShortcutsSection", () => {
     render(<ShortcutsSection userId="u1" />, { wrapper: Wrapper });
     await user.click(within(row("redo")).getByRole("button", { name: "Clear the key for Redo" }));
     expect(stored().redo.key).toBeNull();
-    expect(within(row("redo")).getByText("No key")).toBeInTheDocument();
+    expect(within(row("redo")).getByRole("button", { name: "Set a key for Redo" })).toHaveTextContent("Set key");
   });
 
   it("moves a finger tap only once it is free, and resets to the defaults", async () => {
@@ -87,8 +87,8 @@ describe("ShortcutsSection layout", () => {
   it("gives every row the same slots, with an empty Clear slot where there is no key", () => {
     render(<ShortcutsSection userId="u1" />, { wrapper: Wrapper });
     const slots = (action: string) => row(action).children.length;
-    expect(slots("undo")).toBe(5);
-    expect(slots("pen")).toBe(5);
+    expect(slots("undo")).toBe(4);
+    expect(slots("pen")).toBe(4);
     expect(within(row("pen")).queryByRole("button", { name: /Clear/ })).toBeNull();
     expect(row("pen").lastElementChild).toHaveTextContent("Pen");
   });

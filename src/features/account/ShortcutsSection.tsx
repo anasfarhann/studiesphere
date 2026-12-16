@@ -211,18 +211,8 @@ export function ShortcutsSection({ userId }: { userId: string }) {
                     </DropdownMenuRadioGroup>
                   </DropdownMenu>
                 </span>
-                <span className={styles.kbd}>
-                  {isListening ? (
-                    <Text role="status" color="accent">
-                      {t("shortcutListening")}
-                    </Text>
-                  ) : key ? (
-                    <Kbd keys={kbdKeys(key)} />
-                  ) : (
-                    <Text color="secondary">{t("shortcutNoKey")}</Text>
-                  )}
-                </span>
-                <span className={styles.keyButton}>
+                {/* The button shows the key itself, so a row has one key control whatever it holds. */}
+                <span className={styles.key}>
                   <Button
                     variant="secondary"
                     className={styles.control}
@@ -233,7 +223,7 @@ export function ShortcutsSection({ userId }: { userId: string }) {
                       setListening(isListening ? null : action);
                     }}
                   >
-                    {t(key ? "shortcutChangeKey" : "shortcutSetKey")}
+                    {isListening ? t("shortcutListening") : key ? <Kbd keys={kbdKeys(key)} /> : t("shortcutSetKey")}
                   </Button>
                 </span>
                 {/* The slot stays when there is no key, so the columns line up on every row. */}

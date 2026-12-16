@@ -2,6 +2,7 @@
  * Settings > Shortcuts, tokens only. One grid for the whole list, and every row takes its columns from it (subgrid),
  * so the tap menus, keys and buttons line up from row to row whatever each row holds: finger tap and key on the
  * left, the action they run on the right. A row with no key keeps an empty Clear slot.
+ * The key button shows the key itself, which keeps the left side narrow enough for an iPad card.
  */
 .frame {
   container-type: inline-size;
@@ -9,7 +10,7 @@
 
 .list {
   display: grid;
-  grid-template-columns: max-content max-content max-content max-content minmax(0, 1fr);
+  grid-template-columns: max-content max-content max-content minmax(0, 1fr);
   column-gap: var(--spacing-3);
   list-style: none;
   margin: 0;
@@ -49,25 +50,21 @@
   inline-size: 100%;
 }
 
-.kbd {
+.key {
   grid-column: 2;
 }
 
 .keyHead {
-  grid-column: 2 / 5;
-}
-
-.keyButton {
-  grid-column: 3;
+  grid-column: 2 / 4;
 }
 
 .clear {
-  grid-column: 4;
+  grid-column: 3;
   min-inline-size: var(--spacing-11);
 }
 
 .action {
-  grid-column: 5;
+  grid-column: 4;
   min-inline-size: 0;
 }
 
@@ -82,12 +79,12 @@
 }
 
 /*
- * A narrow card (a phone, or a narrow window): the action's name goes on top, then the tap menu, then the key with
- * its buttons. The columns still come from the one grid, so the key buttons line up between rows.
+ * A narrow card (a phone): the action's name goes on top, then the tap menu, then the key and its Clear button.
+ * The columns still come from the one grid, so the key buttons line up between rows.
  */
-@container (max-width: 36rem) {
+@container (max-width: 30rem) {
   .list {
-    grid-template-columns: minmax(0, 1fr) max-content max-content;
+    grid-template-columns: minmax(0, 1fr) max-content;
   }
 
   .head {
@@ -104,18 +101,13 @@
     grid-row: 2;
   }
 
-  .kbd {
+  .key {
     grid-column: 1;
     grid-row: 3;
   }
 
-  .keyButton {
-    grid-column: 2;
-    grid-row: 3;
-  }
-
   .clear {
-    grid-column: 3;
+    grid-column: 2;
     grid-row: 3;
   }
 }

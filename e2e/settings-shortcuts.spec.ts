@@ -2,7 +2,8 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 /*
  * Settings > Shortcuts lines up as one table: every row's tap menu, key button and Clear slot sit in the same columns
- * at the same widths, the finger tap and key on the left and the action on the right when the card is wide enough.
+ * at the same widths, the finger tap and key on the left and the action on the right when the card is wide enough
+ * (an iPad's settings card is).
  */
 
 const ACTIONS = ["undo", "redo", "eraserSwap", "pen", "highlighter", "eraser", "lasso", "text", "hand"];
@@ -36,6 +37,7 @@ for (const width of [320, 820, 1180, 1280]) {
     test("rows line up in columns, fit the width and keep 44px targets", async ({ page }) => {
       await page.goto("/dev/settings");
       await expect(page.getByTestId("shortcut-undo")).toBeVisible();
+      await page.waitForLoadState("networkidle");
 
       const taps = await boxes(page, tapButton);
       const keys = await boxes(page, keyButton);
@@ -57,7 +59,7 @@ for (const width of [320, 820, 1180, 1280]) {
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(overflow).toBeLessThanOrEqual(0);
 
-      if (width >= 1180) {
+      if (width >= 820) {
         // Wide: the tap and key on the left, the action's name to their right, on the same line.
         for (const a of ACTIONS) {
           const row = page.getByTestId(`shortcut-${a}`);
@@ -71,6 +73,7 @@ for (const width of [320, 820, 1180, 1280]) {
 
 test("a finger tap is chosen from the menu on the left", async ({ page }) => {
   await page.goto("/dev/settings");
+  await page.waitForLoadState("networkidle"); // a click before hydration does nothing
   const pen = page.getByTestId("shortcut-pen");
   await pen.getByRole("button", { name: "Finger tap for Pen: No tap" }).click();
   await page.getByRole("menuitemradio", { name: "Two-finger tap" }).click();

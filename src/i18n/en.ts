@@ -397,7 +397,6 @@ export const en = {
   shortcutLasso: "Select (lasso)",
   shortcutText: "Text",
   shortcutHand: "Hand (pan)",
-  shortcutNoKey: "No key",
   shortcutSetKey: "Set key",
   shortcutChangeKey: "Change key",
   shortcutSetKeyFor: "Set a key for {action}",

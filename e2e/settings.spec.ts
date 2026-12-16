@@ -199,6 +199,7 @@ test.describe("section links", () => {
 
 test("?buy=1 puts a Pro buy button on the Pro card; ?pro= shows how a payment went", async ({ page }) => {
   await page.goto("/dev/settings?buy=1");
+  await page.waitForLoadState("networkidle"); // a click before hydration does nothing
   const m = main(page);
   const pro = m.getByRole("list", { name: "Plans" }).getByRole("article", { name: "Pro" });
   const buy = pro.getByRole("button", { name: "Get Pro for RM19.90" });
