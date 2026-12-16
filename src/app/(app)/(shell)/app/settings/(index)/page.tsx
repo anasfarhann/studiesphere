@@ -4,6 +4,7 @@ import { getMyProfile } from "@/features/account/profile";
 import { saveProfile } from "@/features/account/profile-actions";
 import { changeEmail, changePassword, deleteAccount, signOutEverywhere } from "@/features/account/security-actions";
 import { SettingsView } from "@/features/account/SettingsView";
+import { ShortcutsSection } from "@/features/account/ShortcutsSection";
 import { setThemePref } from "@/features/account/theme-actions";
 import { redeemPromoAction, startProCheckoutAction } from "@/features/plans/actions";
 import { checkoutReady } from "@/features/plans/checkout";
@@ -49,6 +50,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       theme={theme}
       isAdmin={profile.is_admin}
       actions={{ saveProfile, setThemePref }}
+      shortcutsSection={<ShortcutsSection userId={profile.id} />}
       planSection={
         <PlanSection plan={plan} redeem={redeemPromoAction} checkout={checkoutReady() ? startProCheckoutAction : undefined} notice={notice} />
       }

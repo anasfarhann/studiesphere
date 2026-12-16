@@ -1,0 +1,17 @@
+/* Settings > Shortcuts, tokens only. One row per action; on a phone the key and tap controls wrap under the name. */
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.row {
+  min-inline-size: 0;
+  padding-block-end: var(--spacing-3);
+  border-block-end: var(--border-width) solid var(--color-border);
+}
+
+.row:last-child {
+  padding-block-end: 0;
+  border-block-end: none;
+}

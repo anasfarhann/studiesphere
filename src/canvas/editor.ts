@@ -1,5 +1,6 @@
 import { Clipboard, pasteInto } from "./clipboard";
 import { DoubleTap } from "./input/double-tap";
+import { actionForGesture, actionForKey, loadShortcuts, shortcutsKey, SHORTCUTS_EVENT, type ShortcutAction, type Shortcuts } from "./settings/shortcuts";
 import { pinchUpdate } from "./input/pinch";
 import { InputRouter, type InputKind } from "./input/router";
 import { wheelAction } from "./input/wheel";
@@ -51,14 +52,19 @@ const PICK_REACH_PX = 8;
 
 type Active = { kind: InputKind; mode: "draw" | "pan" | "ignore"; lastX: number; lastY: number };
 
-/** A two-finger tap: both fingers down and up within this long, barely moving. */
+/**
+ * A two- or three-finger tap: the fingers down and up within this long, barely moving. What each does is the
+ * person's choice (Settings > Shortcuts): by default two fingers swap the eraser and the tool used before it (Pencil
+ * double-tap does not reach a web page) and three fingers undo.
+ */
 const TAP_MAX_MS = 250;
 /** An auto text box being typed stops this many screen px short of the canvas's right edge (and wraps there). */
 export const TEXT_EDGE_MARGIN_PX = 12;
 const TAP_MAX_MOVE = 10;
 /** Longest wait for photos before a page preview is drawn (they show as grey boxes if still loading). */
 const PRELOAD_IMAGES_MS = 8_000;
-type Tap = { t0: number; ids: [number, number]; up: number; moved: number; zoom0: number };
+/** `mark`: what the first finger's own stroke left (a finger eraser drag), taken back when the tap is recognised. */
+type Tap = { t0: number; ids: number[]; up: number; moved: number; zoom0: number; mark: Change | null };
 
 function isEditable(t: EventTarget | null): boolean {
   if (!(t instanceof HTMLElement)) return false;
@@ -108,9 +114,13 @@ export class Editor {
   private renderer: Renderer;
   private tools: Partial<Record<ToolId, Tool>>;
   private toolId: ToolId = "pen";
+  /** The tool picked before the eraser: a two-finger tap on the eraser goes back to it. */
+  private beforeEraser: ToolId = "pen";
   /** The signed-in user the tool settings are saved for (empty: kept in memory only). */
   private owner: string;
   private current: ToolSettings;
+  /** The signed-in person's keys and finger taps (Settings > Shortcuts), re-read when they change. */
+  private keys: Shortcuts;
   private settingsListeners = new Set<() => void>();
   private settingsTimer: ReturnType<typeof setTimeout> | null = null;
   private settingsDirty = false;
@@ -141,6 +151,7 @@ export class Editor {
   ) {
     this.owner = opts.owner ?? "";
     this.current = loadSettings(this.owner);
+    this.keys = loadShortcuts(this.owner);
     this.scene = new Scene(opts.elements);
     this.raf = opts.renderer?.raf ?? ((cb) => window.requestAnimationFrame(cb));
     this.caf = opts.renderer?.caf ?? ((id) => window.cancelAnimationFrame(id));
@@ -244,6 +255,9 @@ export class Editor {
     window.addEventListener("keydown", this.onKey);
     window.addEventListener("keyup", this.onKey);
     window.addEventListener("blur", this.onBlur);
+    // Settings (this tab or another) changed the shortcuts.
+    window.addEventListener(SHORTCUTS_EVENT, this.onShortcuts);
+    window.addEventListener("storage", this.onShortcuts);
     // Registered before autosave's own listeners, so open text reaches the scene before its flush.
     document.addEventListener("visibilitychange", this.onHide);
     window.addEventListener("pagehide", this.onHide);
@@ -280,8 +294,43 @@ export class Editor {
     this.text.commit();
     if (id !== "lasso") this.selection.clear();
     this.setPasteAnchor(null);
+    if (id === "eraser" && this.toolId !== "eraser") this.beforeEraser = this.toolId;
     this.toolId = id;
     for (const fn of [...this.toolListeners]) fn(id);
+  }
+
+  /**
+   * Swaps to the eraser, remembering the tool in use; on the eraser, goes back to the tool picked before it (the pen
+   * when there was none). What a Pencil double-tap does in native apps; here a two-finger tap calls it. Not while
+   * view-only or cropping a photo.
+   */
+  /** The keys and finger taps in use. */
+  get shortcuts(): Shortcuts {
+    return this.keys;
+  }
+
+  /** Replaces the shortcuts in use (Settings saves them; this does not). */
+  setShortcuts(s: Shortcuts): void {
+    this.keys = s;
+  }
+
+  private onShortcuts = (e: Event): void => {
+    if (!this.owner) return;
+    if (e instanceof StorageEvent ? e.key !== shortcutsKey(this.owner) : (e as CustomEvent).detail !== this.owner) return;
+    this.keys = loadShortcuts(this.owner);
+  };
+
+  /** Runs a shortcut's action. */
+  runShortcut(action: ShortcutAction): void {
+    if (action === "undo") this.undo();
+    else if (action === "redo") this.redo();
+    else if (action === "eraserSwap") this.toggleEraser();
+    else this.setTool(action);
+  }
+
+  toggleEraser(): void {
+    if (this.viewOnly || this.crop.active) return;
+    this.setTool(this.toolId === "eraser" ? this.beforeEraser : "eraser");
   }
 
   get eyedropper(): EyedropperState {
@@ -811,6 +860,8 @@ export class Editor {
     c.removeEventListener("wheel", this.onWheel);
     window.removeEventListener("keydown", this.onKey);
     window.removeEventListener("keyup", this.onKey);
+    window.removeEventListener(SHORTCUTS_EVENT, this.onShortcuts);
+    window.removeEventListener("storage", this.onShortcuts);
     window.removeEventListener("blur", this.onBlur);
     document.removeEventListener("visibilitychange", this.onHide);
     window.removeEventListener("pagehide", this.onHide);
@@ -889,14 +940,21 @@ export class Editor {
 
     const gesture = this.router.classify({ pointerType: kind, activeTouches: touches });
 
-    // Anything else arriving mid finger-stroke (second finger, or the Pencil) cancels that stroke.
-    if (this.drawing && this.drawing.kind === "touch") this.cancelStroke();
+    // Anything else arriving mid finger-stroke (second finger, or the Pencil) cancels that stroke. A finger eraser
+    // keeps what it erased as an undo step: noted, so a two- or three-finger tap can take it back.
+    let mark: Change | null = null;
+    if (this.drawing && this.drawing.kind === "touch") {
+      const top = this.history.peek();
+      this.cancelStroke();
+      const pushed = this.history.peek();
+      if (pushed && pushed !== top) mark = pushed;
+    }
     if (isTouch && touches >= 2) {
       // The finger that was drawing becomes part of the gesture (the pinch).
       for (const p of this.pointers.values()) if (p.mode === "draw") p.mode = "pan";
     }
 
-    this.trackTapDown(e, kind, touches, gesture.kind);
+    this.trackTapDown(e, kind, touches, gesture.kind, mark);
     this.capture(e);
     if (!isTouch && (this.spaceDown || this.toolId === "hand")) {
       // Space held or hand tool: a mouse/pen drag pans. Resting palms must not join in.
@@ -1014,11 +1072,14 @@ export class Editor {
     if (e.type === "keydown" && document.querySelector('[aria-modal="true"]')) return;
     // A viewer's keys only pan (Space below); undo, delete and the rest would change the page.
     if (this.viewOnly && e.code !== "Space") return;
-    if (e.type === "keydown" && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
+    const action = e.type === "keydown" ? actionForKey(this.keys, e) : null;
+    if (action) {
+      // Typing in a field (the text box, a size input) keeps its own keys, undo included.
       if (isEditable(e.target)) return;
       e.preventDefault();
-      if (e.shiftKey) this.redo();
-      else this.undo();
+      // Holding undo or redo repeats it; a held tool key switches once.
+      if (e.repeat && action !== "undo" && action !== "redo") return;
+      this.runShortcut(action);
       return;
     }
     if (e.type === "keydown" && e.key === "Escape" && this.pick) {
@@ -1086,29 +1147,37 @@ export class Editor {
     this.flushPendingSelect();
   };
 
-  private trackTapDown(e: PointerEvent, kind: InputKind, touches: number, gesture: string): void {
+  private trackTapDown(e: PointerEvent, kind: InputKind, touches: number, gesture: string, mark: Change | null): void {
     if (kind !== "touch" || gesture === "ignore") {
       this.tap = null;
       return;
     }
+    const tap = this.tap;
     if (touches === 2) {
       const first = [...this.pointers].find(([, p]) => p.kind === "touch" && p.mode !== "ignore");
       this.tap = first
-        ? { t0: Date.now(), ids: [first[0], e.pointerId], up: 0, moved: 0, zoom0: this.camera.zoom }
+        ? { t0: Date.now(), ids: [first[0], e.pointerId], up: 0, moved: 0, zoom0: this.camera.zoom, mark }
         : null;
+    } else if (touches === 3 && tap && tap.ids.length === 2 && tap.up === 0) {
+      // A third finger joining a two-finger tap before any lifts: a three-finger tap.
+      tap.ids.push(e.pointerId);
     } else {
       this.tap = null;
     }
   }
 
+  /** Every finger of the tap lifted: runs the action chosen for that tap, when it was quick, still and not a pinch. */
   private trackTapUp(e: PointerEvent): void {
     const tap = this.tap;
     if (!tap || !tap.ids.includes(e.pointerId)) return;
     tap.up++;
-    if (tap.up < 2) return;
+    if (tap.up < tap.ids.length) return;
     this.tap = null;
-    if (Date.now() - tap.t0 <= TAP_MAX_MS && tap.moved < TAP_MAX_MOVE && this.camera.zoom === tap.zoom0) {
-      this.undo();
-    }
+    if (Date.now() - tap.t0 > TAP_MAX_MS || tap.moved >= TAP_MAX_MOVE || this.camera.zoom !== tap.zoom0) return;
+    if (this.viewOnly) return;
+    const action = actionForGesture(this.keys, tap.ids.length === 2 ? "twoFingerTap" : "threeFingerTap");
+    if (!action) return;
+    if (tap.mark) this.history.revert(this.scene, tap.mark);
+    this.runShortcut(action);
   }
 }

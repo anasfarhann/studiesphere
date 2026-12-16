@@ -44,7 +44,7 @@ export function formatBirthDate(iso: string): string {
 }
 
 /**
- * /app/settings: Profile, Account and security (`accountSection`, filled by its own feature), Appearance, Plan,
+ * /app/settings: Profile, Account and security (`accountSection`, filled by its own feature), Appearance, Shortcuts, Plan,
  * Help and legal, and Admin for admins. Each section saves on its own and confirms with a toast.
  */
 export function SettingsView({
@@ -54,6 +54,7 @@ export function SettingsView({
   actions,
   accountSection,
   planSection,
+  shortcutsSection,
 }: {
   profile: SettingsProfile;
   theme: ThemePref;
@@ -62,11 +63,14 @@ export function SettingsView({
   accountSection?: ReactNode;
   /** Settings > Plan, filled by the plans feature; a plain Free line when left out. */
   planSection?: ReactNode;
+  /** Settings > Shortcuts (the canvas keys and finger taps, kept on the device per account); left out without one. */
+  shortcutsSection?: ReactNode;
 }) {
   const sections: OutlineItem[] = [
     { id: "settings-profile", label: t("settingsProfile"), level: 2 },
     { id: "settings-account", label: t("settingsAccount"), level: 2 },
     { id: "settings-appearance", label: t("settingsAppearance"), level: 2 },
+    ...(shortcutsSection ? [{ id: "settings-shortcuts", label: t("settingsShortcuts"), level: 2 }] : []),
     { id: "settings-plan", label: t("settingsPlan"), level: 2 },
     { id: "settings-help", label: t("settingsHelp"), level: 2 },
     ...(isAdmin ? [{ id: "settings-admin", label: t("settingsAdmin"), level: 2 }] : []),
@@ -93,6 +97,11 @@ export function SettingsView({
           <Section id="settings-appearance" title={t("settingsAppearance")}>
             <AppearanceSection initial={theme} setThemePref={actions.setThemePref} />
           </Section>
+          {shortcutsSection ? (
+            <Section id="settings-shortcuts" title={t("settingsShortcuts")}>
+              {shortcutsSection}
+            </Section>
+          ) : null}
           <Section id="settings-plan" title={t("settingsPlan")}>
             {planSection ?? (
               <VStack gap={1}>

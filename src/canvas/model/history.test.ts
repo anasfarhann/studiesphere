@@ -109,4 +109,30 @@ describe("History removes fields the target lacks", () => {
     expect("bold" in scene.get("t")!).toBe(false);
     expect(scene.get("t")!.id).toBe("t");
   });
+
+  it("revert takes back the newest step without leaving a redo", () => {
+    const scene = new Scene();
+    const h = new History();
+    const kept = { before: [], after: [s("a")] };
+    scene.add(s("a"));
+    h.push(kept);
+    const stray = { before: [s("a")], after: [] };
+    scene.remove("a");
+    h.push(stray);
+    expect(h.peek()).toBe(stray);
+    expect(h.revert(scene, stray)).toBe(true);
+    expect(scene.all().map((e) => e.id)).toEqual(["a"]);
+    expect(h.canRedo()).toBe(false);
+    expect(h.peek()).toBe(kept);
+  });
+
+  it("revert leaves a step that is no longer the newest", () => {
+    const scene = new Scene();
+    const h = new History();
+    const old = { before: [], after: [s("a")] };
+    h.push(old);
+    h.push({ before: [], after: [s("b")] });
+    expect(h.revert(scene, old)).toBe(false);
+    expect(h.canUndo()).toBe(true);
+  });
 });

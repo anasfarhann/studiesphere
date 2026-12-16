@@ -48,6 +48,23 @@ export class History {
     return true;
   }
 
+  /** The newest undo step, if any. */
+  peek(): Change | undefined {
+    return this.undos[this.undos.length - 1];
+  }
+
+  /**
+   * Takes back `c` if it is the newest undo step: the scene returns to how it was before it, and no redo step is kept
+   * (it was never meant to happen). Returns whether it was taken back.
+   */
+  revert(scene: Scene, c: Change): boolean {
+    if (this.undos[this.undos.length - 1] !== c) return false;
+    this.undos.pop();
+    this.apply(scene, c.after, c.before);
+    this.emit();
+    return true;
+  }
+
   private apply(scene: Scene, from: CanvasElement[], to: CanvasElement[]): void {
     const fromIds = new Set(from.map((e) => e.id));
     const toIds = new Set(to.map((e) => e.id));
