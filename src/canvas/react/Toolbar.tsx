@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type Ref, type RefObject } from "react";
 import { Divider } from "@astryxdesign/core/Divider";
 import { HStack } from "@astryxdesign/core/HStack";
 import { ToggleButton, ToggleButtonGroup } from "@astryxdesign/core/ToggleButton";
@@ -21,6 +21,11 @@ export interface ToolbarProps {
    * tool. The bar opens on the tool row alone; tapping the active tool shows or hides its settings, as in GoodNotes.
    */
   renderOptions?: (tool: ToolId) => ReactNode;
+  /**
+   * The drawing surface. A press on it (finger, Pencil or mouse) folds the settings away and still reaches the page,
+   * so the stroke that starts there draws. The text tool's settings stay: they style the box being typed in.
+   */
+  surfaceRef?: RefObject<HTMLElement | null>;
   canUndo: boolean;
   canRedo: boolean;
   onUndo: () => void;
@@ -57,7 +62,7 @@ const TOOLS: ReadonlyArray<{ id: ToolId; icon: IconName; label: keyof typeof en 
  * The canvas top bar, floating over the drawing: title pill, tool box (the tools, and the picked tool's settings
  * under a rule in the same box), undo/redo/history and save status. The bar itself ignores pointer events so strokes can start between the pills.
  */
-export function Toolbar({ tool, onTool, renderOptions, canUndo, canRedo, onUndo, onRedo, onPhoto, onRecord, recordDisabled, onHistory, left, status, optionsHidden, barRef, readOnly = false }: ToolbarProps) {
+export function Toolbar({ tool, onTool, renderOptions, surfaceRef, canUndo, canRedo, onUndo, onRedo, onPhoto, onRecord, recordDisabled, onHistory, left, status, optionsHidden, barRef, readOnly = false }: ToolbarProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   // The bar opens on the tool row alone, so the settings don't cover the page; tapping the active tool shows or hides
   // them, and picking another tool folds them away.
@@ -71,8 +76,7 @@ export function Toolbar({ tool, onTool, renderOptions, canUndo, canRedo, onUndo,
   const showOptions = open && !!renderOptions && hasOptions(tool);
   useEffect(() => {
     if (!showOptions || optionsHidden) return;
-    // Escape hides the strip, from inside it or from the tool that shows it. Drawing on the page leaves it open:
-    // it is the tool's settings, not a menu.
+    // Escape hides the strip, from inside it or from the tool that shows it.
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       const n = e.target as Node;
@@ -81,6 +85,16 @@ export function Toolbar({ tool, onTool, renderOptions, canUndo, canRedo, onUndo,
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [showOptions, optionsHidden, close]);
+  useEffect(() => {
+    // A press on the page folds the settings away. It isn't stopped: the stroke it starts still draws, as a tap
+    // outside the selection menu still reaches the page. While hidden (eyedropper pick, history) the press is the
+    // pick, and the settings come back after it. Text keeps them: they style the box the tap places.
+    const surface = surfaceRef?.current;
+    if (!showOptions || optionsHidden || !surface || tool === "text") return;
+    const onDown = () => setOpen(false);
+    surface.addEventListener("pointerdown", onDown);
+    return () => surface.removeEventListener("pointerdown", onDown);
+  }, [showOptions, optionsHidden, surfaceRef, tool]);
   // The settings sit under the tools, whose top varies (the bar wraps on phones): cap them at the viewport bottom
   // from their measured top, scrolling inside. The top doesn't depend on the panel's height, so one pass is enough.
   useLayoutEffect(() => {

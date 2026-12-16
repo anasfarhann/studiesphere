@@ -189,7 +189,7 @@ for (const [w, h] of [[834, 1194], [390, 844]] as const) {
   });
 }
 
-test("the bar opens on the tool row; tapping the active tool shows and hides its settings; tapping the page keeps them", async ({ page }) => {
+test("the bar opens on the tool row; tapping the active tool shows and hides its settings; tapping the page closes them", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/dev/canvas");
   const pen = page.getByRole("button", { name: "Pen", exact: true });
@@ -197,10 +197,13 @@ test("the bar opens on the tool row; tapping the active tool shows and hides its
   await expect(page.locator("#tool-options")).toHaveCount(0);
   await pen.click();
   await expect(pen).toHaveAttribute("aria-expanded", "true");
-  await page.mouse.click(200, 700);
-  await expect(pen).toHaveAttribute("aria-expanded", "true");
   await pen.click();
   await expect(pen).toHaveAttribute("aria-expanded", "false");
+  await pen.click();
+  await expect(pen).toHaveAttribute("aria-expanded", "true");
+  await page.mouse.click(200, 700);
+  await expect(pen).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator("#tool-options")).toHaveCount(0);
 });
 
 test.describe("tool pill arrangement", () => {

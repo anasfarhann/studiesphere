@@ -43,6 +43,56 @@ describe("Toolbar (canvas top bar)", () => {
     expect(screen.getByText("opts for pen")).toBeTruthy();
   });
 
+  it("a press on the drawing surface folds the settings away; presses inside them do not", () => {
+    const surface = document.createElement("canvas");
+    document.body.appendChild(surface);
+    const surfaceRef = { current: surface };
+    const onDraw = vi.fn();
+    surface.addEventListener("pointerdown", onDraw);
+    try {
+      render(<Toolbar {...base} surfaceRef={surfaceRef} renderOptions={(id) => <button type="button">opts for {id}</button>} />);
+      const pen = screen.getByRole("button", { name: "Pen" });
+      fireEvent.click(pen);
+      fireEvent.pointerDown(screen.getByRole("button", { name: "opts for pen" }));
+      fireEvent.pointerDown(screen.getByRole("group", { name: /Pen/ }));
+      expect(screen.getByText("opts for pen")).toBeTruthy();
+      fireEvent.pointerDown(surface);
+      expect(screen.queryByText("opts for pen")).toBeNull();
+      expect(pen.getAttribute("aria-expanded")).toBe("false");
+      expect(screen.getByTestId("tool-box").getAttribute("data-settings")).toBeNull();
+      // The press still reaches the page, so the stroke it starts draws.
+      expect(onDraw).toHaveBeenCalledTimes(1);
+      // The active tool's next tap shows them again.
+      fireEvent.click(pen);
+      expect(screen.getByText("opts for pen")).toBeTruthy();
+    } finally {
+      surface.remove();
+    }
+  });
+
+  it("keeps the settings through a press on the surface while hidden (eyedropper pick) and for the text tool", () => {
+    const surface = document.createElement("canvas");
+    document.body.appendChild(surface);
+    const surfaceRef = { current: surface };
+    const opts = (id: string) => <span>opts for {id}</span>;
+    try {
+      const { rerender } = render(<Toolbar {...base} surfaceRef={surfaceRef} renderOptions={opts} />);
+      fireEvent.click(screen.getByRole("button", { name: "Pen" }));
+      rerender(<Toolbar {...base} surfaceRef={surfaceRef} optionsHidden renderOptions={opts} />);
+      fireEvent.pointerDown(surface);
+      rerender(<Toolbar {...base} surfaceRef={surfaceRef} renderOptions={opts} />);
+      expect(screen.getByText("opts for pen")).toBeTruthy();
+      cleanup();
+      render(<Toolbar {...base} tool="text" surfaceRef={surfaceRef} renderOptions={opts} />);
+      fireEvent.click(screen.getByRole("button", { name: "Text" }));
+      expect(screen.getByText("opts for text")).toBeTruthy();
+      fireEvent.pointerDown(surface);
+      expect(screen.getByText("opts for text")).toBeTruthy();
+    } finally {
+      surface.remove();
+    }
+  });
+
   it("puts the picked tool's settings in the same box as the tool buttons", () => {
     render(<Toolbar {...base} renderOptions={(id) => <span>opts for {id}</span>} />);
     fireEvent.click(screen.getByRole("button", { name: "Pen" }));
@@ -62,7 +112,7 @@ describe("Toolbar (canvas top bar)", () => {
     fireEvent.click(pen);
     expect(screen.getByText("opts for pen")).toBeTruthy();
     expect(pen.getAttribute("aria-expanded")).toBe("true");
-    // Drawing on the page (a tap outside) leaves the strip open: it is the tool's settings, not a menu.
+    // A press elsewhere, off the drawing surface, leaves the strip open.
     fireEvent.pointerDown(document.body);
     expect(screen.getByText("opts for pen")).toBeTruthy();
     fireEvent.click(pen);

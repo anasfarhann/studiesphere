@@ -43,7 +43,7 @@ test("the options controls are at least 44px tall at 390px (text tool: fonts, B/
   await expect(sw).toBeChecked();
 });
 
-test("with the settings strip open, a stroke started on the page still draws and the strip stays", async ({ page }) => {
+test("with the settings strip open, a stroke started on the page still draws and the strip folds away", async ({ page }) => {
   await open(page);
   await showSettings(page);
   const pen = page.getByRole("button", { name: "Pen", exact: true });
@@ -54,8 +54,13 @@ test("with the settings strip open, a stroke started on the page still draws and
   await page.mouse.down();
   await page.mouse.move(box.x + 160, box.y + 740, { steps: 8 });
   await page.mouse.up();
-  await expect(pen).toHaveAttribute("aria-expanded", "true");
+  await expect(pen).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator("[data-tool-settings]")).toHaveCount(0);
   expect(await page.evaluate(() => (window as unknown as EditorHook).__editor!.scene.all().length)).toBe(1);
+  // Tapping the pen again brings them back; a tap inside them (a colour) leaves them open.
+  await showSettings(page);
+  await page.getByRole("group", { name: "Pen options" }).getByRole("button", { name: "Colour #DC2626" }).click();
+  await expect(pen).toHaveAttribute("aria-expanded", "true");
 });
 
 test("the eraser options switch the mode and the tool buttons select by tap", async ({ page }) => {
@@ -91,6 +96,23 @@ test.describe("on a touch screen at 390px", () => {
     expect(y - (thumb.y + thumb.height)).toBeGreaterThan(8);
     await page.touchscreen.tap(x, y);
     await expect.poll(async () => Number(await slider.getAttribute("aria-valuenow"))).toBeGreaterThan(25);
+  });
+
+  test("a finger tap on the page closes the open tool settings; taps inside them keep them open", async ({ page }) => {
+    await page.goto("/dev/canvas");
+    await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);
+    const highlighter = page.getByRole("button", { name: "Highlighter", exact: true });
+    await showSettings(page, "Highlighter");
+    await expect(highlighter).toHaveAttribute("aria-expanded", "true");
+    const opts = page.getByRole("group", { name: "Highlighter options" });
+    await opts.getByRole("switch", { name: "Snap to shape" }).tap();
+    await expect(highlighter).toHaveAttribute("aria-expanded", "true");
+    const canvas = (await page.getByTestId("canvas").boundingBox())!;
+    await page.touchscreen.tap(canvas.x + canvas.width / 2, canvas.y + canvas.height - 120);
+    await expect(highlighter).toHaveAttribute("aria-expanded", "false");
+    await expect(page.locator("[data-tool-settings]")).toHaveCount(0);
+    // The highlighter stays the tool in use.
+    await expect(highlighter).toHaveAttribute("aria-pressed", "true");
   });
 
   test("the selection menu's Copy, Colour, Delete, Paste, Crop and Preview all fire on tap", async ({ page }) => {
