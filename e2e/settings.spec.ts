@@ -171,7 +171,7 @@ test.describe("section links", () => {
     const nav = page.getByRole("navigation", { name: "Settings sections" });
     await expect(nav).toBeVisible();
     const links = nav.getByRole("link");
-    await expect(links).toHaveText(["Profile", "Account and security", "Appearance", "Plan", "Help and legal", "Admin"]);
+    await expect(links).toHaveText(["Profile", "Account and security", "Appearance", "Shortcuts", "Plan", "Help and legal", "Admin"]);
     await expectTouchTargets(await links.all());
     // The links are left of the settings column.
     const navBox = (await nav.boundingBox())!;
