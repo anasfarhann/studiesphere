@@ -24,6 +24,7 @@ export default async function CanvasPage({ params }: { params: Promise<{ pageId:
       <PageCanvas
         pageId={page.id}
         ownerId={page.owner_id}
+        userId={user.id}
         isOwner={access.isOwner}
         readOnly={access.role === "viewer"}
         shared={access.shared}

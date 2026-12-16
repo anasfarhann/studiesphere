@@ -15,11 +15,13 @@ import { touchPage } from "@/features/library/previews";
 /**
  * The page's canvas, saved to Supabase with an IndexedDB offline queue. Others' saved changes arrive live, so a
  * shared page draws together. `ownerId` is the page owner's (files live under their folder, whoever adds them).
- * Version history and the card preview are the owner's; a viewer only looks.
+ * Version history and the card preview are the owner's; a viewer only looks. `userId` is the signed-in person's: their
+ * copies and tool settings are kept on the device under it, whoever owns the page.
  */
 export function PageCanvas({
   pageId,
   ownerId,
+  userId,
   isOwner = true,
   readOnly = false,
   shared = false,
@@ -27,6 +29,7 @@ export function PageCanvas({
 }: {
   pageId: string;
   ownerId: string;
+  userId: string;
   isOwner?: boolean;
   readOnly?: boolean;
   /** Saves sooner, so the others see each stroke quickly. */
@@ -67,6 +70,7 @@ export function PageCanvas({
       live={live}
       liveSave={shared}
       readOnly={readOnly}
+      userId={userId}
     />
   );
 }

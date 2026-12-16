@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Editor } from "./editor";
+import { DEFAULT_SETTINGS } from "./settings/tool-settings";
 import type { StrokeEl } from "./model/types";
 
 function fakeCtx() {
@@ -45,6 +46,7 @@ describe("Editor input wiring", () => {
     document.body.appendChild(canvas);
     editor = new Editor(canvas, {
       elements: [],
+      owner: "u1",
       renderer: { raf: (cb: () => void) => frames.push(cb), caf: () => {}, createPath: () => new FakePath() as unknown as Path2D },
     });
   });
@@ -125,7 +127,7 @@ describe("Editor input wiring", () => {
     editor.updateSettings((s) => ({ ...s, pen: { ...s.pen, size: 12 }, highlighter: { ...s.highlighter, size: 30 } }));
     expect(seen).toHaveBeenCalledTimes(1);
     expect(editor.settings.pen.size).toBe(12);
-    expect(JSON.parse(localStorage.getItem("ss.tools.v1") ?? "{}").pen.size).toBe(12);
+    expect(JSON.parse(localStorage.getItem("ss.tools.v1:u1") ?? "{}").pen.size).toBe(12);
     fire(canvas, "pointerdown", 1, "mouse", 0, 0);
     fire(canvas, "pointerup", 1, "mouse", 0, 0);
     editor.setTool("highlighter");
@@ -147,12 +149,35 @@ describe("Editor input wiring", () => {
     localStorage.clear();
     editor.updateSettings((s) => ({ ...s, pen: { ...s.pen, size: 9 } }), { deferSave: true });
     expect(editor.settings.pen.size).toBe(9);
-    expect(localStorage.getItem("ss.tools.v1")).toBeNull();
+    expect(localStorage.getItem("ss.tools.v1:u1")).toBeNull();
     editor.destroy();
-    expect(JSON.parse(localStorage.getItem("ss.tools.v1") ?? "{}").pen.size).toBe(9);
+    expect(JSON.parse(localStorage.getItem("ss.tools.v1:u1") ?? "{}").pen.size).toBe(9);
     const n = seen.mock.calls.length;
     editor.updateSettings((s) => ({ ...s, pen: { ...s.pen, size: 10 } }));
     expect(seen).toHaveBeenCalledTimes(n);
+  });
+
+  it("keeps tool settings per signed-in account: another account on this device starts from the defaults", () => {
+    editor.updateSettings((s) => ({ ...s, pen: { ...s.pen, presets: ["#1B1A1F", "#00aa55", "#DC2626"] } }));
+    expect(JSON.parse(localStorage.getItem("ss.tools.v1:u1") ?? "{}").pen.presets).toEqual(["#1B1A1F", "#00aa55", "#DC2626"]);
+    const renderer = { raf: () => 0, caf: () => {}, createPath: () => new FakePath() as unknown as Path2D };
+    const canvasFor = () => {
+      const c = document.createElement("canvas");
+      c.getContext = (() => fakeCtx()) as unknown as HTMLCanvasElement["getContext"];
+      return c;
+    };
+    const other = new Editor(canvasFor(), { elements: [], owner: "u2", renderer });
+    expect(other.settings.pen.presets).toEqual(DEFAULT_SETTINGS.pen.presets);
+    other.destroy();
+    // Nobody signed in: defaults, and nothing is written for anyone.
+    const anon = new Editor(canvasFor(), { elements: [], renderer });
+    expect(anon.settings).toEqual(DEFAULT_SETTINGS);
+    anon.updateSettings((s) => ({ ...s, pen: { ...s.pen, size: 30 } }));
+    anon.destroy();
+    expect(Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i))).toEqual(["ss.tools.v1:u1"]);
+    const again = new Editor(canvasFor(), { elements: [], owner: "u1", renderer });
+    expect(again.settings.pen.presets).toEqual(["#1B1A1F", "#00aa55", "#DC2626"]);
+    again.destroy();
   });
 
   it("the eraser radius is size / 2 / zoom", () => {

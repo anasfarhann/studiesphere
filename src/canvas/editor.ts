@@ -34,7 +34,10 @@ export interface EditorOptions {
   loadImage?: ImageLoader;
   /** Drops cached signed URLs for an asset before its image load is retried. */
   forgetImage?: (assetPath: string) => void;
-  /** The signed-in user id: scopes the device clipboard to this account. Without it, copies stay in memory. */
+  /**
+   * The signed-in user's id (not the page owner's): scopes the device clipboard and the tool settings (colour
+   * presets included) to this account. Without it, copies and settings stay in memory.
+   */
   owner?: string;
   /** Test seam; defaults to the device clipboard (localStorage) scoped to `owner`. */
   clipboard?: Clipboard;
@@ -105,7 +108,9 @@ export class Editor {
   private renderer: Renderer;
   private tools: Partial<Record<ToolId, Tool>>;
   private toolId: ToolId = "pen";
-  private current: ToolSettings = loadSettings();
+  /** The signed-in user the tool settings are saved for (empty: kept in memory only). */
+  private owner: string;
+  private current: ToolSettings;
   private settingsListeners = new Set<() => void>();
   private settingsTimer: ReturnType<typeof setTimeout> | null = null;
   private settingsDirty = false;
@@ -134,6 +139,8 @@ export class Editor {
     private canvas: HTMLCanvasElement,
     opts: EditorOptions,
   ) {
+    this.owner = opts.owner ?? "";
+    this.current = loadSettings(this.owner);
     this.scene = new Scene(opts.elements);
     this.raf = opts.renderer?.raf ?? ((cb) => window.requestAnimationFrame(cb));
     this.caf = opts.renderer?.caf ?? ((id) => window.cancelAnimationFrame(id));
@@ -677,7 +684,7 @@ export class Editor {
     this.settingsTimer = null;
     if (!this.settingsDirty) return;
     this.settingsDirty = false;
-    saveSettings(this.current);
+    saveSettings(this.owner, this.current);
   }
 
   /** Fires after every settings change. Returns an unsubscribe. */

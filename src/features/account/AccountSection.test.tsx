@@ -61,8 +61,9 @@ describe("AccountSection", () => {
     expect(screen.getByRole("button", { name: "Delete my account" })).toBeInTheDocument();
   });
 
-  it("keeps Delete disabled until the account email is typed, then sends email and password and clears the device clipboard", async () => {
+  it("keeps Delete disabled until the account email is typed, then sends email and password and clears the device clipboard and tool settings", async () => {
     localStorage.setItem(CLIPBOARD_KEY, "{}");
+    localStorage.setItem("ss.tools.v1:u1", "{}");
     const actions = renderSection();
     const dialog = await openDelete();
     const confirm = within(dialog).getByRole("button", { name: accountCopy.deleteConfirm });
@@ -80,6 +81,7 @@ describe("AccountSection", () => {
     expect(sent.get("confirm_email")).toBe("AISYAH@example.com");
     expect(sent.get("current_password")).toBe("hunter22");
     expect(localStorage.getItem(CLIPBOARD_KEY)).toBeNull();
+    expect(localStorage.getItem("ss.tools.v1:u1")).toBeNull();
   });
 
   it("shows a failed deletion and lets the person retry", async () => {
@@ -136,14 +138,16 @@ describe("AccountSection", () => {
     expect(screen.queryByText(accountCopy.passwordChanged)).toBeNull();
   });
 
-  it("signs out everywhere after a confirmation, clearing the device clipboard", async () => {
+  it("signs out everywhere after a confirmation, clearing the device clipboard and tool settings", async () => {
     localStorage.setItem(CLIPBOARD_KEY, "{}");
+    localStorage.setItem("ss.tools.v1:u1", "{}");
     const actions = renderSection();
     await userEvent.click(screen.getByRole("button", { name: accountCopy.signOutEverywhere }));
     const dialog = screen.getByRole("dialog", { name: accountCopy.sessionsHeading });
     await userEvent.click(within(dialog).getByRole("button", { name: accountCopy.signOutEverywhere }));
     expect(actions.signOutEverywhere).toHaveBeenCalledTimes(1);
     expect(localStorage.getItem(CLIPBOARD_KEY)).toBeNull();
+    expect(localStorage.getItem("ss.tools.v1:u1")).toBeNull();
   });
 
   it("after a successful deletion, leaves the redirect to Next.js and shows no error", async () => {

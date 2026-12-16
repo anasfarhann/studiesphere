@@ -262,13 +262,17 @@ describe("AppRail", () => {
     expect((await screen.findAllByRole("button", { name: "Sign out", hidden: true }))[0]).toBeTruthy();
     expect(screen.getAllByText("a@b.co").length).toBeGreaterThan(0);
   });
-  it("signing out clears the device canvas clipboard first", async () => {
+  it("signing out clears the device canvas clipboard and every account's tool settings first", async () => {
     localStorage.setItem("ss.clipboard.v1", "{}");
+    localStorage.setItem("ss.tools.v1:u1", "{}");
+    localStorage.setItem("ss.tools.v1", "{}");
     renderIn(<AppRail active="home" account={acct} />);
     const w = await openMenu();
     fireEvent.click(w.getByRole("button", { name: "Settings" }));
     fireEvent.submit((await screen.findAllByRole("button", { name: "Sign out", hidden: true }))[0].closest("form")!);
     expect(localStorage.getItem("ss.clipboard.v1")).toBeNull();
+    expect(localStorage.getItem("ss.tools.v1:u1")).toBeNull();
+    expect(localStorage.getItem("ss.tools.v1")).toBeNull();
   });
 });
 

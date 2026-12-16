@@ -96,10 +96,15 @@ export interface CanvasViewProps {
   notices?: ReactNode;
   /** View only (a viewer on a shared page): no tools, inserts, undo or history in the bar. */
   readOnly?: boolean;
+  /**
+   * The signed-in person's id (not the page owner's): their copies and tool settings are kept on this device under
+   * it, so another account on the same browser never sees them. Without it, both stay in memory. Read once.
+   */
+  userId?: string;
 }
 
 /** Full-size drawing canvas with the top bar floating over it. Fills its (flex) container. */
-export function CanvasView({ elements, attachments, onEditor, snapshots, topLeft, status, notices, readOnly = false }: CanvasViewProps) {
+export function CanvasView({ elements, attachments, onEditor, snapshots, topLeft, status, notices, readOnly = false, userId }: CanvasViewProps) {
   const [historyOpen, setHistoryOpen] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
@@ -122,6 +127,7 @@ export function CanvasView({ elements, attachments, onEditor, snapshots, topLeft
   // The first callback wins, like the elements: re-creating the editor would drop its scene.
   const [attach] = useState(() => onEditor);
   const [files] = useState(() => attachments);
+  const [me] = useState(() => userId);
   const photosRef = useRef<PhotoInserter | null>(null);
   const [photoState, setPhotoState] = useState<PhotoState>({ kind: "idle" });
   const fileInsRef = useRef<FileInserter | null>(null);
@@ -138,8 +144,8 @@ export function CanvasView({ elements, attachments, onEditor, snapshots, topLeft
     if (!box || !canvas) return;
     const editor = new Editor(canvas, {
       elements: initial,
-      // The page's signed-in user: copies never reach another account on this device.
-      owner: files?.ownerId,
+      // The signed-in person: their copies and colour presets never reach another account on this device.
+      owner: me,
       forgetImage: files ? (path) => files.service.forgetSignedUrl(path) : undefined,
       loadImage: files ? createImageLoader((path) => files.service.signedUrl(path)) : undefined,
     });
@@ -270,7 +276,7 @@ export function CanvasView({ elements, attachments, onEditor, snapshots, topLeft
       editorRef.current = null;
       setEditor(null);
     };
-  }, [initial, attach, files]);
+  }, [initial, attach, files, me]);
 
   useEffect(() => {
     const bar = barRef.current;
