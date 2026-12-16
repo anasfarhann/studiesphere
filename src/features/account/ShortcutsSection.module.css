@@ -1,17 +1,113 @@
-/* Settings > Shortcuts, tokens only. One row per action; on a phone the key and tap controls wrap under the name. */
+/*
+ * Settings > Shortcuts, tokens only. One grid for the whole list, and every row takes its columns from it (subgrid),
+ * so the tap menus, keys and buttons line up from row to row whatever each row holds: finger tap and key on the
+ * left, the action they run on the right. A row with no key keeps an empty Clear slot.
+ * The key button shows the key itself, which keeps the left side narrow enough for an iPad card.
+ */
+.frame {
+  container-type: inline-size;
+}
+
 .list {
+  display: grid;
+  grid-template-columns: max-content max-content max-content minmax(0, 1fr);
+  column-gap: var(--spacing-3);
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
+.head,
 .row {
-  min-inline-size: 0;
-  padding-block-end: var(--spacing-3);
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+
+.head {
+  padding-block-end: var(--spacing-2);
+  border-block-end: var(--border-width) solid var(--color-border);
+}
+
+.row {
+  row-gap: var(--spacing-2);
+  padding-block: var(--spacing-3);
   border-block-end: var(--border-width) solid var(--color-border);
 }
 
 .row:last-child {
   padding-block-end: 0;
   border-block-end: none;
+}
+
+.tap {
+  grid-column: 1;
+}
+
+/* The widest of the menus sets the column; the others stretch to it. */
+.tap > * {
+  inline-size: 100%;
+}
+
+.key {
+  grid-column: 2;
+}
+
+.keyHead {
+  grid-column: 2 / 4;
+}
+
+.clear {
+  grid-column: 3;
+  min-inline-size: var(--spacing-11);
+}
+
+.action {
+  grid-column: 4;
+  min-inline-size: 0;
+}
+
+.problem {
+  grid-column: 1 / -1;
+}
+
+/* Every control in a row is the same height, and a column's buttons are the same width. */
+.control {
+  min-block-size: var(--spacing-11);
+  inline-size: 100%;
+}
+
+/*
+ * A narrow card (a phone): the action's name goes on top, then the tap menu, then the key and its Clear button.
+ * The columns still come from the one grid, so the key buttons line up between rows.
+ */
+@container (max-width: 30rem) {
+  .list {
+    grid-template-columns: minmax(0, 1fr) max-content;
+  }
+
+  .head {
+    display: none;
+  }
+
+  .action {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .tap {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .key {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
+  .clear {
+    grid-column: 2;
+    grid-row: 3;
+  }
 }

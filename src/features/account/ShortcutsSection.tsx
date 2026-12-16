@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { Banner } from "@astryxdesign/core/Banner";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Kbd } from "@astryxdesign/core/Kbd";
-import { Selector } from "@astryxdesign/core/Selector";
+import { DropdownMenu, DropdownMenuRadioGroup, DropdownMenuRadioItem } from "@astryxdesign/core/DropdownMenu";
 import { Text } from "@astryxdesign/core/Text";
 import { useToast } from "@astryxdesign/core/Toast";
 import { VStack } from "@astryxdesign/core/VStack";
@@ -24,6 +24,8 @@ import {
   type TapGesture,
 } from "@/canvas/settings/shortcuts";
 import { t, type en } from "@/i18n/en";
+import { IconButton } from "@/ui/Button";
+import { Icon, type IconName } from "@/ui/icons";
 import { Button } from "@/ui/kit";
 import styles from "./ShortcutsSection.module.css";
 
@@ -37,6 +39,18 @@ const ACTION_LABEL: Record<ShortcutAction, keyof typeof en> = {
   lasso: "shortcutLasso",
   text: "shortcutText",
   hand: "shortcutHand",
+};
+
+const ACTION_ICON: Record<ShortcutAction, IconName> = {
+  undo: "undo",
+  redo: "redo",
+  eraserSwap: "eraser",
+  pen: "pen",
+  highlighter: "highlighter",
+  eraser: "eraser",
+  lasso: "lasso",
+  text: "text",
+  hand: "hand",
 };
 
 const NO_TAP = "none";
@@ -138,7 +152,7 @@ export function ShortcutsSection({ userId }: { userId: string }) {
     return () => window.removeEventListener("keydown", onKey, true);
   }, [listening, shortcuts, save]);
 
-  const chooseTap = (action: ShortcutAction, value: string | null) => {
+  const chooseTap = (action: ShortcutAction, value: string) => {
     const gesture = value === "twoFingerTap" || value === "threeFingerTap" ? (value as TapGesture) : null;
     if (gesture === shortcuts[action].gesture) return;
     if (gesture) {
@@ -156,27 +170,52 @@ export function ShortcutsSection({ userId }: { userId: string }) {
       <Text as="p" color="secondary">
         {t("shortcutsIntro")}
       </Text>
-      <VStack as="ul" gap={3} className={styles.list}>
-        {SHORTCUT_ACTIONS.map((action) => {
-          const label = t(ACTION_LABEL[action]);
-          const { key, gesture } = shortcuts[action];
-          const isListening = listening === action;
-          return (
-            <VStack as="li" key={action} gap={2} data-testid={`shortcut-${action}`} className={styles.row}>
-              <HStack wrap="wrap" align="center" justify="between" gap={2}>
-                <Text weight="semibold">{label}</Text>
-                <HStack wrap="wrap" align="center" gap={2}>
-                  {isListening ? (
-                    <Text role="status" color="accent">
-                      {t("shortcutListening")}
-                    </Text>
-                  ) : key ? (
-                    <Kbd keys={kbdKeys(key)} />
-                  ) : (
-                    <Text color="secondary">{t("shortcutNoKey")}</Text>
-                  )}
+      <div className={styles.frame}>
+        <ul className={styles.list}>
+          {/* Column names for sighted readers; every control already names its action and what it sets. */}
+          <li className={styles.head} aria-hidden="true">
+            <Text size="sm" color="secondary" className={styles.tap}>
+              {t("shortcutColumnTap")}
+            </Text>
+            <Text size="sm" color="secondary" className={styles.keyHead}>
+              {t("shortcutColumnKey")}
+            </Text>
+            <Text size="sm" color="secondary" className={styles.action}>
+              {t("shortcutColumnAction")}
+            </Text>
+          </li>
+          {SHORTCUT_ACTIONS.map((action) => {
+            const label = t(ACTION_LABEL[action]);
+            const { key, gesture } = shortcuts[action];
+            const isListening = listening === action;
+            const tapLabel = TAP_OPTIONS.find((o) => o.value === (gesture ?? NO_TAP))!.label;
+            return (
+              <li key={action} data-testid={`shortcut-${action}`} className={styles.row}>
+                <span className={styles.tap}>
+                  <DropdownMenu
+                    presentation="popover"
+                    alignment="start"
+                    button={{
+                      label: tapLabel,
+                      variant: "secondary",
+                      size: "md",
+                      width: "100%",
+                      className: styles.control,
+                      "aria-label": t("shortcutTapChoiceFor", { action: label, tap: tapLabel }),
+                    }}
+                  >
+                    <DropdownMenuRadioGroup label={t("shortcutTapFor", { action: label })} value={gesture ?? NO_TAP} onChange={(v) => chooseTap(action, v)}>
+                      {TAP_OPTIONS.map((o) => (
+                        <DropdownMenuRadioItem key={o.value} value={o.value} label={o.label} />
+                      ))}
+                    </DropdownMenuRadioGroup>
+                  </DropdownMenu>
+                </span>
+                {/* The button shows the key itself, so a row has one key control whatever it holds. */}
+                <span className={styles.key}>
                   <Button
                     variant="secondary"
+                    className={styles.control}
                     aria-label={isListening ? t("shortcutListeningFor", { action: label }) : t(key ? "shortcutChangeKeyFor" : "shortcutSetKeyFor", { action: label })}
                     aria-pressed={isListening}
                     onClick={() => {
@@ -184,28 +223,29 @@ export function ShortcutsSection({ userId }: { userId: string }) {
                       setListening(isListening ? null : action);
                     }}
                   >
-                    {t(key ? "shortcutChangeKey" : "shortcutSetKey")}
+                    {isListening ? t("shortcutListening") : key ? <Kbd keys={kbdKeys(key)} /> : t("shortcutSetKey")}
                   </Button>
+                </span>
+                {/* The slot stays when there is no key, so the columns line up on every row. */}
+                <span className={styles.clear}>
                   {key && !isListening ? (
-                    <Button variant="ghost" aria-label={t("shortcutClearKeyFor", { action: label })} onClick={() => save(withBinding(shortcuts, action, { key: null }))}>
-                      {t("shortcutClearKey")}
-                    </Button>
+                    <IconButton icon="close" tone="panel" label={t("shortcutClearKeyFor", { action: label })} onClick={() => save(withBinding(shortcuts, action, { key: null }))} />
                   ) : null}
-                  <Selector
-                    label={t("shortcutTapFor", { action: label })}
-                    isLabelHidden
-                    options={TAP_OPTIONS}
-                    value={gesture ?? NO_TAP}
-                    onChange={(v) => chooseTap(action, v)}
-                    size="lg"
-                  />
+                </span>
+                <HStack gap={2} align="center" className={styles.action}>
+                  <Icon name={ACTION_ICON[action]} size={20} />
+                  <Text weight="semibold">{label}</Text>
                 </HStack>
-              </HStack>
-              {problem?.action === action ? <Banner status="error" title={problem.message} role="alert" /> : null}
-            </VStack>
-          );
-        })}
-      </VStack>
+                {problem?.action === action ? (
+                  <span className={styles.problem}>
+                    <Banner status="error" title={problem.message} role="alert" />
+                  </span>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
       <HStack>
         <Button variant="secondary" size="lg" onClick={() => save(structuredClone(DEFAULT_SHORTCUTS), "shortcutsResetDone")}>
           {t("shortcutsReset")}
