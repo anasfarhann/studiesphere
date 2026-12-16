@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { AccountSection } from "@/features/account/AccountSection";
 import { SettingsView, type SettingsProfile } from "@/features/account/SettingsView";
+import { ShortcutsSection } from "@/features/account/ShortcutsSection";
 import { setThemePref } from "@/features/account/theme-actions";
 import { PlanSection } from "@/features/plans/PlanSection";
 import { GB } from "@/features/plans/limits";
@@ -60,6 +61,8 @@ export default async function DevSettingsPage({ searchParams }: { searchParams: 
   return (
     <ShellFrame rail={<AppRail active="settings" account={{ email: profile.email, signOut: fakeSignOut }} />}>
       <SettingsView profile={profile} theme={theme} isAdmin={admin === "1"} actions={{ saveProfile: fakeSave, setThemePref }}
+        // The dev canvas's account, so a shortcut set here works on /dev/canvas.
+        shortcutsSection={<ShortcutsSection userId="dev-user" />}
         planSection={
           <PlanSection
             plan={plan === "pro" ? proPlan : freePlan}

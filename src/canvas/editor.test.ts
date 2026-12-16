@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Editor } from "./editor";
+import { DEFAULT_SHORTCUTS, saveShortcuts } from "./settings/shortcuts";
 import { DEFAULT_SETTINGS } from "./settings/tool-settings";
 import type { StrokeEl } from "./model/types";
 
@@ -527,38 +528,180 @@ describe("Editor history and eraser", () => {
     expect(editor.tool).toBe("pen");
   });
 
-  it("a quick two-finger tap undoes", () => {
-    drag(1, "mouse", [[10, 10], [60, 10]]);
-    fire(canvas, "pointerdown", 5, "touch", 100, 100);
-    fire(canvas, "pointerdown", 6, "touch", 140, 100);
-    fire(canvas, "pointerup", 5, "touch", 100, 100, { buttons: 0 });
-    fire(canvas, "pointerup", 6, "touch", 140, 100, { buttons: 0 });
-    expect(editor.scene.all()).toHaveLength(0);
+  const twoFingerTap = (x = 100, y = 100) => {
+    fire(canvas, "pointerdown", 5, "touch", x, y);
+    fire(canvas, "pointerdown", 6, "touch", x + 40, y);
+    fire(canvas, "pointerup", 5, "touch", x, y, { buttons: 0 });
+    fire(canvas, "pointerup", 6, "touch", x + 40, y, { buttons: 0 });
+  };
+
+  it("a quick two-finger tap swaps to the eraser and back to the tool used before it", () => {
+    editor.setTool("highlighter");
+    twoFingerTap();
+    expect(editor.tool).toBe("eraser");
+    twoFingerTap();
+    expect(editor.tool).toBe("highlighter");
+    twoFingerTap();
+    expect(editor.tool).toBe("eraser");
   });
 
-  it("two fingers that move or pinch do not undo", () => {
+  it("a two-finger tap on an eraser picked from the toolbar goes back to the tool before it", () => {
+    editor.setTool("lasso");
+    editor.setTool("eraser");
+    twoFingerTap();
+    expect(editor.tool).toBe("lasso");
+  });
+
+  it("a two-finger tap on the eraser with no earlier tool goes to the pen", () => {
+    editor.setTool("eraser");
+    twoFingerTap();
+    expect(editor.tool).toBe("pen");
+  });
+
+  it("a two-finger tap draws nothing and does not undo", () => {
     drag(1, "mouse", [[10, 10], [60, 10]]);
+    const before = editor.scene.all();
+    twoFingerTap();
+    expect(editor.scene.all()).toEqual(before);
+    expect(editor.canUndo()).toBe(true);
+  });
+
+  it("a two-finger tap leaves nothing when fingers draw (no Pencil yet)", () => {
+    expect(editor.router.isPenOnly).toBe(false);
+    twoFingerTap();
+    expect(editor.scene.all()).toHaveLength(0);
+    expect(editor.tool).toBe("eraser");
+  });
+
+  it("a two-finger tap on the finger eraser takes back what the first finger erased", () => {
+    drag(1, "mouse", [[0, 100], [300, 100]]);
+    const before = editor.scene.all();
+    editor.setTool("eraser");
+    // The first finger lands on the stroke and erases a bit before the second joins.
+    twoFingerTap(100, 100);
+    expect(editor.tool).toBe("pen");
+    expect(editor.scene.all().map((e) => e.id)).toEqual(before.map((e) => e.id));
+    expect(editor.canRedo()).toBe(false);
+  });
+
+  it("two fingers that move or pinch do not swap tools", () => {
     fire(canvas, "pointerdown", 5, "touch", 100, 100);
     fire(canvas, "pointerdown", 6, "touch", 140, 100);
     fire(canvas, "pointermove", 6, "touch", 200, 100);
     fire(canvas, "pointerup", 5, "touch", 100, 100, { buttons: 0 });
     fire(canvas, "pointerup", 6, "touch", 200, 100, { buttons: 0 });
-    expect(editor.scene.all()).toHaveLength(1);
+    expect(editor.tool).toBe("pen");
   });
 
-  it("a slow two-finger touch does not undo", () => {
+  it("a slow two-finger touch does not swap tools", () => {
     vi.useFakeTimers();
     try {
-      drag(1, "mouse", [[10, 10], [60, 10]]);
       fire(canvas, "pointerdown", 5, "touch", 100, 100);
       fire(canvas, "pointerdown", 6, "touch", 140, 100);
       vi.advanceTimersByTime(400);
       fire(canvas, "pointerup", 5, "touch", 100, 100, { buttons: 0 });
       fire(canvas, "pointerup", 6, "touch", 140, 100, { buttons: 0 });
-      expect(editor.scene.all()).toHaveLength(1);
+      expect(editor.tool).toBe("pen");
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("a two-finger tap does nothing on a view-only page", () => {
+    editor.setReadOnly(true);
+    twoFingerTap();
+    expect(editor.tool).toBe("hand");
+  });
+
+  it("a quick three-finger tap undoes and keeps the tool", () => {
+    drag(1, "mouse", [[10, 10], [60, 10]]);
+    fire(canvas, "pointerdown", 5, "touch", 100, 100);
+    fire(canvas, "pointerdown", 6, "touch", 140, 100);
+    fire(canvas, "pointerdown", 7, "touch", 180, 100);
+    fire(canvas, "pointerup", 5, "touch", 100, 100, { buttons: 0 });
+    fire(canvas, "pointerup", 6, "touch", 140, 100, { buttons: 0 });
+    fire(canvas, "pointerup", 7, "touch", 180, 100, { buttons: 0 });
+    expect(editor.scene.all()).toHaveLength(0);
+    expect(editor.tool).toBe("pen");
+  });
+
+  it("three fingers that move do not undo", () => {
+    drag(1, "mouse", [[10, 10], [60, 10]]);
+    fire(canvas, "pointerdown", 5, "touch", 100, 100);
+    fire(canvas, "pointerdown", 6, "touch", 140, 100);
+    fire(canvas, "pointerdown", 7, "touch", 180, 100);
+    fire(canvas, "pointermove", 7, "touch", 240, 100);
+    fire(canvas, "pointerup", 5, "touch", 100, 100, { buttons: 0 });
+    fire(canvas, "pointerup", 6, "touch", 140, 100, { buttons: 0 });
+    fire(canvas, "pointerup", 7, "touch", 240, 100, { buttons: 0 });
+    expect(editor.scene.all()).toHaveLength(1);
+  });
+
+  it("Cmd/Ctrl+E swaps the eraser and back; holding it switches once", () => {
+    editor.setTool("text");
+    const key = (repeat = false) => window.dispatchEvent(new KeyboardEvent("keydown", { key: "e", metaKey: true, repeat, cancelable: true }));
+    key();
+    expect(editor.tool).toBe("eraser");
+    key(true);
+    expect(editor.tool).toBe("eraser");
+    key();
+    expect(editor.tool).toBe("text");
+  });
+
+  it("follows the shortcuts chosen in Settings: keys and taps can be moved or cleared", () => {
+    drag(1, "mouse", [[10, 10], [60, 10]]);
+    editor.setShortcuts({
+      ...DEFAULT_SHORTCUTS,
+      undo: { key: { key: "u", mod: false, shift: false, alt: false }, gesture: "twoFingerTap" },
+      eraserSwap: { key: null, gesture: null },
+      lasso: { key: { key: "l", mod: false, shift: true, alt: false }, gesture: null },
+    });
+    // The two-finger tap now undoes and keeps the tool.
+    twoFingerTap();
+    expect(editor.scene.all()).toHaveLength(0);
+    expect(editor.tool).toBe("pen");
+    editor.redo();
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "u" }));
+    expect(editor.scene.all()).toHaveLength(0);
+    // Cmd+Z and Cmd+E are no longer shortcuts.
+    editor.redo();
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "z", metaKey: true }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "e", metaKey: true }));
+    expect(editor.scene.all()).toHaveLength(1);
+    expect(editor.tool).toBe("pen");
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "L", shiftKey: true }));
+    expect(editor.tool).toBe("lasso");
+  });
+
+  it("a tap with nothing chosen for it does nothing", () => {
+    editor.setShortcuts({ ...DEFAULT_SHORTCUTS, eraserSwap: { key: null, gesture: null } });
+    twoFingerTap();
+    expect(editor.tool).toBe("pen");
+  });
+
+  it("picks up shortcuts saved in Settings for the same account", () => {
+    editor.destroy();
+    editor = new Editor(canvas, { elements: [], owner: "u1", renderer: { raf: (cb: () => void) => frames.push(cb), caf: () => {}, createPath: () => new FakePath() as unknown as Path2D } });
+    saveShortcuts("u1", { ...DEFAULT_SHORTCUTS, hand: { key: { key: "h", mod: false, shift: false, alt: false }, gesture: null } });
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "h" }));
+    expect(editor.tool).toBe("hand");
+    // Another account's save is not this editor's.
+    saveShortcuts("u2", { ...DEFAULT_SHORTCUTS, pen: { key: { key: "h", mod: false, shift: false, alt: false }, gesture: null } });
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "h" }));
+    expect(editor.tool).toBe("hand");
+    // A new canvas for the account starts with them.
+    editor.destroy();
+    editor = new Editor(canvas, { elements: [], owner: "u1", renderer: { raf: (cb: () => void) => frames.push(cb), caf: () => {}, createPath: () => new FakePath() as unknown as Path2D } });
+    expect(editor.shortcuts.hand.key?.key).toBe("h");
+  });
+
+  it("a plain-letter shortcut does not fire while typing in a field", () => {
+    editor.setShortcuts({ ...DEFAULT_SHORTCUTS, hand: { key: { key: "h", mod: false, shift: false, alt: false }, gesture: null } });
+    const input = document.createElement("input");
+    document.body.appendChild(input);
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "h", bubbles: true }));
+    expect(editor.tool).toBe("pen");
+    input.remove();
   });
 
   it("onHistoryChange fires with undo/redo availability", () => {
