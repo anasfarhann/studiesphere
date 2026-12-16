@@ -8,7 +8,7 @@ function makeEditor() {
   const noop = () => {};
   const ctx = { setTransform: noop, fillRect: noop, fill: noop, fillText: noop, strokeRect: noop, setLineDash: noop, beginPath: noop, roundRect: noop, stroke: noop, save: noop, restore: noop, moveTo: noop, lineTo: noop, arc: noop };
   canvas.getContext = (() => ctx) as unknown as HTMLCanvasElement["getContext"];
-  return new Editor(canvas, { elements: [], renderer: { raf: () => 0, caf: () => {}, createPath: () => ({}) as Path2D } });
+  return new Editor(canvas, { elements: [], owner: "u1", renderer: { raf: () => 0, caf: () => {}, createPath: () => ({}) as Path2D } });
 }
 
 /** Astryx's slider is a div[role=slider] (no input to change): step it with the arrow keys, as a keyboard user does. */
@@ -70,7 +70,7 @@ describe("ToolOptions", () => {
     expect(editor.settings.pen.size).toBe(12);
     expect(screen.getByText("12 px")).toBeTruthy();
     // A completed keyboard step flushes the setting (a pointer drag defers it until release).
-    expect(JSON.parse(localStorage.getItem("ss.tools.v1") ?? "{}").pen.size).toBe(12);
+    expect(JSON.parse(localStorage.getItem("ss.tools.v1:u1") ?? "{}").pen.size).toBe(12);
     rerender(<ToolOptions editor={editor} tool="eraser" />);
     const slider = screen.getByRole("slider", { name: "Eraser size" });
     expect(sliderLimits(slider)).toEqual(["4", "80", "20"]);
@@ -113,7 +113,7 @@ describe("ToolOptions", () => {
     const slider = screen.getByRole("slider", { name: "Pen size" });
     stepSlider(slider, 7);
     expect(editor.settings.pen.size).toBe(7);
-    expect(JSON.parse(localStorage.getItem("ss.tools.v1") ?? "{}").pen.size).toBe(7);
+    expect(JSON.parse(localStorage.getItem("ss.tools.v1:u1") ?? "{}").pen.size).toBe(7);
   });
 
   it("a pointer drag on the size slider changes the size live but writes the settings only on release", () => {
@@ -122,7 +122,7 @@ describe("ToolOptions", () => {
     try {
       render(<ToolOptions editor={editor} tool="pen" />);
       const slider = screen.getByRole("slider", { name: "Pen size" });
-      const stored = () => localStorage.getItem("ss.tools.v1");
+      const stored = () => localStorage.getItem("ss.tools.v1:u1");
       expect(stored()).toBeNull();
       const press = (type: "pointerDown" | "pointerMove" | "pointerUp", clientX: number) =>
         fireEvent[type](slider, { clientX, clientY: 20, pointerId: 1, pointerType: "mouse", button: 0, buttons: type === "pointerUp" ? 0 : 1 });
@@ -208,7 +208,7 @@ describe("ToolOptions", () => {
       expect(setItem).not.toHaveBeenCalled();
       fireEvent.pointerUp(sv, { pointerId: 1 });
       expect(setItem).toHaveBeenCalledTimes(1);
-      expect(JSON.parse(localStorage.getItem("ss.tools.v1") ?? "{}").pen.color).toBe(editor.settings.pen.color);
+      expect(JSON.parse(localStorage.getItem("ss.tools.v1:u1") ?? "{}").pen.color).toBe(editor.settings.pen.color);
     } finally {
       setItem.mockRestore();
     }
@@ -244,7 +244,7 @@ describe("ToolOptions", () => {
     fireEvent.click(whole);
     expect(editor.settings.eraser.mode).toBe("stroke");
     expect(screen.getByRole("radio", { name: "Whole stroke" }).getAttribute("aria-checked")).toBe("true");
-    expect(JSON.parse(localStorage.getItem("ss.tools.v1") ?? "{}").eraser.mode).toBe("stroke");
+    expect(JSON.parse(localStorage.getItem("ss.tools.v1:u1") ?? "{}").eraser.mode).toBe("stroke");
   });
 
   it("pen and highlighter have a snap-to-shape switch (off by default) that persists per tool", () => {
@@ -255,7 +255,7 @@ describe("ToolOptions", () => {
     expect(editor.settings.pen.snap).toBe(true);
     expect(editor.settings.highlighter.snap).toBe(false);
     expect(screen.getByRole("switch", { name: "Snap to shape" })).toBeChecked();
-    expect(JSON.parse(localStorage.getItem("ss.tools.v1") ?? "{}").pen.snap).toBe(true);
+    expect(JSON.parse(localStorage.getItem("ss.tools.v1:u1") ?? "{}").pen.snap).toBe(true);
     rerender(<ToolOptions editor={editor} tool="highlighter" />);
     expect(screen.getByRole("switch", { name: "Snap to shape" })).not.toBeChecked();
     rerender(<ToolOptions editor={editor} tool="eraser" />);
@@ -320,7 +320,7 @@ describe("ToolOptions text styles", () => {
     expect(screen.getByRole("button", { name: "Colour #00aa55" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.queryByRole("button", { name: "Colour #2563EB" })).toBeNull();
     expect(screen.getByTestId("preset-message").textContent).toBe("Saved #00aa55 as a preset");
-    expect(JSON.parse(localStorage.getItem("ss.tools.v1") ?? "{}").pen.presets).toEqual(["#1B1A1F", "#00aa55", "#DC2626"]);
+    expect(JSON.parse(localStorage.getItem("ss.tools.v1:u1") ?? "{}").pen.presets).toEqual(["#1B1A1F", "#00aa55", "#DC2626"]);
     // A second save of the same colour, or of one that is another preset, changes nothing.
     fireEvent.click(screen.getByRole("button", { name: "Save preset" }));
     expect(screen.getByTestId("preset-message").textContent).toBe("Already in presets");

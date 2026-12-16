@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addPreset, clampSize, DEFAULT_SETTINGS, loadSettings, normalizeSettings, removePreset, resetPresets, saveSettings, savePreset, SIZE_RANGE } from "./tool-settings";
+import { addPreset, clampSize, clearToolSettings, DEFAULT_SETTINGS, loadSettings, normalizeSettings, removePreset, resetPresets, saveSettings, savePreset, SIZE_RANGE } from "./tool-settings";
 
 const store = (v: string | null) => ({ getItem: () => v });
 
@@ -13,27 +13,67 @@ describe("tool settings", () => {
   });
 
   it("returns defaults on empty, corrupt or throwing storage", () => {
-    expect(loadSettings(store(null))).toEqual(DEFAULT_SETTINGS);
-    expect(loadSettings(store("{nope"))).toEqual(DEFAULT_SETTINGS);
-    expect(loadSettings(store("42"))).toEqual(DEFAULT_SETTINGS);
-    expect(loadSettings({ getItem: () => { throw new Error("denied"); } })).toEqual(DEFAULT_SETTINGS);
+    expect(loadSettings("u1", store(null))).toEqual(DEFAULT_SETTINGS);
+    expect(loadSettings("u1", store("{nope"))).toEqual(DEFAULT_SETTINGS);
+    expect(loadSettings("u1", store("42"))).toEqual(DEFAULT_SETTINGS);
+    expect(loadSettings("u1", { getItem: () => { throw new Error("denied"); } })).toEqual(DEFAULT_SETTINGS);
   });
 
   it("merges partial stored data over the defaults and rejects invalid fields", () => {
-    const s = loadSettings(store(JSON.stringify({ pen: { size: 12 }, eraser: { mode: "bogus", size: 999 }, text: { font: "serif" } })));
+    const s = loadSettings("u1", store(JSON.stringify({ pen: { size: 12 }, eraser: { mode: "bogus", size: 999 }, text: { font: "serif" } })));
     expect(s.pen).toEqual({ ...DEFAULT_SETTINGS.pen, size: 12 });
     expect(s.eraser).toEqual({ size: 80, mode: "pixel" });
     expect(s.text.font).toBe("serif");
     expect(s.highlighter).toEqual(DEFAULT_SETTINGS.highlighter);
   });
 
-  it("round-trips through saveSettings under ss.tools.v1 and survives throwing storage", () => {
+  it("round-trips through saveSettings under ss.tools.v1:<user id> and survives throwing storage", () => {
     const m = new Map<string, string>();
     const next = { ...DEFAULT_SETTINGS, pen: { ...DEFAULT_SETTINGS.pen, size: 9 } };
-    saveSettings(next, { setItem: (k, v) => void m.set(k, v) });
-    expect([...m.keys()]).toEqual(["ss.tools.v1"]);
-    expect(loadSettings({ getItem: (k) => m.get(k) ?? null }).pen.size).toBe(9);
-    expect(() => saveSettings(next, { setItem: () => { throw new Error("full"); } })).not.toThrow();
+    saveSettings("u1", next, { setItem: (k, v) => void m.set(k, v) });
+    expect([...m.keys()]).toEqual(["ss.tools.v1:u1"]);
+    expect(loadSettings("u1", { getItem: (k) => m.get(k) ?? null }).pen.size).toBe(9);
+    expect(() => saveSettings("u1", next, { setItem: () => { throw new Error("full"); } })).not.toThrow();
+  });
+
+  it("keeps each account's settings apart: one account's presets never load for another", () => {
+    const m = new Map<string, string>();
+    const mem = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
+    saveSettings("a", savePreset(DEFAULT_SETTINGS, "pen", 1, "#00aa55"), mem);
+    expect(loadSettings("b", mem)).toEqual(DEFAULT_SETTINGS);
+    expect(loadSettings("a", mem).pen.presets).toEqual(["#1B1A1F", "#00aa55", "#DC2626"]);
+  });
+
+  it("without a signed-in account, reads nothing and writes nothing", () => {
+    const m = new Map<string, string>([["ss.tools.v1:a", JSON.stringify({ pen: { size: 12 } })]]);
+    const mem = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
+    expect(loadSettings(null, mem)).toEqual(DEFAULT_SETTINGS);
+    expect(loadSettings("", mem)).toEqual(DEFAULT_SETTINGS);
+    saveSettings(undefined, DEFAULT_SETTINGS, mem);
+    expect([...m.keys()]).toEqual(["ss.tools.v1:a"]);
+  });
+
+  it("drops the old device-wide ss.tools.v1 instead of handing it to whoever signs in", () => {
+    localStorage.clear();
+    localStorage.setItem("ss.tools.v1", JSON.stringify({ pen: { presets: ["#1B1A1F", "#00aa55", "#DC2626"] } }));
+    expect(loadSettings("b")).toEqual(DEFAULT_SETTINGS);
+    expect(localStorage.getItem("ss.tools.v1")).toBeNull();
+    // Storage that can't remove is still read.
+    expect(loadSettings("b", { getItem: () => JSON.stringify({ pen: { size: 12 } }) }).pen.size).toBe(12);
+  });
+
+  it("clearToolSettings removes every account's settings and the old key, and nothing else", () => {
+    localStorage.clear();
+    localStorage.setItem("ss.tools.v1", "{}");
+    localStorage.setItem("ss.tools.v1:a", "{}");
+    localStorage.setItem("ss.tools.v1:b", "{}");
+    localStorage.setItem("ss.clipboard.v1", "{}");
+    localStorage.setItem("ss.tools.v10", "{}");
+    clearToolSettings();
+    const left = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).sort();
+    expect(left).toEqual(["ss.clipboard.v1", "ss.tools.v10"]);
+    expect(() => clearToolSettings({ length: 1, key: () => { throw new Error("denied"); }, removeItem: () => {} })).not.toThrow();
+    localStorage.clear();
   });
 
   it("clampSize respects each tool's range and rounds", () => {
@@ -99,8 +139,8 @@ describe("tool settings", () => {
     expect(s.pen.presets).toEqual(["#1B1A1F", "#00aa55", "#DC2626"]);
     expect(s.highlighter.presets).toEqual(DEFAULT_SETTINGS.highlighter.presets);
     const store = new Map<string, string>();
-    saveSettings(s, { setItem: (k, v) => void store.set(k, v) });
-    expect(loadSettings({ getItem: (k) => store.get(k) ?? null }).pen.presets).toEqual(["#1B1A1F", "#00aa55", "#DC2626"]);
+    saveSettings("u1", s, { setItem: (k, v) => void store.set(k, v) });
+    expect(loadSettings("u1", { getItem: (k) => store.get(k) ?? null }).pen.presets).toEqual(["#1B1A1F", "#00aa55", "#DC2626"]);
     // Duplicates elsewhere in the list and bad input are refused; an out-of-range slot is ignored.
     expect(savePreset(s, "pen", 0, "#00AA55")).toBe(s);
     expect(savePreset(s, "pen", 0, "nope")).toBe(s);

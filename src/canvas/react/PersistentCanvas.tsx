@@ -59,6 +59,8 @@ export interface PersistentCanvasProps {
   liveSave?: boolean;
   /** A viewer on a shared page: look and pan only, nothing is saved. */
   readOnly?: boolean;
+  /** The signed-in person's id: scopes their device clipboard and tool settings (see CanvasView). */
+  userId?: string;
 }
 
 /** Shared pages save after a short pause, so the others see a stroke soon after it is drawn. */
@@ -69,7 +71,7 @@ const LIVE_SAVE = { debounceMs: 300, maxWaitMs: 1000 };
  * canvas with autosave. The editor is never shown before the load finished, so an empty canvas
  * always means an empty page.
  */
-export function PersistentCanvas({ pageId, store, queue, attachments: attachmentProps, outbox, snapshots, header, extraNotices, preview, live, liveSave = false, readOnly = false }: PersistentCanvasProps) {
+export function PersistentCanvas({ pageId, store, queue, attachments: attachmentProps, outbox, snapshots, header, extraNotices, preview, live, liveSave = false, readOnly = false, userId }: PersistentCanvasProps) {
   const [attachments] = useState<AttachmentConfig | undefined>(() =>
     attachmentProps ? { ...attachmentProps, store, outbox: outbox ?? new MemoryRecordingOutbox() } : undefined,
   );
@@ -257,6 +259,7 @@ export function PersistentCanvas({ pageId, store, queue, attachments: attachment
         snapshots={snapshots ? { store: snapshots, pageId } : undefined}
         topLeft={header}
         readOnly={readOnly}
+        userId={userId}
         status={readOnly ? undefined : <SaveStatus state={saveState} parked={parked > 0} />}
         notices={
           <>

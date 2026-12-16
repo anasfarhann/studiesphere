@@ -39,7 +39,7 @@ test("a custom colour from the wheel becomes a preset and draws", async ({ page 
 test("with 12 pen presets and the wheel open, the options popover stays on screen and scrolls to Add", async ({ page }) => {
   const extra = Array.from({ length: 9 }, (_, i) => `#10${(0x20 + i * 16).toString(16).padStart(2, "0")}aa`);
   await page.addInitScript((presets) => {
-    localStorage.setItem("ss.tools.v1", JSON.stringify({ pen: { presets: ["#1B1A1F", "#2563EB", "#DC2626", ...presets] } }));
+    localStorage.setItem("ss.tools.v1:dev-user", JSON.stringify({ pen: { presets: ["#1B1A1F", "#2563EB", "#DC2626", ...presets] } }));
   }, extra);
   await page.goto("/dev/canvas");
   await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);
@@ -83,6 +83,37 @@ test("Save preset replaces the selected preset and survives a reload", async ({ 
   await expect(page.getByRole("group", { name: "Pen options" }).getByRole("button", { name: "Colour #2563EB" })).toBeVisible();
 });
 
+test("a preset saved by one account does not show for another account on the same browser", async ({ page }) => {
+  // An old device-wide palette from before presets were kept per account: nobody inherits it.
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem("seeded")) {
+      localStorage.setItem("ss.tools.v1", JSON.stringify({ pen: { presets: ["#1B1A1F", "#abcdef", "#DC2626"] } }));
+      sessionStorage.setItem("seeded", "1");
+    }
+  });
+  const open = async (user: string) => {
+    await page.goto(`/dev/canvas?user=${user}`);
+    await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);
+    await showSettings(page);
+    return page.getByRole("group", { name: "Pen options" });
+  };
+  let opts = await open("student-a");
+  await expect(opts.getByRole("button", { name: "Colour #abcdef" })).toHaveCount(0);
+  await opts.getByRole("button", { name: "Colour #2563EB" }).click();
+  await opts.getByRole("button", { name: "Colour #2563EB" }).click(); // selected -> opens the wheel
+  await opts.getByRole("textbox", { name: "Hex" }).fill("#00aa55");
+  await opts.getByRole("button", { name: "Save preset" }).click();
+  await expect(opts.getByRole("button", { name: "Colour #00aa55" })).toBeVisible();
+
+  opts = await open("student-b");
+  await expect(opts.getByRole("button", { name: "Colour #2563EB" })).toBeVisible();
+  await expect(opts.getByRole("button", { name: "Colour #00aa55" })).toHaveCount(0);
+
+  opts = await open("student-a");
+  await expect(opts.getByRole("button", { name: "Colour #00aa55" })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("ss.tools.v1"))).toBeNull();
+});
+
 test("the eyedropper picks a stroke's colour from the page, then draws with it", async ({ page }) => {
   await page.goto("/dev/canvas");
   await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);
@@ -121,7 +152,7 @@ test.describe("at 320 x 640", () => {
   test("with 12 pen presets and the wheel open, swatches, Save, Add, Reset and the dropper fit and are 44 px", async ({ page }) => {
     const extra = Array.from({ length: 9 }, (_, i) => `#10${(0x20 + i * 16).toString(16).padStart(2, "0")}aa`);
     await page.addInitScript((presets) => {
-      localStorage.setItem("ss.tools.v1", JSON.stringify({ pen: { presets: ["#1B1A1F", "#2563EB", "#DC2626", ...presets] } }));
+      localStorage.setItem("ss.tools.v1:dev-user", JSON.stringify({ pen: { presets: ["#1B1A1F", "#2563EB", "#DC2626", ...presets] } }));
     }, extra);
     await page.goto("/dev/canvas");
     await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);

@@ -10,7 +10,7 @@ import { useToast } from "@astryxdesign/core/Toast";
 import { VStack } from "@astryxdesign/core/VStack";
 import { unstable_rethrow } from "next/navigation";
 import { PasswordField } from "@/app/(auth)/fields";
-import { clearDeviceClipboard } from "@/canvas/clipboard";
+import { clearDeviceData } from "@/canvas/device-data";
 import { t } from "@/i18n/en";
 import { Dialog } from "@/ui/Dialog";
 import { Button, ButtonLink } from "@/ui/kit";
@@ -224,7 +224,7 @@ function SessionsDialog({ action, onClose }: { action: AccountActions["signOutEv
   const { error, pending, run } = useSubmit(action);
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    clearDeviceClipboard();
+    clearDeviceData();
     run();
   };
   return (
@@ -261,7 +261,7 @@ function DeleteDialog({ email, hostedRooms, action, onClose }: { email: string; 
     const form = new FormData(e.currentTarget);
     if (!matches) return setError(copy.deleteEmailMismatch);
     if (!form.get("current_password")) return setError(copy.currentPasswordRequired);
-    clearDeviceClipboard();
+    clearDeviceData();
     run(form);
   };
   return (

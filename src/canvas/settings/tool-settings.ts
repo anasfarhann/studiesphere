@@ -9,7 +9,18 @@ export type ToolSettings = {
   text: { size: number; color: string; font: TextFont; bold: boolean; italic: boolean; underline: boolean };
 };
 
-export const STORAGE_KEY = "ss.tools.v1";
+/**
+ * Settings (sizes, colours, colour presets) are kept on the device per account, under `ss.tools.v1:<user id>`:
+ * another account signing in on the same browser starts from the defaults, and sign-out removes them.
+ */
+const KEY_PREFIX = "ss.tools.v1:";
+/** The old key, shared by every account on the device. It is never read again, only removed. */
+export const LEGACY_STORAGE_KEY = "ss.tools.v1";
+
+/** Device storage key for `owner`'s settings. */
+export function settingsKey(owner: string): string {
+  return KEY_PREFIX + owner;
+}
 
 /** Screen px at 100% zoom. */
 export const SIZE_RANGE: Record<"pen" | "highlighter" | "eraser" | "text", [min: number, max: number]> = {
@@ -127,11 +138,28 @@ export function normalizeSettings(j: unknown): ToolSettings {
   };
 }
 
-/** Defaults overlaid with whatever valid fields storage holds; never throws. */
-export function loadSettings(storage?: Pick<Storage, "getItem">): ToolSettings {
+function defaultStorage(): Storage | undefined {
   try {
-    const s = storage ?? (typeof localStorage === "undefined" ? undefined : localStorage);
-    const raw = s?.getItem(STORAGE_KEY);
+    return typeof localStorage === "undefined" ? undefined : localStorage;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * `owner`'s settings: defaults overlaid with whatever valid fields storage holds; never throws. Without an owner
+ * nothing is read (the defaults). The old device-wide key is removed on the way, so nobody inherits it.
+ */
+export function loadSettings(owner: string | null | undefined, storage?: Pick<Storage, "getItem"> & Partial<Pick<Storage, "removeItem">>): ToolSettings {
+  try {
+    if (!owner) return structuredClone(DEFAULT_SETTINGS);
+    const s = storage ?? defaultStorage();
+    try {
+      s?.removeItem?.(LEGACY_STORAGE_KEY);
+    } catch {
+      // Storage refused: the old key just stays unread.
+    }
+    const raw = s?.getItem(settingsKey(owner));
     if (!raw) return structuredClone(DEFAULT_SETTINGS);
     return normalizeSettings(JSON.parse(raw));
   } catch {
@@ -139,11 +167,28 @@ export function loadSettings(storage?: Pick<Storage, "getItem">): ToolSettings {
   }
 }
 
-export function saveSettings(s: ToolSettings, storage?: Pick<Storage, "setItem">): void {
+/** Stores `owner`'s settings. Without an owner nothing is written (they last as long as the canvas). Never throws. */
+export function saveSettings(owner: string | null | undefined, s: ToolSettings, storage?: Pick<Storage, "setItem">): void {
+  if (!owner) return;
   try {
-    const st = storage ?? (typeof localStorage === "undefined" ? undefined : localStorage);
-    st?.setItem(STORAGE_KEY, JSON.stringify(s));
+    (storage ?? defaultStorage())?.setItem(settingsKey(owner), JSON.stringify(s));
   } catch {
     // Private mode or quota: settings simply don't persist.
+  }
+}
+
+/** Removes every account's settings from the device, and the old shared key (before sign-out). Never throws. */
+export function clearToolSettings(storage?: Pick<Storage, "key" | "length" | "removeItem">): void {
+  try {
+    const s = storage ?? defaultStorage();
+    if (!s) return;
+    const keys: string[] = [];
+    for (let i = 0; i < s.length; i++) {
+      const k = s.key(i);
+      if (k !== null && (k === LEGACY_STORAGE_KEY || k.startsWith(KEY_PREFIX))) keys.push(k);
+    }
+    for (const k of keys) s.removeItem(k);
+  } catch {
+    // Storage unavailable: nothing was stored.
   }
 }

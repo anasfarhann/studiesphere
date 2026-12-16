@@ -26,6 +26,8 @@ declare global {
 const noop = () => {};
 const DEMO_STARTED = 0;
 const subscribeNone = () => noop;
+/** The dev canvas's stand-in for the signed-in person (their clipboard and tool settings are kept under it). */
+const DEV_USER = "dev-user";
 const readSearch = () => window.location.search;
 
 /** `?demo=notices`: a photo, a file and a recording notice at once, to check how they stack (e2e). */
@@ -136,6 +138,8 @@ export function DevCanvas() {
   const [store] = useState(() => new SessionElementStore());
   const [queue] = useState(() => new MemoryOfflineQueue(DEV_PAGE));
   const [snapshots] = useState(() => new MemorySnapshotStore());
+  // The signed-in person a real page would pass; `?user=<id>` stands in for another account on the same browser (e2e).
+  const [userId] = useState(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("user")) || DEV_USER);
   const [attachments] = useState(() => ({
     service: new AttachmentService(memoryAttachmentStorage()),
     ownerId: "dev-owner",
@@ -158,5 +162,5 @@ export function DevCanvas() {
   const extra: ReactNode = demo === "notices" ? <DemoNotices /> : null;
   // `?demo=title`: the title pill a real page shows, to check how the top bar wraps around it.
   const header: ReactNode = demo === "title" ? <CanvasTitlePill backHref="/dev/folder" title="Page · 7 Dec" folder="Quick notes" pageId={DEV_PAGE} /> : undefined;
-  return <PersistentCanvas pageId={DEV_PAGE} store={store} queue={queue} attachments={attachments} snapshots={snapshots} header={header} extraNotices={extra} preview={preview} />;
+  return <PersistentCanvas pageId={DEV_PAGE} store={store} queue={queue} attachments={attachments} snapshots={snapshots} header={header} extraNotices={extra} preview={preview} userId={userId} />;
 }

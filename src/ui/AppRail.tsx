@@ -12,7 +12,7 @@ import { SideNav, SideNavItem, SideNavSection } from "@astryxdesign/core/SideNav
 import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
 import { NewMenu } from "@/features/library/NewMenu";
-import { clearDeviceClipboard } from "@/canvas/clipboard";
+import { clearDeviceData } from "@/canvas/device-data";
 import { t } from "@/i18n/en";
 import { IconButton } from "./Button";
 import { Icon, type IconName } from "./icons";
@@ -47,7 +47,7 @@ const DESTINATIONS: Dest[] = [
   { href: "/app/quiz", label: t("navQuiz"), icon: "trophy", on: (a) => a === "quiz" },
 ];
 
-/** Account panel in an Astryx Popover: the signed-in email, a link to Settings, and sign-out (which first clears the device clipboard). */
+/** Account panel in an Astryx Popover: the signed-in email, a link to Settings, and sign-out (which first clears what the canvas keeps on this device: the clipboard and tool settings). */
 function AccountMenu({ account, trigger, onNavigate }: { account?: RailAccount; trigger: ReactElement; onNavigate: () => void }) {
   const [open, setOpen] = useState(false);
   return (
@@ -58,7 +58,7 @@ function AccountMenu({ account, trigger, onNavigate }: { account?: RailAccount; 
             <>
               <Text type="supporting" maxLines={1}>{account.email}</Text>
               <Button href="/app/settings" variant="secondary" size="lg" label={t("navSettings")} onClick={() => { setOpen(false); onNavigate(); }} width="100%" className={styles.item} />
-              <form action={account.signOut} onSubmit={() => clearDeviceClipboard()} className={styles.menuForm}>
+              <form action={account.signOut} onSubmit={() => clearDeviceData()} className={styles.menuForm}>
                 <Button type="submit" variant="primary" size="lg" label={t("signOut")} width="100%" className={styles.item} />
               </form>
             </>
