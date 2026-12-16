@@ -4,7 +4,7 @@ import { Providers } from "@/app/providers";
 import { planCopy as c } from "./copy";
 import { GB, PRO_PRICE } from "./limits";
 import { formatPlanDate, PlanSection } from "./PlanSection";
-import type { MyPlan, RedeemState } from "./types";
+import type { CheckoutNotice, CheckoutState, MyPlan, RedeemState } from "./types";
 
 type Redeem = (prev: RedeemState, form: FormData) => Promise<RedeemState>;
 
@@ -120,5 +120,45 @@ describe("promo code", () => {
 
   it("formats dates as the day in Kuala Lumpur", () => {
     expect(formatPlanDate("2027-03-11T17:00:00Z")).toBe("12 March 2027");
+  });
+});
+
+describe("buying Pro", () => {
+  type Checkout = (prev: CheckoutState) => Promise<CheckoutState>;
+
+  function renderBuy(plan: MyPlan, checkout = vi.fn<Checkout>(async () => null), notice: CheckoutNotice | null = null) {
+    render(<PlanSection plan={plan} redeem={vi.fn<Redeem>(async () => null)} checkout={checkout} notice={notice} />, {
+      wrapper: ({ children }) => <Providers mode="light">{children}</Providers>,
+    });
+    return checkout;
+  }
+
+  it("puts a buy button on the Pro card for a Free person, in place of 'coming soon'", async () => {
+    const checkout = renderBuy(freePlan);
+    const button = planCard("Pro").getByRole("button", { name: c.buy(PRO_PRICE.launch) });
+    expect(planCard("Pro").getByText(c.buyNote)).toBeInTheDocument();
+    expect(planCard("Pro").queryByText(c.proSoon)).toBeNull();
+    expect(screen.queryByText(c.buySoon)).toBeNull();
+    fireEvent.click(button);
+    await waitFor(() => expect(checkout).toHaveBeenCalled());
+  });
+
+  it("shows why checkout couldn't open", async () => {
+    renderBuy(freePlan, vi.fn<Checkout>(async () => ({ error: c.checkoutErrors.failed })));
+    fireEvent.click(planCard("Pro").getByRole("button", { name: c.buy(PRO_PRICE.launch) }));
+    expect(await screen.findByText(c.checkoutErrors.failed)).toBeInTheDocument();
+  });
+
+  it("offers no buy button to someone already on Pro", () => {
+    renderBuy(proPlan);
+    expect(planCard("Pro").queryByRole("button")).toBeNull();
+  });
+
+  it("says how the payment went when CHIP sends the person back", () => {
+    renderBuy({ ...proPlan, proUntil: null, paidPro: true }, undefined, "paid");
+    expect(screen.getByText(c.notice.paid)).toBeInTheDocument();
+    cleanup();
+    renderBuy(freePlan, undefined, "failed");
+    expect(screen.getByText(c.notice.failed)).toBeInTheDocument();
   });
 });

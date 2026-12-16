@@ -563,6 +563,39 @@ export type Database = {
         };
         Relationships: [];
       };
+      pro_payments: {
+        Row: {
+          id: string;
+          user_id: string;
+          chip_purchase_id: string | null;
+          amount_cents: number;
+          currency: string;
+          status: "created" | "paid" | "failed";
+          created_at: string;
+          paid_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          chip_purchase_id?: string | null;
+          amount_cents: number;
+          currency?: string;
+          status?: "created" | "paid" | "failed";
+          created_at?: string;
+          paid_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          chip_purchase_id?: string | null;
+          amount_cents?: number;
+          currency?: string;
+          status?: "created" | "paid" | "failed";
+          created_at?: string;
+          paid_at?: string | null;
+        };
+        Relationships: [];
+      };
     };
     Views: { [_ in never]: never };
     Functions: {
@@ -632,6 +665,7 @@ export type Database = {
         }[];
       };
       redeem_promo_code: { Args: { p_code: string }; Returns: string };
+      mark_pro_paid: { Args: { p_payment: string; p_chip_purchase: string; p_amount_cents: number }; Returns: boolean };
       admin_create_promo_codes: { Args: { p_count: number; p_months: number; p_note?: string | null }; Returns: string[] };
       admin_list_promo_codes: {
         Args: { p_limit?: number };

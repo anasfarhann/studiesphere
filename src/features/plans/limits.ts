@@ -6,8 +6,11 @@ export const PLAN_LIMITS = {
   pro: { pages: Infinity, decks: Infinity, quizDecks: Infinity, questionsPerQuizDeck: 100, storageBytes: 10 * GB, sharing: true },
 } as const;
 
-/** Shown on the Pro plan card (launch price, regular price struck through); buying Pro comes later. */
-export const PRO_PRICE = { regular: "RM29", launch: "RM19.90" } as const;
+/**
+ * Shown on the Pro plan card (launch price, regular price struck through). `launchSen` is what checkout charges,
+ * in sen (RM19.90 = 1990); keep it and `launch` in step.
+ */
+export const PRO_PRICE = { regular: "RM29", launch: "RM19.90", launchSen: 1990 } as const;
 
 /** Promo codes give whole months of Pro. */
 export const PROMO_MONTH_OPTIONS = [1, 3, 6, 12] as const;

@@ -27,7 +27,7 @@ export const planCopy = {
   proName: "Pro",
   freePrice: "RM0",
   freeNote: "To try it out",
-  proNote: "Launch price · one-off payment",
+  proNote: "Launch price · pay once, Pro for good",
   usualPrice: "Usual price",
   notIncluded: "Not included: ",
   featurePages: (n: number) => (Number.isFinite(n) ? `${n} pages` : "Unlimited pages"),
@@ -44,6 +44,20 @@ export const planCopy = {
   active: "Active",
   activeUntil: (date: string) => `Active until ${date}`,
   buySoon: "Buying Pro in the app is coming soon. For now, Pro comes with a promo code.",
+
+  buy: (price: string) => `Get Pro for ${price}`,
+  buyNote: "You pay once on CHIP's secure page, by FPX online banking, DuitNow QR, e-wallet or card.",
+  checkoutErrors: {
+    off: "Buying Pro isn't open yet. You can redeem a promo code below.",
+    no_email: "Your account needs an email address before you can buy Pro.",
+    already_pro: "You already have Pro.",
+    failed: "Couldn't open checkout. Try again in a moment.",
+  },
+  notice: {
+    paid: "Payment received. You're on Pro.",
+    pending: "Your payment isn't confirmed yet. If you paid, Pro shows here within a few minutes.",
+    failed: "The payment didn't go through. You can try again.",
+  },
 
   promoTitle: "Have a promo code?",
   redeemLabel: "Promo code",

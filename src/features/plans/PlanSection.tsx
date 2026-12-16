@@ -10,7 +10,7 @@ import { Button } from "@/ui/kit";
 import { forwardedAttrs, nativeInputProps } from "@/ui/nativeProps";
 import { planCopy as c } from "./copy";
 import { formatStorage, PLAN_LIMITS, PRO_PRICE } from "./limits";
-import type { MyPlan, RedeemState } from "./types";
+import type { CheckoutNotice, CheckoutState, MyPlan, RedeemState } from "./types";
 import styles from "./PlanSection.module.css";
 
 const dayFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kuala_Lumpur" });
@@ -132,11 +132,40 @@ function PlanCard({
   );
 }
 
+/** The Pro card's buy button: a form whose action sends the person to CHIP's checkout. */
+function BuyPro({ checkout }: { checkout: (prev: CheckoutState) => Promise<CheckoutState> }) {
+  const [state, start, pending] = useActionState(checkout, null);
+  return (
+    <VStack gap={2}>
+      <form action={start}>
+        <Button type="submit" size="lg" disabled={pending}>
+          {c.buy(PRO_PRICE.launch)}
+        </Button>
+      </form>
+      <span className={styles.muted}>{c.buyNote}</span>
+      {state && "error" in state && <Banner status="error" title={state.error} role="alert" />}
+    </VStack>
+  );
+}
+
+const NOTICE_STATUS = { paid: "success", pending: "info", failed: "error" } as const;
+
 /**
  * Settings > Plan: which plan the person is on, what they use, Free and Pro as two plan cards, and a promo code
- * ticket. Buying Pro comes later, so no card has a buy button.
+ * ticket. With `checkout` (set only when CHIP is configured) a Free person can buy Pro from its card; `notice` says
+ * how a payment went when CHIP sends them back.
  */
-export function PlanSection({ plan, redeem }: { plan: MyPlan; redeem: (prev: RedeemState, form: FormData) => Promise<RedeemState> }) {
+export function PlanSection({
+  plan,
+  redeem,
+  checkout,
+  notice,
+}: {
+  plan: MyPlan;
+  redeem: (prev: RedeemState, form: FormData) => Promise<RedeemState>;
+  checkout?: (prev: CheckoutState) => Promise<CheckoutState>;
+  notice?: CheckoutNotice | null;
+}) {
   const [code, setCode] = useState("");
   const [state, submit, pending] = useActionState(async (prev: RedeemState, form: FormData) => {
     const r = await redeem(prev, form);
@@ -152,6 +181,7 @@ export function PlanSection({ plan, redeem }: { plan: MyPlan; redeem: (prev: Red
 
   return (
     <VStack gap={6} className={styles.root}>
+      {notice && <Banner status={NOTICE_STATUS[notice]} title={c.notice[notice]} role={notice === "failed" ? "alert" : "status"} />}
       <p className={styles.statusLine}>
         <strong className={styles.statusStrong}>{plan.isPro ? c.statusPro : c.statusFree}</strong>
         {until && c.statusUntil(until)}
@@ -209,6 +239,8 @@ export function PlanSection({ plan, redeem }: { plan: MyPlan; redeem: (prev: Red
                 <CheckCircleIcon />
                 {until ? c.activeUntil(until) : c.active}
               </span>
+            ) : checkout ? (
+              <BuyPro checkout={checkout} />
             ) : (
               <span className={styles.muted}>{c.proSoon}</span>
             )
@@ -246,9 +278,11 @@ export function PlanSection({ plan, redeem }: { plan: MyPlan; redeem: (prev: Red
           </span>
         </form>
         {state && "ok" in state && <Banner status="success" title={c.redeemed(formatPlanDate(state.proUntil))} role="status" />}
-        <Text as="p" type="supporting" color="secondary">
-          {c.buySoon}
-        </Text>
+        {!checkout && (
+          <Text as="p" type="supporting" color="secondary">
+            {c.buySoon}
+          </Text>
+        )}
       </VStack>
     </VStack>
   );

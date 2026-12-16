@@ -12,3 +12,9 @@ export type MyPlan = {
 };
 
 export type RedeemState = { error: string } | { ok: true; proUntil: string } | null;
+
+/** Starting checkout either sends the person to CHIP (a redirect) or comes back with why it couldn't. */
+export type CheckoutState = { error: string } | null;
+
+/** The notice Settings > Plan shows after CHIP sends the person back. */
+export type CheckoutNotice = "paid" | "pending" | "failed";
