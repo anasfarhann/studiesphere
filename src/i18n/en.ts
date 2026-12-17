@@ -387,7 +387,7 @@ export const en = {
   settingsThemeFailed: "Your theme could not be saved. Check your connection and try again.",
   settingsShortcuts: "Shortcuts",
   shortcutsIntro:
-    "Choose a key and a finger tap for each action on a note page. Keys need a keyboard; finger taps work on a touchscreen. They're kept on this device for your account.",
+    "You have two shortcuts on a note page. Pick what each one does, then give it a finger tap, a key, or both. Keys need a keyboard; finger taps work on a touchscreen. They're kept on this device for your account.",
   shortcutUndo: "Undo",
   shortcutRedo: "Redo",
   shortcutEraserSwap: "Swap to the eraser and back",
@@ -408,6 +408,9 @@ export const en = {
   shortcutTapFor: "Finger tap for {action}",
   shortcutTapChoiceFor: "Finger tap for {action}: {tap}",
   shortcutColumnTap: "Finger tap",
+  shortcutActionFor: "Action for shortcut {n}",
+  shortcutActionChoice: "Shortcut {n} runs {action}",
+  shortcutActionInUse: "Used by the other shortcut",
   shortcutColumnKey: "Key",
   shortcutColumnAction: "Action",
   shortcutTapNone: "No tap",

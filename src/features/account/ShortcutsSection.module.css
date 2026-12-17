@@ -1,7 +1,7 @@
 /*
  * Settings > Shortcuts, tokens only. One grid for the whole list, and every row takes its columns from it (subgrid),
  * so the tap menus, keys and buttons line up from row to row whatever each row holds: finger tap and key on the
- * left, the action they run on the right. A row with no key keeps an empty Clear slot.
+ * left, the menu for the action they run on the right. A row with no key keeps an empty Clear slot.
  * The key button shows the key itself, which keeps the left side narrow enough for an iPad card.
  */
 .frame {
@@ -52,6 +52,8 @@
 
 .key {
   grid-column: 2;
+  /* Wide enough for a three-key combo, so setting a longer key doesn't widen the column. */
+  min-inline-size: calc(var(--spacing-12) * 3);
 }
 
 .keyHead {
@@ -63,9 +65,11 @@
   min-inline-size: var(--spacing-11);
 }
 
+/* The action menus fill their column up to a cap, so both rows' menus are the same width. */
 .action {
   grid-column: 4;
   min-inline-size: 0;
+  max-inline-size: calc(var(--spacing-12) * 6);
 }
 
 .problem {
@@ -79,7 +83,7 @@
 }
 
 /*
- * A narrow card (a phone): the action's name goes on top, then the tap menu, then the key and its Clear button.
+ * A narrow card (a phone): the action menu goes on top, then the tap menu, then the key and its Clear button.
  * The columns still come from the one grid, so the key buttons line up between rows.
  */
 @container (max-width: 30rem) {
@@ -94,6 +98,7 @@
   .action {
     grid-column: 1 / -1;
     grid-row: 1;
+    max-inline-size: none;
   }
 
   .tap {
