@@ -24,11 +24,12 @@ const press = (key: string, mods: { meta?: boolean; ctrl?: boolean; shift?: bool
 });
 
 describe("shortcuts", () => {
-  it("defaults: Cmd/Ctrl+Z and a three-finger tap undo, Cmd/Ctrl+Shift+Z redoes, a two-finger tap and Cmd/Ctrl+E swap the eraser", () => {
+  it("defaults: Cmd/Ctrl+Z and a three-finger tap undo, a two-finger tap and Cmd/Ctrl+E swap the eraser, Redo has none", () => {
     const s = DEFAULT_SHORTCUTS;
     expect(actionForKey(s, press("z", { meta: true }))).toBe("undo");
     expect(actionForKey(s, press("z", { ctrl: true }))).toBe("undo");
-    expect(actionForKey(s, press("Z", { meta: true, shift: true }))).toBe("redo");
+    expect(actionForKey(s, press("Z", { meta: true, shift: true }))).toBeNull();
+    expect(s.redo).toEqual({ key: null, gesture: null });
     expect(actionForKey(s, press("e", { meta: true }))).toBe("eraserSwap");
     expect(actionForKey(s, press("z"))).toBeNull();
     expect(actionForGesture(s, "twoFingerTap")).toBe("eraserSwap");
@@ -82,9 +83,22 @@ describe("shortcuts", () => {
     expect(s.undo.key).toBeNull();
     expect(actionForGesture(s, "twoFingerTap")).toBe("hand");
     expect(s.eraserSwap.gesture).toBeNull();
-    const both = normalizeShortcuts({ pen: { key: { key: "q" } }, text: { key: { key: "q" } } });
+    const off = { key: null, gesture: null };
+    const both = normalizeShortcuts({ undo: off, eraserSwap: off, pen: { key: { key: "q" } }, text: { key: { key: "q" } } });
     expect(both.pen.key?.key).toBe("q");
     expect(both.text.key).toBeNull();
+  });
+
+  it("keeps two actions with triggers at most, finger taps first, as Settings shows two rows", () => {
+    // An older save: Redo still has Cmd/Ctrl+Shift+Z beside the two defaults.
+    const old = normalizeShortcuts({ redo: { key: { key: "z", mod: true, shift: true }, gesture: null } });
+    expect(old.redo).toEqual({ key: null, gesture: null });
+    expect(old.undo).toEqual(DEFAULT_SHORTCUTS.undo);
+    expect(old.eraserSwap).toEqual(DEFAULT_SHORTCUTS.eraserSwap);
+    const keysOnly = normalizeShortcuts({ undo: { key: { key: "z", mod: true }, gesture: null }, pen: { key: { key: "p" } } });
+    expect(keysOnly.eraserSwap.gesture).toBe("twoFingerTap");
+    expect(keysOnly.undo.key?.key).toBe("z");
+    expect(keysOnly.pen).toEqual({ key: null, gesture: null });
   });
 
   it("is kept per account and removed with the device data", () => {
@@ -98,7 +112,7 @@ describe("shortcuts", () => {
         return store.size;
       },
     };
-    const mine = withBinding(DEFAULT_SHORTCUTS, "pen", { key: { key: "p", mod: false, shift: false, alt: false } });
+    const mine = withBinding(withBinding(DEFAULT_SHORTCUTS, "eraserSwap", { key: null, gesture: null }), "pen", { key: { key: "p", mod: false, shift: false, alt: false } });
     saveShortcuts("u1", mine, storage);
     expect(store.has(shortcutsKey("u1"))).toBe(true);
     expect(loadShortcuts("u1", storage).pen.key?.key).toBe("p");

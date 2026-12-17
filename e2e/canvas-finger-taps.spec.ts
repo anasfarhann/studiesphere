@@ -57,10 +57,15 @@ test("a three-finger tap undoes the last stroke", async ({ page }) => {
 
 test("a shortcut set in Settings works on the canvas", async ({ page }) => {
   await page.goto("/dev/settings");
+  await page.waitForLoadState("networkidle"); // a click before hydration does nothing
+  // The second shortcut runs the lasso instead of the eraser swap, then takes Shift+L.
+  await page.getByRole("button", { name: /^Shortcut 2 runs / }).click();
+  await page.getByRole("menuitemradio", { name: /^Select \(lasso\)/ }).click();
   const lasso = page.getByTestId("shortcut-lasso");
-  await lasso.getByRole("button", { name: "Set a key for Select (lasso)" }).click();
+  await lasso.getByRole("button", { name: "Change the key for Select (lasso)" }).click();
   await page.keyboard.press("Shift+L");
   await expect(lasso.getByRole("button", { name: "Change the key for Select (lasso)" })).toBeVisible();
+  await expect(lasso.getByText("Press keys now")).toHaveCount(0);
 
   await page.goto("/dev/canvas");
   await page.waitForFunction(() => (window as unknown as EditorHook).__editor !== undefined);

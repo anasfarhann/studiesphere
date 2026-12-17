@@ -472,7 +472,8 @@ describe("Editor history and eraser", () => {
     });
   });
 
-  it("Ctrl+Z undoes a stroke and Shift+Ctrl+Z redoes it", () => {
+  it("Ctrl+Z undoes a stroke, and Shift+Ctrl+Z redoes it once Redo has that key", () => {
+    editor.setShortcuts({ ...DEFAULT_SHORTCUTS, eraserSwap: { key: null, gesture: null }, redo: { key: { key: "z", mod: true, shift: true, alt: false }, gesture: null } });
     drag(1, "mouse", [[10, 10], [60, 10]]);
     expect(editor.scene.all()).toHaveLength(1);
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true }));
@@ -682,7 +683,7 @@ describe("Editor history and eraser", () => {
   it("picks up shortcuts saved in Settings for the same account", () => {
     editor.destroy();
     editor = new Editor(canvas, { elements: [], owner: "u1", renderer: { raf: (cb: () => void) => frames.push(cb), caf: () => {}, createPath: () => new FakePath() as unknown as Path2D } });
-    saveShortcuts("u1", { ...DEFAULT_SHORTCUTS, hand: { key: { key: "h", mod: false, shift: false, alt: false }, gesture: null } });
+    saveShortcuts("u1", { ...DEFAULT_SHORTCUTS, eraserSwap: { key: null, gesture: null }, hand: { key: { key: "h", mod: false, shift: false, alt: false }, gesture: null } });
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "h" }));
     expect(editor.tool).toBe("hand");
     // Another account's save is not this editor's.

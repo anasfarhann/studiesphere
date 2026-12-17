@@ -21,7 +21,7 @@ const none: Binding = { key: null, gesture: null };
 
 export const DEFAULT_SHORTCUTS: Shortcuts = {
   undo: { key: combo("z", true), gesture: "threeFingerTap" },
-  redo: { key: combo("z", true, true), gesture: null },
+  redo: none,
   eraserSwap: { key: combo("e", true), gesture: "twoFingerTap" },
   pen: none,
   highlighter: none,
@@ -103,9 +103,19 @@ function readCombo(v: unknown): KeyCombo | null {
   return c.mod && RESERVED_WITH_MOD.has(c.key) ? null : c;
 }
 
+/** Settings shows two rows, so at most this many actions have a key or a finger tap. */
+export const MAX_BOUND_ACTIONS = 2;
+
+/** Whether `action` has a key or a finger tap. */
+export function isBound(s: Shortcuts, action: ShortcutAction): boolean {
+  return s[action].key !== null || s[action].gesture !== null;
+}
+
 /**
  * Defaults for actions storage doesn't mention; stored values (an empty trigger included) for the rest, when valid.
- * A trigger used twice stays with a stored action over a default, then with the earlier action.
+ * A trigger used twice stays with a stored action over a default, then with the earlier action. Past
+ * MAX_BOUND_ACTIONS, actions with a finger tap stay first, then the earlier ones; the rest lose their triggers
+ * (older saves gave Redo a key as well as Undo and the eraser swap).
  */
 export function normalizeShortcuts(j: unknown): Shortcuts {
   const out = structuredClone(DEFAULT_SHORTCUTS);
@@ -125,6 +135,9 @@ export function normalizeShortcuts(j: unknown): Shortcuts {
     if (b.gesture && findClash(taken, b.gesture)) b.gesture = null;
     taken[a] = b;
   }
+  const bound = SHORTCUT_ACTIONS.filter((a) => isBound(out, a));
+  const kept = [...bound.filter((a) => out[a].gesture), ...bound.filter((a) => !out[a].gesture)].slice(0, MAX_BOUND_ACTIONS);
+  for (const a of bound) if (!kept.includes(a)) out[a] = { key: null, gesture: null };
   return out;
 }
 
