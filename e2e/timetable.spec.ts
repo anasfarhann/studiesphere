@@ -57,7 +57,14 @@ for (const w of [390, 1280]) {
     await expect(dlg).toBeVisible();
     for (const label of ["Title", "Starts", "Ends", "Location"]) await expect(dlg.getByLabel(label, { exact: true })).toBeVisible();
     // Astryx Selector: the trigger is the labelled combobox (its list carries the same label).
-    for (const label of ["Day", "Folder"]) await expect(dlg.getByRole("combobox", { name: label, exact: true })).toBeVisible();
+    await expect(dlg.getByRole("combobox", { name: "Notes folder", exact: true })).toBeVisible();
+    // Seven day chips in one row, each a finger tall; the add button is in view without scrolling.
+    const chips = dlg.getByRole("group", { name: "Days" }).locator("label");
+    await expect(chips).toHaveCount(7);
+    const tops = await chips.evaluateAll((els) => els.map((el) => [Math.round(el.getBoundingClientRect().y), el.getBoundingClientRect().height]));
+    expect(new Set(tops.map(([y]) => y)).size).toBe(1);
+    for (const [, height] of tops) expect(height).toBeGreaterThanOrEqual(44);
+    await expect(dlg.getByRole("button", { name: "Add class", exact: true })).toBeInViewport({ ratio: 1 });
     await expect(dlg.getByRole("radiogroup", { name: "Colour" }).getByRole("radio")).toHaveCount(6);
     const box = await dlg.boundingBox();
     expect(box!.x).toBeGreaterThanOrEqual(0);
@@ -89,7 +96,7 @@ test("phone: Add class is a 44px target and the dialog keeps unsaved text when t
   await add.click();
   const dlg = page.getByRole("dialog", { name: "Add class" });
   await page.waitForTimeout(500); // the dialog scales in; measure it at rest
-  // Each colour option (a direct child of the radio group) is a 44px row.
+  // Each colour option (a direct child of the radio group) is a 44px target.
   for (const o of await dlg.getByRole("radiogroup", { name: "Colour" }).locator(":scope > *").all()) {
     expect((await o.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
@@ -215,4 +222,13 @@ test.describe("weeks", () => {
       expect(await noOverflow(page)).toBe(true);
     });
   }
+});
+
+test("the New menu's Add class link opens the dialog, and closing it clears the address", async ({ page }) => {
+  await page.goto(`${url}&add=1`);
+  const dlg = page.getByRole("dialog", { name: "Add class" });
+  await expect(dlg).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dlg).toHaveCount(0);
+  await expect(page).not.toHaveURL(/add=1/);
 });

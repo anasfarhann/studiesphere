@@ -32,7 +32,8 @@
   position: fixed;
   inset: 0;
   z-index: 40;
-  padding: max(var(--spacing-6), env(safe-area-inset-top)) max(var(--spacing-10), env(safe-area-inset-right)) max(var(--spacing-6), env(safe-area-inset-bottom)) max(var(--spacing-10), env(safe-area-inset-left));
+  gap: clamp(var(--spacing-2), 2.5vh, var(--spacing-6));
+  padding: max(clamp(var(--spacing-3), 3vh, var(--spacing-6)), env(safe-area-inset-top)) max(var(--spacing-10), env(safe-area-inset-right)) max(clamp(var(--spacing-3), 3vh, var(--spacing-6)), env(safe-area-inset-bottom)) max(var(--spacing-10), env(safe-area-inset-left));
   overflow-y: auto;
   background: var(--color-background-body);
 }
@@ -110,13 +111,13 @@
 }
 
 .stage .question h2 {
-  font-size: clamp(var(--spacing-8), 4.6vw, calc(var(--spacing-12) * 2));
+  font-size: clamp(var(--spacing-6), min(4.6vw, 7.5vh), calc(var(--spacing-12) * 2));
   line-height: 1.15;
   text-wrap: balance;
 }
 
 .stage .question [role="timer"] > :last-child {
-  font-size: clamp(var(--spacing-8), 4vw, calc(var(--spacing-10) * 2));
+  font-size: clamp(var(--spacing-6), min(4vw, 7vh), calc(var(--spacing-10) * 2));
   line-height: 1;
 }
 
@@ -128,20 +129,20 @@
 .stage .tile {
   display: grid;
   align-items: center;
-  min-block-size: clamp(var(--spacing-12), 14vh, calc(var(--spacing-12) * 3));
-  padding: var(--spacing-3) var(--spacing-6);
+  min-block-size: clamp(var(--spacing-12), 13vh, calc(var(--spacing-12) * 3));
+  padding: var(--spacing-2) var(--spacing-6);
 }
 
 .stage .tile p {
-  font-size: clamp(var(--spacing-6), 2.6vw, calc(var(--spacing-12) * 1.25));
+  font-size: clamp(var(--spacing-5), min(2.6vw, 4.5vh), calc(var(--spacing-12) * 1.25));
   line-height: 1.2;
 }
 
 .stage .letter {
-  min-inline-size: clamp(var(--spacing-10), 4vw, calc(var(--spacing-10) * 2));
-  block-size: clamp(var(--spacing-10), 4vw, calc(var(--spacing-10) * 2));
+  min-inline-size: clamp(var(--spacing-8), min(4vw, 7vh), calc(var(--spacing-10) * 2));
+  block-size: clamp(var(--spacing-8), min(4vw, 7vh), calc(var(--spacing-10) * 2));
   border-radius: var(--radius-element);
-  font-size: clamp(var(--spacing-5), 2.2vw, var(--spacing-12));
+  font-size: clamp(var(--spacing-4), min(2.2vw, 4vh), var(--spacing-12));
 }
 
 /* The letter badge keeps one width so the choice texts line up. */

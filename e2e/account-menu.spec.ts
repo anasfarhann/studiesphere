@@ -5,10 +5,8 @@ for (const width of [390, 1280]) {
   test(`account panel buttons are the same width at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/dev/admin");
-    // From 1024px the sidebar is docked beside the page; narrower screens open it from the menu button.
-    if (width < 1024) await page.getByRole("button", { name: "Open menu" }).click();
     await expect(async () => {
-      await page.getByRole("button", { name: "Settings" }).first().click();
+      await page.getByRole("button", { name: "Settings" }).filter({ visible: true }).first().click();
       await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible({ timeout: 1000 });
     }).toPass();
     const settings = await page.getByRole("link", { name: "Settings" }).last().boundingBox();

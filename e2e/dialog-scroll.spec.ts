@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 const url = "/dev/timetable?at=2026-12-09T10:40";
 
-/** The class dialog at a short viewport: taller than the screen, its body scrolls while the header stays in view. */
+/** The class dialog at a short viewport: taller than the screen, its body scrolls while the header and Save stay in view. */
 async function expectScrollsToSave(page: Page, open: () => Promise<void>, dialogName: string, saveName: string, fill?: string, oneDate = false) {
   await open();
   const dlg = page.getByRole("dialog", { name: dialogName });
@@ -10,10 +10,10 @@ async function expectScrollsToSave(page: Page, open: () => Promise<void>, dialog
   await page.waitForTimeout(500); // the dialog scales in; measure it at rest
   if (fill) await dlg.getByLabel("Title").fill(fill);
   if (oneDate) {
-    // One date swaps Day for the date field; the body must still scroll to Save.
+    // One date swaps Day for the date field; the body must still scroll.
     await dlg.getByRole("radio", { name: "One date" }).click();
     await expect(dlg.getByLabel("Date", { exact: true }).and(page.locator("input:not([type=hidden])"))).toBeVisible();
-    await expect(dlg.getByRole("combobox", { name: "Day" })).toHaveCount(0);
+    await expect(dlg.getByRole("group", { name: "Days" })).toHaveCount(0);
     await dlg.getByLabel("Title").scrollIntoViewIfNeeded();
   }
   const viewport = page.viewportSize()!;
@@ -24,14 +24,14 @@ async function expectScrollsToSave(page: Page, open: () => Promise<void>, dialog
 
   const save = dlg.getByRole("button", { name: saveName, exact: true });
   const close = dlg.getByRole("button", { name: /close/i });
-  // At this height the Save button starts below the dialog's visible area.
-  const before = (await save.boundingBox())!;
-  expect(before.y + before.height).toBeGreaterThan(box.y + box.height);
-
-  await save.scrollIntoViewIfNeeded();
-  const after = (await save.boundingBox())!;
-  expect(after.y).toBeGreaterThanOrEqual(box.y);
-  expect(after.y + after.height).toBeLessThanOrEqual(box.y + box.height);
+  // Save is in view from the start, under the scrolling fields.
+  await expect(save).toBeInViewport({ ratio: 1 });
+  // The last field (the colours) starts below the visible part and scrolls into it, above Save.
+  const last = dlg.getByRole("radiogroup", { name: "Colour" });
+  await last.scrollIntoViewIfNeeded();
+  const [lastBox, saveBox] = [(await last.boundingBox())!, (await save.boundingBox())!];
+  expect(lastBox.y + lastBox.height).toBeLessThanOrEqual(saveBox.y);
+  expect(saveBox.y + saveBox.height).toBeLessThanOrEqual(box.y + box.height);
   // The header (title and close) is still in view after the body scrolled.
   await expect(dlg.getByRole("heading", { name: dialogName })).toBeInViewport();
   await expect(close).toBeInViewport();
@@ -50,7 +50,7 @@ for (const viewport of [
   test.describe(`dialog taller than a ${viewport.width}x${viewport.height} viewport`, () => {
     test.use({ viewport });
 
-    test("Edit class: the body scrolls to Save under a fixed header", async ({ page }) => {
+    test("Edit class: the body scrolls between a fixed header and Save", async ({ page }) => {
       await page.goto(url);
       await expectScrollsToSave(
         page,
@@ -64,7 +64,7 @@ for (const viewport of [
       );
     });
 
-    test("Add class: the body scrolls to the add button under a fixed header", async ({ page }) => {
+    test("Add class: the body scrolls between a fixed header and the add button", async ({ page }) => {
       await page.goto(url);
       await expectScrollsToSave(
         page,
@@ -78,7 +78,7 @@ for (const viewport of [
       );
     });
 
-    test("Add class, One date: the body still scrolls to the add button under a fixed header", async ({ page }) => {
+    test("Add class, One date: the body still scrolls between a fixed header and the add button", async ({ page }) => {
       await page.goto(url);
       await expectScrollsToSave(
         page,

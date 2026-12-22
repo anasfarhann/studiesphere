@@ -60,7 +60,7 @@ test("a Selector list opens over its trigger when feature detection reports no s
   await page.getByRole("button", { name: "Add class" }).click();
   const dlg = page.getByRole("dialog", { name: "Add class" });
   await expect(dlg).toBeVisible();
-  const trigger = dlg.getByRole("combobox", { name: /Day/ }).or(dlg.getByRole("button", { name: /Day/ })).first();
+  const trigger = dlg.getByRole("combobox", { name: "Notes folder" });
   await trigger.click();
   const list = page.getByRole("listbox");
   await expect(list).toBeVisible();

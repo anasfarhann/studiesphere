@@ -125,3 +125,24 @@ test("player question: locking in an answer marks it pressed", async ({ page }) 
   await expect(page.getByRole("button", { name: /Mitochondrion/ })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("Answer locked in")).toBeVisible();
 });
+
+test("the host's question fills a laptop screen, large, and fits without scrolling; a phone keeps the ordinary page", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/dev/quiz?view=host-question", { waitUntil: "networkidle" });
+  const stage = page.locator("[data-stage]");
+  const box = (await stage.boundingBox())!;
+  expect([box.x, box.y, box.width, box.height]).toEqual([0, 0, 1280, 720]);
+  for (const [width, height] of [[1280, 720], [1366, 640], [1024, 768], [834, 1112], [1920, 1080]]) {
+    await page.setViewportSize({ width, height });
+    expect(await stage.evaluate((el) => el.scrollHeight - el.clientHeight), `${width}x${height}`).toBe(0);
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const size = await stage.getByRole("heading", { level: 2 }).evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  expect(size).toBeGreaterThanOrEqual(48);
+  await page.getByRole("button", { name: "Exit full screen" }).click();
+  await expect(stage).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/dev/quiz?view=host-question", { waitUntil: "networkidle" });
+  await expect(stage).toHaveCount(0);
+});

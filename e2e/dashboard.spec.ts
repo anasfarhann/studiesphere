@@ -79,6 +79,7 @@ for (const [w, h] of [[320, 700], [390, 844]]) {
   test(`dashboard page menu sits at the card's bottom-right and opens inside the viewport at ${w}`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await page.goto("/dev/dashboard");
+    await page.waitForLoadState("networkidle"); // a tap before hydration does nothing
     const card = page.getByRole("link", { name: /Cell walls and membranes/ }).locator("..");
     const cb = await card.boundingBox();
     const tb = await page.getByRole("button", { name: "Actions for Cell walls and membranes" }).boundingBox();

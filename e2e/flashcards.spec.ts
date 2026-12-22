@@ -155,3 +155,23 @@ test.describe("on a touch phone", () => {
     await expect(page.getByText("Or swipe the card: right for Good, left for Again.")).toBeVisible();
   });
 });
+
+test("the four ratings hold their words at every width, and Good can be read", async ({ page }) => {
+  for (const width of [320, 390, 834, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/dev/flashcards?view=study", { waitUntil: "networkidle" });
+    await page.keyboard.press("Space");
+    const buttons = page.getByRole("group", { name: /./ }).filter({ has: page.getByRole("button", { name: /Again/ }) }).getByRole("button");
+    await expect(buttons).toHaveCount(4);
+    const spills = await buttons.evaluateAll((els) =>
+      els.flatMap((b) => {
+        const box = b.getBoundingClientRect();
+        return [...b.querySelectorAll("*")]
+          .filter((c) => c.checkVisibility())
+          .map((c) => c.getBoundingClientRect())
+          .filter((r) => r.top < box.top - 1 || r.bottom > box.bottom + 1 || r.left < box.left - 1 || r.right > box.right + 1);
+      }),
+    );
+    expect(spills).toEqual([]);
+  }
+});

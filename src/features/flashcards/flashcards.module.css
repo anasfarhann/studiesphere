@@ -216,9 +216,20 @@
     display: inline-flex;
   }
 
+  /* In a narrow window the ratings have no room for a key as well as their two lines. */
+  .gradeText .keyHint {
+    display: none;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 48rem) {
   .gradeText {
     flex-direction: row;
     gap: var(--spacing-2);
+  }
+
+  .gradeText .keyHint {
+    display: inline-flex;
   }
 }
 

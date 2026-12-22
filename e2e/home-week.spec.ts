@@ -8,11 +8,13 @@ const SHORT_HEADS = ["Mon 14", "Tue 15", "Wed 16", "Thu 17", "Fri 18", "Sat 19"]
 
 const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
-/** Every visible link and button in Up next is at least 44px tall (and buttons 44px wide). */
+/** Every visible link and button on Home is at least 44px tall (and buttons 44px wide). */
 async function expectTargets(page: Page) {
-  const small = await page.getByRole("region", { name: "Up next" }).evaluate((el) =>
+  const small = await page.getByRole("main").evaluate((el) =>
     [...el.querySelectorAll<HTMLElement>("a, button")]
       .filter((c) => c.checkVisibility())
+      // A card's own link is a 1px element whose whole card takes the tap.
+      .filter((c) => c.getBoundingClientRect().width > 1)
       .map((c) => ({ name: c.getAttribute("aria-label") ?? c.textContent, box: c.getBoundingClientRect(), button: c.tagName === "BUTTON" }))
       .filter(({ box, button }) => box.height < 44 || (button && box.width < 44))
       .map(({ name, box }) => `${name} ${box.width}x${box.height}`),
@@ -23,7 +25,7 @@ async function expectTargets(page: Page) {
 /** The day headers as drawn (visible text only, the month and "Today" drop out when hidden). */
 const heads = (page: Page) =>
   page
-    .getByRole("region", { name: "Up next" })
+    .getByRole("main")
     .getByTestId("week-day-head")
     .evaluateAll((els) => els.map((el) => (el as HTMLElement).innerText.replace(/\s+/g, " ").replace(/ /g, " ").trim()));
 
@@ -52,7 +54,7 @@ for (const theme of ["light", "dark"] as const) {
     test(`Home's week at 1280: a small timetable with dated days, an hour axis and coloured blocks, opening the timetable`, async ({ page }) => {
       await page.setViewportSize({ width: 1280, height: 900 });
       await page.goto(HOME, { waitUntil: "networkidle" });
-      const up = page.getByRole("region", { name: "Up next" });
+      const up = page.getByRole("main");
       const week = up.getByRole("list", { name: "This week" });
       await expect(week).toBeVisible();
       await expect(week.locator(":scope > li")).toHaveCount(6);
@@ -77,7 +79,7 @@ for (const theme of ["light", "dark"] as const) {
       expect(await blockProblems(page)).toEqual([]);
       // The cards-due card sits beside the week, not under it.
       const w = (await up.getByText("This week", { exact: true }).locator("xpath=ancestor::*[contains(@class,'weekCard')][1]").boundingBox())!;
-      const due = (await up.getByText("No cards due").boundingBox())!;
+      const due = (await up.getByText("21 cards due").boundingBox())!;
       expect(due.x).toBeGreaterThan(w.x + w.width - 1);
       await expectTargets(page);
       expect(await noOverflow(page)).toBe(true);
@@ -91,7 +93,7 @@ for (const theme of ["light", "dark"] as const) {
     test(`Open timetable is the keyboard way to the timetable`, async ({ page }) => {
       await page.setViewportSize({ width: 1280, height: 900 });
       await page.goto(HOME, { waitUntil: "networkidle" });
-      const open = page.getByRole("region", { name: "Up next" }).getByRole("link", { name: "Open timetable" });
+      const open = page.getByRole("main").getByRole("link", { name: "Open timetable" });
       await expect(open).toHaveAttribute("href", "/app/timetable");
       await open.focus();
       await page.keyboard.press("Enter");
@@ -120,7 +122,7 @@ for (const theme of ["light", "dark"] as const) {
       const week = page.getByRole("list", { name: "This week" });
       await expect(week).toBeVisible();
       expect(await heads(page)).toEqual(SHORT_HEADS);
-      const card = (await page.getByRole("region", { name: "Up next" }).locator("[class*=weekCard]").boundingBox())!;
+      const card = (await page.getByRole("main").locator("[class*=weekCard]").boundingBox())!;
       const grid = (await week.boundingBox())!;
       expect(grid.x + grid.width).toBeLessThanOrEqual(card.x + card.width);
       expect(await blockProblems(page)).toEqual([]);
@@ -132,9 +134,9 @@ for (const theme of ["light", "dark"] as const) {
       for (const width of [390, 1280]) {
         await page.setViewportSize({ width, height: 844 });
         await page.goto("/dev/home?classes=none", { waitUntil: "networkidle" });
-        const up = page.getByRole("region", { name: "Up next" });
+        const up = page.getByRole("main");
         await expect(up.getByText("No classes yet. Add your timetable to see your week here.")).toBeVisible();
-        await expect(up.getByRole("link", { name: "Add class" })).toHaveAttribute("href", "/app/timetable");
+        await expect(up.getByRole("link", { name: "Add class" })).toHaveAttribute("href", "/app/timetable?add=1");
         await expect(up.getByRole("list", { name: "This week" })).toHaveCount(0);
         await expectTargets(page);
         expect(await noOverflow(page)).toBe(true);
@@ -142,3 +144,28 @@ for (const theme of ["light", "dark"] as const) {
     });
   });
 }
+
+test("on a phone, today and the cards due come first, then the pages, then the week; on a laptop the week sits beside today", async ({ page }) => {
+  const top = async (name: string) => (await page.getByRole("region", { name, exact: true }).boundingBox())!;
+  const week = async () => (await page.locator("[class*=weekCard]").boundingBox())!;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(HOME, { waitUntil: "networkidle" });
+  const ys = [(await top("Today")).y, (await top("21 cards due")).y, (await top("Carry on writing")).y, (await week()).y];
+  expect(ys).toEqual([...ys].sort((a, b) => a - b));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const [w, today, pages] = [await week(), await top("Today"), await top("Carry on writing")];
+  expect(today.x).toBeGreaterThan(w.x + w.width - 1);
+  expect(pages.y).toBeGreaterThan(w.y + w.height - 1);
+});
+
+test("Today shows what is left of the day and drops what has ended", async ({ page }) => {
+  // Wednesday 10:40: Maths (to 09:30) and History (to 10:00) are over, Physics is at 14:00.
+  await page.goto(HOME, { waitUntil: "networkidle" });
+  const rows = page.getByRole("region", { name: "Today" }).getByRole("listitem");
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText("Physics");
+  // Tuesday 09:12: English is on now; Biology lab has a folder, so its notes are one tap away.
+  await page.goto("/dev/home?at=2026-12-15T09:12", { waitUntil: "networkidle" });
+  await expect(rows.first()).toContainText("On now");
+  await expect(page.getByRole("link", { name: "Open notes for Biology lab" })).toHaveAttribute("href", "/app/s/s1");
+});
