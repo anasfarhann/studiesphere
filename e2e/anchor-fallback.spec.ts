@@ -60,6 +60,7 @@ test("a Selector list opens over its trigger when feature detection reports no s
   await page.getByRole("button", { name: "Add class" }).click();
   const dlg = page.getByRole("dialog", { name: "Add class" });
   await expect(dlg).toBeVisible();
+  await page.waitForTimeout(500); // the dialog scales in; measure it at rest
   const trigger = dlg.getByRole("combobox", { name: "Notes folder" });
   await trigger.click();
   const list = page.getByRole("listbox");
