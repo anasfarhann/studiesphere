@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId } from "react";
 import { ClickableCard } from "@astryxdesign/core/ClickableCard";
 import { Grid } from "@astryxdesign/core/Grid";
 import { Heading } from "@astryxdesign/core/Heading";
@@ -11,6 +11,7 @@ import { t } from "@/i18n/en";
 import { Dialog } from "@/ui/Dialog";
 import { Icon } from "@/ui/icons";
 import { Button, SectionHeading } from "@/ui/kit";
+import { useOpenFromUrl } from "@/ui/useOpenFromUrl";
 import { quizCopy as c } from "./copy";
 import { quizDeckServerActions, type QuizDeckActions } from "./deck-client-actions";
 import type { QuizDeckSummary, SharedQuizDeck } from "./deck-types";
@@ -23,20 +24,18 @@ export const quizDeckHref = (id: string) => `/app/quiz/decks/${id}`;
 
 /**
  * The quiz rooms page's quiz decks: a tile per deck and New quiz deck, then any quiz decks shared with the person.
- * `startOpen` opens the new-deck dialog.
+ * `?new=1` opens the new-deck dialog.
  */
 export function QuizDecksSection({
   decks,
   shared = [],
   actions = quizDeckServerActions,
-  startOpen = false,
 }: {
   decks: QuizDeckSummary[];
   shared?: SharedQuizDeck[];
   actions?: QuizDeckActions;
-  startOpen?: boolean;
 }) {
-  const [creating, setCreating] = useState(startOpen);
+  const [creating, setCreating] = useOpenFromUrl("new");
   const headingId = useId();
   return (
     <VStack as="section" aria-labelledby={headingId} gap={3}>

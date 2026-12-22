@@ -164,7 +164,7 @@ export function QuizRoom({ roomId, userId, isHost, initialRoom, initialPlayers, 
   }
 
   return (
-    <RoomShell title={room.title} meta={meta} onEnd={onEnd} ending={busy}>
+    <RoomShell title={room.title} meta={meta} onEnd={onEnd} ending={busy} stageCode={view === "host-question" || view === "host-reveal" ? room.code : undefined}>
       {body}
     </RoomShell>
   );

@@ -189,34 +189,29 @@ function Notes() {
 /** Home: title and greeting, Up next (the week and the cards due), then three rows of cards that scroll sideways. */
 function Home() {
   return (
-    <VStack gap={8} paddingInline={2} paddingBlock={3} className={styles.homeMain}>
-      <VStack gap={2}>
-        <Block w="calc(var(--spacing-12) * 2)" h={tok(10)} />
-        <Block w="min(100%, calc(var(--spacing-12) * 6))" h={tok(5)} i={1} />
-      </VStack>
-      <VStack gap={3} className={styles.upNextSection}>
-        <Block w="calc(var(--spacing-12) * 1.8)" h={tok(7)} />
-        {/* The week card (its title and range, then the small week grid) and the cards-due card, side by side when there is room. */}
-        <div className={styles.upNext}>
-          <Card padding={4}>
-            <VStack gap={3}>
-              <VStack gap={0.5}>
-                <Block w="calc(var(--spacing-12) * 2)" h={tok(6)} />
-                <Block w="calc(var(--spacing-12) * 2.5)" h={tok(5)} i={1} />
+    <VStack gap={6} paddingInline={2} paddingBlock={3} className={`${styles.homeMain} ${styles.homeContainer}`}>
+      <Block w="min(100%, calc(var(--spacing-12) * 6))" h={tok(10)} />
+      {/* Today and the cards due, then the small week grid: beside them when there is room. */}
+      <div className={styles.homeTop}>
+        <div className={styles.homeNow}>
+          {[0, 1].map((i) => (
+            <Card key={i} padding={4}>
+              <VStack gap={2}>
+                <Block w="40%" h={tok(6)} i={i} />
+                <Block h={tok(11)} i={i + 1} />
+                <Block h={tok(11)} i={i + 2} />
               </VStack>
-              {/* The small week grid: day headers over the hours the week's classes use. */}
-              <Block h={tok(11)} i={2} />
-              <Block h="calc(var(--spacing-11) * 8)" i={3} />
-            </VStack>
-          </Card>
-          <Card padding={5}>
-            <VStack gap={1}>
-              <Block w="60%" h={tok(6)} i={1} />
-              <Block w="80%" h={tok(5)} i={2} />
-            </VStack>
-          </Card>
+            </Card>
+          ))}
         </div>
-      </VStack>
+        <Card padding={4} className={styles.homeWeek}>
+          <VStack gap={3}>
+            <Block w="calc(var(--spacing-12) * 2.5)" h={tok(11)} />
+            <Block h={tok(11)} i={2} />
+            <Block h="calc(var(--spacing-11) * 8)" i={3} />
+          </VStack>
+        </Card>
+      </div>
       <VStack gap={3}>
         <SectionRow action w={2.5} />
         <HStack gap={3} className={styles.shelf}>

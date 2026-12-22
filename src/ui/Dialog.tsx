@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Dialog as AstryxDialog, DialogHeader } from "@astryxdesign/core/Dialog";
-import { Layout, LayoutContent } from "@astryxdesign/core/Layout";
+import { Layout, LayoutContent, LayoutFooter } from "@astryxdesign/core/Layout";
 import { VStack } from "@astryxdesign/core/VStack";
 
 /**
@@ -18,7 +18,7 @@ export const DIALOG_MAX_HEIGHT = "calc(100dvh - env(safe-area-inset-top) - env(s
  * a backdrop tap does not close it once the person has typed (Astryx), so a form keeps its text. The header stays at
  * the top and the body scrolls when the content is taller than the screen (Astryx Layout, as its scrolling-dialog block).
  */
-export function Dialog({ title, onClose, children, wide = false, purpose }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; purpose?: "info" | "form" }) {
+export function Dialog({ title, onClose, children, footer, wide = false, purpose }: { title: string; onClose: () => void; children: ReactNode; /** Actions that stay in view under a scrolling body; a button here submits its form with the `form` attribute. */ footer?: ReactNode; wide?: boolean; purpose?: "info" | "form" }) {
   const body = useRef<HTMLDivElement>(null);
   // The control that opened the dialog: focus goes back to it when the dialog unmounts (Astryx only restores it on close()).
   const [opener] = useState(() => (typeof document === "undefined" ? null : (document.activeElement as HTMLElement | null)));
@@ -41,6 +41,13 @@ export function Dialog({ title, onClose, children, wide = false, purpose }: { ti
               <div ref={body}>{children}</div>
             </VStack>
           </LayoutContent>
+        }
+        footer={
+          footer && (
+            <LayoutFooter hasDivider padding={4}>
+              {footer}
+            </LayoutFooter>
+          )
         }
       />
     </AstryxDialog>

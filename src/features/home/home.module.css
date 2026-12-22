@@ -36,29 +36,140 @@
   margin-block-end: var(--spacing-2);
 }
 
-/* Up next: the week and the cards due, side by side when there is room (the week takes the larger share). */
-.upNextSection {
-  container-type: inline-size;
+/*
+ * The top of Home: what is on now (today's classes, the cards due), this week, and the pages to carry on with. One
+ * column on a phone, where the pages come before the week; from 56rem the week sits beside today and the pages below.
+ */
+.main {
+  container: home / inline-size;
 }
 
-.upNext {
+.top {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--spacing-3);
+  gap: var(--spacing-5);
 }
 
-@container (min-width: 44rem) {
-  .upNext {
-    grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
-    align-items: start;
+.week {
+  order: 2;
+  min-inline-size: 0;
+}
+
+.carryOn {
+  order: 1;
+  min-inline-size: 0;
+}
+
+.now {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--spacing-3);
+  min-inline-size: 0;
+}
+
+@container home (min-width: 56rem) {
+  .top {
+    grid-template-columns: minmax(0, 5fr) minmax(18rem, 3fr);
+    column-gap: var(--spacing-4);
+  }
+
+  .now {
+    order: 1;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .week {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .carryOn {
+    grid-column: 1 / -1;
+    grid-row: 2;
   }
 }
 
-/* The cards-due panel: drawn like the Astryx card of the week beside it. */
+.cardTitle.cardTitle {
+  font-size: var(--text-large-size);
+}
+
+.classRows,
+.dueDecks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.classRow {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  padding-block: var(--spacing-2);
+}
+
+.classRow + .classRow {
+  border-block-start: var(--border-width) solid var(--color-border);
+}
+
+.classRow:last-child {
+  padding-block-end: 0;
+}
+
+.classTimes {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  min-inline-size: var(--spacing-11);
+  white-space: nowrap;
+}
+
+/* The class's colour, as on the timetable's day list. */
+.classStripe {
+  flex: none;
+  align-self: stretch;
+  inline-size: var(--spacing-1-5);
+  min-block-size: var(--spacing-10);
+  border-radius: var(--radius-full);
+}
+
+.classText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.onNow {
+  color: var(--color-text-error);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Study sits at the card's foot, however tall the week beside it makes the card. */
 .dueCard {
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-container);
-  background: var(--color-background-card);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.dueBody {
+  justify-content: space-between;
+}
+
+.dueDecks li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  padding-block: var(--spacing-1);
+}
+
+.dueDecks li > :first-child {
+  min-inline-size: 0;
+}
+
+.dueCount {
+  flex: none;
 }
 
 .weekCard {
@@ -335,8 +446,4 @@
     font-size: var(--font-size-xs);
     line-height: 1.2;
   }
-}
-
-.dueCard {
-  justify-content: space-between;
 }

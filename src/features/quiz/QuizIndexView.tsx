@@ -27,7 +27,6 @@ export function QuizIndexView({
   quizDecks = [],
   sharedQuizDecks = [],
   deckActions,
-  newDeckOpen = false,
 }: {
   joinAction: FormAction;
   createAction: FormAction;
@@ -39,8 +38,6 @@ export function QuizIndexView({
   quizDecks?: QuizDeckSummary[];
   sharedQuizDecks?: SharedQuizDeck[];
   deckActions?: QuizDeckActions;
-  /** `?new=1`: open New quiz deck straight away. */
-  newDeckOpen?: boolean;
 }) {
   const hostedId = useId();
   return (
@@ -50,7 +47,7 @@ export function QuizIndexView({
         <JoinPanel action={joinAction} initialCode={initialCode} initialName={initialName} />
         <HostPanel action={createAction} decks={decks} initialDeck={initialDeck} />
       </Grid>
-      <QuizDecksSection decks={quizDecks} shared={sharedQuizDecks} actions={deckActions} startOpen={newDeckOpen} />
+      <QuizDecksSection decks={quizDecks} shared={sharedQuizDecks} actions={deckActions} />
       <VStack as="section" aria-labelledby={hostedId} gap={2}>
         <SectionHeading id={hostedId}>{c.hostedTitle}</SectionHeading>
         <HostedList rooms={rooms} />

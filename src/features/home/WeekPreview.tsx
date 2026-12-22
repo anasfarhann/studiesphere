@@ -165,7 +165,7 @@ export function WeekPreview({ classes, today }: { classes: TimetableEntry[]; tod
             <Text as="p" color="secondary">
               {classes.length === 0 ? t("homeWeekEmpty") : t("homeWeekNone")}
             </Text>
-            <ButtonLink href="/app/timetable" variant="secondary" size="lg" icon="plus">
+            <ButtonLink href="/app/timetable?add=1" variant="secondary" size="lg" icon="plus">
               {t("homeAddClass")}
             </ButtonLink>
           </VStack>

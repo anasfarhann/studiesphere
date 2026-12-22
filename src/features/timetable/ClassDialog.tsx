@@ -4,7 +4,6 @@ import { useActionState, useId, useState, type FormEvent } from "react";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Grid } from "@astryxdesign/core/Grid";
 import { HStack } from "@astryxdesign/core/HStack";
-import { RadioList, RadioListItem } from "@astryxdesign/core/RadioList";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { Selector } from "@astryxdesign/core/Selector";
 import { Text } from "@astryxdesign/core/Text";
@@ -25,7 +24,6 @@ import { nativeInputProps } from "@/ui/nativeProps";
 import { addDays, isDate, isoWeekdayOf, mondayOf } from "./week";
 
 const DEFAULT_COLOR = SUBJECT_COLORS.find((c) => c.label === "colorLavender")?.hex ?? SUBJECT_COLORS[0].hex;
-const dayOptions = copy.days.map((d, i) => ({ value: String(i + 1), label: d }));
 const asTime = (v: string) => v as Parameters<typeof TimeInput>[0]["value"];
 const maxLength = (n: number) => nativeInputProps({ maxLength: n });
 const error = (message?: string) => (message ? { type: "error" as const, message } : undefined);
@@ -64,7 +62,8 @@ export function ClassDialog({
   const [title, setTitle] = useState(entry?.title ?? "");
   const [kind, setKind] = useState<ClassKind>(entry?.onDate ? "once" : "weekly");
   const [onDate, setOnDate] = useState<string | undefined>(() => entry?.onDate ?? defaultDate ?? todayInKL());
-  const [weekday, setWeekday] = useState(String(entry?.weekday ?? defaultWeekday));
+  // A new class can repeat on several days (saved as one class a day); an existing one has the one day.
+  const [days, setDays] = useState<string[]>([String(entry?.weekday ?? defaultWeekday)]);
   const [startsAt, setStartsAt] = useState(entry?.startsAt ?? "09:00");
   const [endsAt, setEndsAt] = useState(entry?.endsAt ?? "10:00");
   const [location, setLocation] = useState(entry?.location ?? "");
@@ -91,13 +90,18 @@ export function ClassDialog({
   // Back to every week from a date: Day follows the date's weekday, so it is not left on a stale day.
   const switchKind = (v: string) => {
     const next: ClassKind = v === "once" ? "once" : "weekly";
-    if (next === "weekly" && kind === "once" && onDate && isDate(onDate)) setWeekday(String(isoWeekdayOf(onDate)));
+    if (next === "weekly" && kind === "once" && onDate && isDate(onDate)) setDays([String(isoWeekdayOf(onDate))]);
     // To one date: the date of the chosen Day in the week being viewed, unless a date was already picked here or Day
     // is still the viewed day (then the default date already is that day).
-    if (next === "once" && kind === "weekly" && !datePicked && weekday !== String(defaultWeekday)) {
-      setOnDate(addDays(mondayOf(defaultDate ?? todayInKL()), Number(weekday) - 1));
+    if (next === "once" && kind === "weekly" && !datePicked && days[0] && !days.includes(String(defaultWeekday))) {
+      setOnDate(addDays(mondayOf(defaultDate ?? todayInKL()), Number(days[0]) - 1));
     }
     setKind(next);
+  };
+
+  const pickDay = (d: string, on: boolean) => {
+    setDays((prev) => (editing ? [d] : on ? [...prev, d].sort() : prev.filter((x) => x !== d)));
+    setErrors((prev) => ({ ...prev, weekday: undefined }));
   };
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
@@ -120,9 +124,32 @@ export function ClassDialog({
   const folderOptions = [{ value: "", label: copy.fields.noFolder }, ...folders.map((f) => ({ value: f.id, label: f.name }))];
 
   return (
-    <Dialog title={editing ? copy.editClass : copy.addClass} onClose={onClose} purpose="form">
+    <Dialog
+      title={editing ? copy.editClass : copy.addClass}
+      onClose={onClose}
+      purpose="form"
+      footer={
+        <HStack wrap="wrap" align="center" justify="between" gap={2}>
+          {editing && (
+            <HStack wrap="wrap" align="center" gap={2}>
+              <Button variant="danger" size="lg" type="submit" form={`${id}-delete`} disabled={deleting || saving}>
+                {deleting ? copy.deleting : copy.delete}
+              </Button>
+              {entry?.subjectId && linked === entry.subjectId && (
+                <ButtonLink href={`/app/s/${entry.subjectId}`} variant="ghost" size="lg">
+                  {copy.openNotes}
+                </ButtonLink>
+              )}
+            </HStack>
+          )}
+          <Button type="submit" size="lg" form={`${id}-form`} disabled={saving || deleting} className={editing ? undefined : styles.wideSave}>
+            {saving ? copy.saving : editing ? copy.save : copy.addClass}
+          </Button>
+        </HStack>
+      }
+    >
       {/* Astryx has no form component and VStack as="form" does not type `action`, so a plain form wraps the stack. */}
-      <form action={save} onSubmit={onSubmit} noValidate>
+      <form id={`${id}-form`} action={save} onSubmit={onSubmit} noValidate>
         <VStack gap={4}>
           {entry && <input type="hidden" name="id" value={entry.id} />}
           <TextInput
@@ -161,7 +188,28 @@ export function ClassDialog({
               unreadableMessage={copy.errors.dateInvalid}
             />
           ) : (
-            <Selector label={copy.fields.day} htmlName="weekday" options={dayOptions} value={weekday} onChange={(v) => setWeekday(v ?? weekday)} size="lg" status={error(errors.weekday)} />
+            <VStack gap={2}>
+              <Text as="p" weight="semibold" id={`${id}-days`}>
+                {editing ? copy.fields.day : copy.fields.days}
+              </Text>
+              {/* Seven day chips in one row: native checkboxes (radios when editing), which Astryx has no compact form of. */}
+              <div role={editing ? "radiogroup" : "group"} aria-labelledby={`${id}-days`} aria-describedby={errors.weekday ? `${id}-days-error` : undefined} className={styles.dayChips}>
+                {copy.days.map((d, i) => {
+                  const value = String(i + 1);
+                  return (
+                    <label key={d} className={styles.dayChip}>
+                      <input type={editing ? "radio" : "checkbox"} name="weekday" value={value} aria-label={d} checked={days.includes(value)} onChange={(e) => pickDay(value, e.target.checked)} />
+                      <span aria-hidden="true">{copy.daysShort[i]}</span>
+                    </label>
+                  );
+                })}
+              </div>
+              {errors.weekday && (
+                <p id={`${id}-days-error`} role="alert" className={styles.fieldError}>
+                  {errors.weekday}
+                </p>
+              )}
+            </VStack>
           )}
           <Grid columns={2} gap={3}>
             <TimeInput id={`${id}-startsAt`} label={copy.fields.starts} value={asTime(startsAt)} onChange={(v) => setStartsAt(v ?? "")} size="lg" hourFormat="24h" status={error(errors.startsAt)} />
@@ -169,47 +217,45 @@ export function ClassDialog({
           </Grid>
           <input type="hidden" name="startsAt" value={startsAt} />
           <input type="hidden" name="endsAt" value={endsAt} />
-          <TextInput
-            label={copy.fields.location}
-            htmlName="location"
-            value={location}
-            onChange={setLocation}
-            size="lg"
-            description={copy.fields.locationHint}
-            {...maxLength(LOCATION_MAX)}
-            autoComplete="off"
-            status={error(errors.location)}
-          />
-          <RadioList label={copy.fields.colour} htmlName="color" value={color} onChange={setColor} orientation="horizontal" controlClassName={styles.colours} status={error(errors.color)}>
-            {colors.map((c) => (
-              <RadioListItem
-                key={c.hex}
-                value={c.hex}
-                label={c.name}
-                // A decorative dot in the colour's hue; the label names the colour.
-                startContent={<span aria-hidden="true" className={styles.swatch} style={{ background: subjectHueToken(c.hex) }} />}
-              />
-            ))}
-          </RadioList>
-          <Selector label={copy.fields.folder} htmlName="subjectId" options={folderOptions} value={linked} onChange={(v) => setSubjectId(v ?? "")} size="lg" description={copy.fields.folderHint} />
-          {serverError && <Banner status="error" title={serverError} role="alert" />}
-          <HStack wrap="wrap" align="center" justify="between" gap={2}>
-            <HStack wrap="wrap" align="center" gap={2}>
-              {editing && (
-                <Button variant="danger" type="submit" form={`${id}-delete`} disabled={deleting || saving}>
-                  {deleting ? copy.deleting : copy.delete}
-                </Button>
-              )}
-              {editing && entry?.subjectId && linked === entry.subjectId && (
-                <ButtonLink href={`/app/s/${entry.subjectId}`} variant="ghost">
-                  {copy.openNotes}
-                </ButtonLink>
-              )}
+          <Grid columns={2} gap={3} align="start">
+            <TextInput
+              label={copy.fields.location}
+              htmlName="location"
+              value={location}
+              onChange={setLocation}
+              size="lg"
+              placeholder={copy.fields.locationPlaceholder}
+              {...maxLength(LOCATION_MAX)}
+              autoComplete="off"
+              status={error(errors.location)}
+            />
+            <Selector label={copy.fields.folder} htmlName="subjectId" options={folderOptions} value={linked} onChange={(v) => setSubjectId(v ?? "")} size="lg" />
+          </Grid>
+          <VStack gap={2}>
+            <HStack gap={2} align="center">
+              <Text as="p" weight="semibold" id={`${id}-colour`}>
+                {copy.fields.colour}
+              </Text>
+              {/* The picked colour in words, for anyone who can't tell the swatches apart; each radio carries its own name. */}
+              <Text type="supporting" color="secondary" aria-hidden="true">
+                {colors.find((c) => c.hex === color)?.name}
+              </Text>
             </HStack>
-            <Button type="submit" disabled={saving || deleting}>
-              {saving ? copy.saving : editing ? copy.save : copy.addClass}
-            </Button>
-          </HStack>
+            <div role="radiogroup" aria-labelledby={`${id}-colour`} className={styles.colours}>
+              {colors.map((c) => (
+                <label key={c.hex} className={styles.colour} title={c.name}>
+                  <input type="radio" name="color" value={c.hex} aria-label={c.name} checked={c.hex === color} onChange={() => setColor(c.hex)} />
+                  <span aria-hidden="true" className={styles.swatch} style={{ background: subjectHueToken(c.hex) }} />
+                </label>
+              ))}
+            </div>
+            {errors.color && (
+              <p role="alert" className={styles.fieldError}>
+                {errors.color}
+              </p>
+            )}
+          </VStack>
+          {serverError && <Banner status="error" title={serverError} role="alert" />}
         </VStack>
       </form>
       {editing && (

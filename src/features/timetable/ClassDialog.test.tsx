@@ -11,11 +11,14 @@ const mk = () => vi.fn<TimetableActions["create"]>().mockResolvedValue(null);
 const actions = () => ({ create: mk(), update: mk(), remove: mk() });
 const entry: TimetableEntry = { id: "e1", title: "Biology lab", weekday: 3, onDate: null, startsAt: "09:00", endsAt: "11:00", location: "Lab 2", color: "#C9EEDB", subjectId: "s1" };
 
+/** The chip for a weekday: a checkbox on a new class, a radio when editing. */
+const day = (name: string) => screen.getByLabelText(name);
+
 it("labels every field and offers the palette as a radio group", () => {
   render(<ClassDialog folders={folders} defaultWeekday={2} actions={actions()} onClose={() => {}} />);
   expect(screen.getByRole("dialog", { name: "Add class" })).toBeInTheDocument();
   expect(screen.getByRole("textbox", { name: "Title" })).toBeInTheDocument();
-  expect(screen.getByRole("combobox", { name: "Day" })).toHaveTextContent("Tuesday");
+  expect(day("Tuesday")).toBeChecked();
   // On a fine pointer Astryx TimeInput is a typed field (the browser's time picker on touch), set to 24-hour notation.
   expect(screen.getByLabelText("Starts")).toHaveValue("09:00");
   expect(screen.getByLabelText("Ends")).toHaveValue("10:00");
@@ -23,7 +26,7 @@ it("labels every field and offers the palette as a radio group", () => {
   expect(screen.getByRole("radiogroup", { name: "Colour" })).toBeInTheDocument();
   expect(within(screen.getByRole("radiogroup", { name: "Colour" })).getAllByRole("radio")).toHaveLength(6);
   expect(screen.getByRole("radio", { name: "Lavender" })).toBeChecked();
-  expect(screen.getByRole("combobox", { name: "Folder" })).toHaveTextContent("No folder");
+  expect(screen.getByRole("combobox", { name: "Notes folder" })).toHaveTextContent("No folder");
   expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
 });
 
@@ -53,7 +56,7 @@ it("submits a valid class and closes", async () => {
   render(<ClassDialog folders={folders} defaultWeekday={1} actions={a} onClose={onClose} />);
   fireEvent.change(screen.getByRole("textbox", { name: "Title" }), { target: { value: "Maths" } });
   fireEvent.click(screen.getByRole("radio", { name: "Mint" }));
-  await userEvent.click(screen.getByRole("combobox", { name: "Folder" }));
+  await userEvent.click(screen.getByRole("combobox", { name: "Notes folder" }));
   await userEvent.click(screen.getByRole("option", { name: "Biology" }));
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: "Add class" }));
@@ -62,6 +65,33 @@ it("submits a valid class and closes", async () => {
   const form = a.create.mock.calls[0][1] as FormData;
   expect(Object.fromEntries(form)).toMatchObject({ title: "Maths", weekday: "1", startsAt: "09:00", endsAt: "10:00", color: "#C9EEDB", subjectId: "s1" });
   expect(onClose).toHaveBeenCalled();
+});
+
+it("a new class can repeat on several days, and needs at least one", async () => {
+  const a = actions();
+  render(<ClassDialog folders={folders} defaultWeekday={1} actions={a} onClose={() => {}} />);
+  fireEvent.change(screen.getByRole("textbox", { name: "Title" }), { target: { value: "Maths" } });
+  await userEvent.click(day("Monday"));
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Add class" }));
+  });
+  expect(a.create).not.toHaveBeenCalled();
+  expect(screen.getByText("Pick a day")).toBeInTheDocument();
+
+  await userEvent.click(day("Friday"));
+  await userEvent.click(day("Wednesday"));
+  expect(screen.queryByText("Pick a day")).toBeNull();
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Add class" }));
+  });
+  expect((a.create.mock.calls[0][1] as FormData).getAll("weekday")).toEqual(["3", "5"]);
+});
+
+it("editing keeps one day: picking another replaces it", async () => {
+  render(<ClassDialog entry={entry} folders={folders} defaultWeekday={1} actions={actions()} onClose={() => {}} />);
+  await userEvent.click(day("Friday"));
+  expect(day("Friday")).toBeChecked();
+  expect(day("Wednesday")).not.toBeChecked();
 });
 
 it("keeps the dialog open and shows the server's message on failure", async () => {
@@ -83,7 +113,7 @@ it("edit mode: prefilled, links to notes, saves with the id and deletes", async 
   render(<ClassDialog entry={entry} folders={folders} defaultWeekday={1} actions={a} onClose={() => {}} />);
   expect(screen.getByRole("dialog", { name: "Edit class" })).toBeInTheDocument();
   expect(screen.getByRole("textbox", { name: "Title" })).toHaveValue("Biology lab");
-  expect(screen.getByRole("combobox", { name: "Day" })).toHaveTextContent("Wednesday");
+  expect(day("Wednesday")).toBeChecked();
   expect(screen.getByLabelText("Starts")).toHaveValue("09:00");
   expect(screen.getByRole("radio", { name: "Mint" })).toBeChecked();
   expect(screen.getByRole("link", { name: "Open notes" })).toHaveAttribute("href", "/app/s/s1");
@@ -130,7 +160,7 @@ describe("repeats", () => {
     const a = actions();
     render(<ClassDialog folders={folders} defaultWeekday={2} defaultDate="2026-12-15" actions={a} onClose={() => {}} />);
     await userEvent.click(screen.getByRole("radio", { name: "One date" }));
-    expect(screen.queryByRole("combobox", { name: "Day" })).toBeNull();
+    expect(screen.queryByLabelText("Monday")).toBeNull();
     expect(dateBox()).toHaveValue("15 December 2026");
     fireEvent.change(screen.getByRole("textbox", { name: "Title" }), { target: { value: "Maths exam" } });
     await save("Add class");
@@ -189,7 +219,7 @@ describe("repeats", () => {
     render(<ClassDialog folders={folders} defaultWeekday={4} defaultDate="2026-12-17" actions={a} onClose={() => {}} />);
     await userEvent.click(screen.getByRole("radio", { name: "One date" }));
     await userEvent.click(screen.getByRole("radio", { name: "Every week" }));
-    expect(screen.getByRole("combobox", { name: "Day" })).toHaveTextContent("Thursday");
+    expect(day("Thursday")).toBeChecked();
     fireEvent.change(screen.getByRole("textbox", { name: "Title" }), { target: { value: "PE" } });
     await save("Add class");
     expect(posted(a.create)).toMatchObject({ kind: "weekly", weekday: "4" });
@@ -201,7 +231,7 @@ describe("repeats", () => {
     await userEvent.click(screen.getByRole("radio", { name: "One date" }));
     await replaceDate("03/01/2027"); // a Sunday
     await userEvent.click(screen.getByRole("radio", { name: "Every week" }));
-    expect(screen.getByRole("combobox", { name: "Day" })).toHaveTextContent("Sunday");
+    expect(day("Sunday")).toBeChecked();
     fireEvent.change(screen.getByRole("textbox", { name: "Title" }), { target: { value: "Revision" } });
     await save("Add class");
     expect(posted(a.create)).toMatchObject({ kind: "weekly", weekday: "7" });
@@ -217,8 +247,8 @@ describe("switching to One date follows the chosen weekday", () => {
 
   it("picking Thursday then One date gives that Thursday", async () => {
     render(<ClassDialog folders={folders} defaultWeekday={1} defaultDate="2026-12-07" actions={actions()} onClose={() => {}} />);
-    await userEvent.click(screen.getByRole("combobox", { name: "Day" }));
-    await userEvent.click(screen.getByRole("option", { name: "Thursday" }));
+    await userEvent.click(day("Monday"));
+    await userEvent.click(day("Thursday"));
     await userEvent.click(screen.getByRole("radio", { name: "One date" }));
     expect(dateBox()).toHaveValue("10 December 2026");
   });
@@ -247,7 +277,7 @@ describe("edit preserves kind", () => {
     const a = actions();
     render(<ClassDialog entry={oneOff} folders={folders} defaultWeekday={1} defaultDate="2026-12-14" actions={a} onClose={() => {}} />);
     expect(screen.getByRole("radio", { name: "One date" })).toBeChecked();
-    expect(screen.queryByRole("combobox", { name: "Day" })).toBeNull();
+    expect(screen.queryByLabelText("Monday")).toBeNull();
     expect(dateBox()).toHaveValue("13 December 2026");
     await save("Save");
     expect(posted(a.update)).toMatchObject({ id: "e2", kind: "once", onDate: "2026-12-13" });
@@ -257,7 +287,7 @@ describe("edit preserves kind", () => {
     const a = actions();
     render(<ClassDialog entry={oneOff} folders={folders} defaultWeekday={1} actions={a} onClose={() => {}} />);
     await userEvent.click(screen.getByRole("radio", { name: "Every week" }));
-    expect(screen.getByRole("combobox", { name: "Day" })).toHaveTextContent("Sunday");
+    expect(day("Sunday")).toBeChecked();
     await save("Save");
     expect(posted(a.update)).toMatchObject({ id: "e2", kind: "weekly", weekday: "7" });
     expect(posted(a.update)).not.toHaveProperty("onDate");

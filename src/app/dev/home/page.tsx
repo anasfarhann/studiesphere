@@ -48,16 +48,16 @@ const quizDecks: QuizDeckSummary[] = [
 
 /**
  * Dev-only Home with fixture data and no sign-in, used by e2e layout tests. 404 in production. `?classes=none` gives an
- * empty timetable; `?at=2026-12-16T10:40` pins the Kuala Lumpur date and time (otherwise the real clock).
+ * empty timetable; `?due=none` leaves no cards due; `?at=2026-12-16T10:40` pins the Kuala Lumpur date and time (otherwise the real clock).
  */
-export default async function DevHomePage({ searchParams }: { searchParams: Promise<{ classes?: string; at?: string }> }) {
+export default async function DevHomePage({ searchParams }: { searchParams: Promise<{ classes?: string; at?: string; due?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
-  const { classes: which, at } = await searchParams;
+  const { classes: which, at, due } = await searchParams;
   const noClasses = which === "none";
   const now = typeof at === "string" && !Number.isNaN(Date.parse(at)) ? new Date(at) : undefined;
   return (
     <ShellFrame rail={<AppRail active="home" />}>
-      <Home name="Anas" recent={recent} folders={folders} classes={noClasses ? [] : classes} decks={decks} rooms={rooms} quizDecks={quizDecks} now={now} today={now} />
+      <Home recent={recent} folders={folders} classes={noClasses ? [] : classes} decks={due === "none" ? decks : decks.map((d, i) => ({ ...d, due: [5, 1, 3, 12, 0][i] }))} rooms={rooms} quizDecks={quizDecks} now={now} today={now} />
     </ShellFrame>
   );
 }

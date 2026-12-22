@@ -92,6 +92,12 @@ export function validateClass(f: FormData | Record<string, unknown>, today: stri
   };
 }
 
+/** The days a new weekly class repeats on, in week order and without repeats: the form posts one `weekday` per day picked. */
+export function weekdaysOf(form: FormData): number[] {
+  const days = form.getAll("weekday").map(Number);
+  return [...new Set(days.filter((d) => Number.isInteger(d) && d >= 1 && d <= 7))].sort((a, b) => a - b);
+}
+
 /** The first error in field order, for a single summary line. */
 export function firstError(errors: ClassErrors): string | null {
   const order: ClassField[] = ["title", "kind", "weekday", "onDate", "startsAt", "endsAt", "location", "color", "subjectId"];

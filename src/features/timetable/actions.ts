@@ -5,7 +5,7 @@ import { getUser } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { copy } from "./copy";
 import type { FormState } from "./types";
-import { firstError, friendlyDbError, validateClass, type ClassInput } from "./validate";
+import { firstError, friendlyDbError, validateClass, weekdaysOf, type ClassInput } from "./validate";
 
 const toRow = (v: ClassInput) => ({
   title: v.title,
@@ -17,6 +17,9 @@ const toRow = (v: ClassInput) => ({
   color: v.color,
   subject_id: v.subjectId,
 });
+
+/** The rows a new class makes: one, or one a day when it repeats weekly on several days (saved together or not at all). */
+const toRows = (v: ClassInput, form: FormData) => (v.onDate ? [toRow(v)] : weekdaysOf(form).map((weekday) => ({ ...toRow(v), weekday })));
 
 const refresh = () => {
   revalidatePath("/app/timetable");
@@ -31,7 +34,7 @@ export async function createClassAction(_prev: FormState, form: FormData): Promi
   const v = validateClass(form);
   if (!v.ok) return { error: firstError(v.errors) ?? copy.errors.generic };
   const supabase = await createServerClient();
-  const { error } = await supabase.from("timetable_entries").insert(toRow(v.value));
+  const { error } = await supabase.from("timetable_entries").insert(toRows(v.value, form));
   if (error) return { error: friendlyDbError(error) };
   refresh();
   return null;
@@ -44,7 +47,7 @@ export async function createSharedClassAction(ownerId: string, _prev: FormState,
   if (!v.ok) return { error: firstError(v.errors) ?? copy.errors.generic };
   const supabase = await createServerClient();
   // No folder: folders are the owner's own.
-  const { error } = await supabase.from("timetable_entries").insert({ ...toRow(v.value), subject_id: null, owner_id: ownerId });
+  const { error } = await supabase.from("timetable_entries").insert(toRows(v.value, form).map((row) => ({ ...row, subject_id: null, owner_id: ownerId })));
   if (error) return { error: friendlyDbError(error) };
   refresh();
   return null;

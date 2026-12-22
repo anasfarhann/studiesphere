@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Banner } from "@astryxdesign/core/Banner";
 import { ClickableCard } from "@astryxdesign/core/ClickableCard";
@@ -37,19 +37,69 @@ const sideColumns = { minWidth: 320, repeat: "fit" } as const;
 
 /* ------------------------------------------------------------------ frame */
 
-/** Room page frame: the h1 (room title), a meta line, and the host's quiet End room control. */
-export function RoomShell({ title, meta, onEnd, ending, children }: { title: string; meta?: ReactNode; onEnd?: () => void; ending?: boolean; children: ReactNode }) {
+const STAGE = "(min-width: 48em)";
+const subscribeStage = (onChange: () => void) => {
+  if (typeof window.matchMedia !== "function") return () => {};
+  const q = window.matchMedia(STAGE);
+  q.addEventListener("change", onChange);
+  return () => q.removeEventListener("change", onChange);
+};
+const readStage = () => typeof window.matchMedia === "function" && window.matchMedia(STAGE).matches;
+
+/** Asks the browser itself for full screen, or leaves it. Best effort: an iPhone has none, and a refusal changes nothing. */
+const browserFullScreen = (on: boolean) => {
+  if (typeof document === "undefined") return;
+  if (on) void document.documentElement.requestFullscreen?.().catch(() => {});
+  else if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+};
+
+/**
+ * Room page frame: the h1 (room title), a meta line, and the host's quiet End room control. With `stageCode` (the host,
+ * while a question or its answer shows) a tablet or laptop shows the room as a stage over the whole window, with the
+ * join code and type a class can read from the back; Exit full screen goes back to the page and its menu.
+ */
+export function RoomShell({ title, meta, onEnd, ending, stageCode, children }: { title: string; meta?: ReactNode; onEnd?: () => void; ending?: boolean; stageCode?: string; children: ReactNode }) {
   const [confirm, setConfirm] = useState(false);
+  const roomy = useSyncExternalStore(subscribeStage, readStage, () => false);
+  const [left, setLeft] = useState(false);
+  const stage = !!stageCode && roomy && !left;
+  // The room moving on (to the final scores) or going away also leaves the browser's full screen.
+  const canStage = !!stageCode;
+  useEffect(() => {
+    if (!canStage) return;
+    return () => browserFullScreen(false);
+  }, [canStage]);
   return (
-    <VStack as="main" gap={6} paddingInline={2} paddingBlock={3}>
+    <VStack as="main" gap={6} paddingInline={2} paddingBlock={3} className={stage ? styles.stage : undefined} data-stage={stage || undefined}>
       <PageHeader
         title={title}
-        description={meta}
+        description={
+          stage ? (
+            <span className={styles.stageJoin}>
+              {c.joinWith} <strong className={styles.stageCode}>{stageCode}</strong>
+            </span>
+          ) : (
+            meta
+          )
+        }
         actions={
           onEnd && (
-            <Button variant="danger" onClick={() => setConfirm(true)} disabled={ending}>
-              {c.endRoom}
-            </Button>
+            <>
+              {stageCode && roomy && (
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setLeft(stage);
+                    browserFullScreen(!stage);
+                  }}
+                >
+                  {stage ? c.exitFullScreen : c.fullScreen}
+                </Button>
+              )}
+              <Button variant="danger" onClick={() => setConfirm(true)} disabled={ending}>
+                {c.endRoom}
+              </Button>
+            </>
           )
         }
       />
@@ -107,7 +157,7 @@ export function Countdown({ remaining, seconds }: { remaining: number; seconds: 
 export function QuestionCard({ index, count, prompt, top, children }: { index: number; count: number; prompt: string; top?: ReactNode; children?: ReactNode }) {
   const id = useId();
   return (
-    <Card role="region" aria-labelledby={id} padding={6}>
+    <Card role="region" aria-labelledby={id} padding={6} className={styles.question}>
       <VStack gap={5}>
         <VStack gap={3}>
           <Meta>{c.questionOf(index + 1, count)}</Meta>
@@ -143,14 +193,14 @@ export function ChoiceTiles({ choices, correct, counts, mine }: { choices: strin
             <VStack gap={2}>
               <HStack gap={3} vAlign="center">
                 <Letter i={i} />
-                <VStack>
+                <VStack gap={1} align="start" className={styles.choice}>
                   <Text as="p">
                     <VisuallyHidden>{LETTERS[i]}: </VisuallyHidden>
                     {choice}
                     {mine === i && <VisuallyHidden>, {c.you}</VisuallyHidden>}
                   </Text>
+                  {revealed && i === correct && <Badge variant="success" label={c.correct} className={styles.correctBadge} icon={<Icon name="check" size={14} />} />}
                 </VStack>
-                {revealed && i === correct && <Badge variant="success" label={c.correct} icon={<Icon name="check" size={14} />} />}
               </HStack>
               {counts && (
                 <ProgressBar label={c.answersFor(LETTERS[i], counts[i] ?? 0)} isLabelHidden hasValueLabel value={counts[i] ?? 0} max={max} variant="neutral" formatValueLabel={(v) => String(v)} />
@@ -343,11 +393,11 @@ export function HostQuestion({
   error?: string | null;
 }) {
   return (
-    <VStack gap={5}>
+    <VStack gap={5} className={styles.hostQuestion}>
       <QuestionCard index={index} count={count} prompt={prompt} top={<Countdown remaining={remaining} seconds={seconds} />}>
         <ChoiceTiles choices={choices} />
       </QuestionCard>
-      <HStack wrap="wrap" justify="between" vAlign="center" gap={3}>
+      <HStack wrap="wrap" justify="between" className={styles.hostBar} vAlign="center" gap={3}>
         <Text type="large" weight="medium" hasTabularNumbers aria-live="polite">
           {c.answered(answered, total)}
         </Text>
@@ -387,11 +437,11 @@ export function HostReveal({
 }) {
   const boardId = useId();
   return (
-    <Grid columns={sideColumns} gap={5} align="start">
+    <Grid columns={sideColumns} gap={5} align="start" className={styles.hostReveal}>
       <QuestionCard index={index} count={count} prompt={prompt}>
         <ChoiceTiles choices={choices} correct={correct} counts={counts} />
       </QuestionCard>
-      <Card role="region" aria-labelledby={boardId}>
+      <Card role="region" aria-labelledby={boardId} className={styles.board}>
         <VStack gap={4}>
           <Heading level={2} id={boardId}>
             {c.leaderboard}

@@ -201,30 +201,24 @@ describe("Dialog", () => {
 });
 
 vi.mock("@/features/library/actions", () => ({ createQuickPageAction: async () => null }));
-vi.mock("next/navigation", () => ({ usePathname: () => "/app" }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(), usePathname: () => "/app" }));
 
 describe("AppRail", () => {
-  /** The sidebar lives in a drawer: open it with the menu button, then query inside the SideNav. */
-  const openMenu = async () => {
-    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
-    const side = await waitForSideNav();
-    return within(side);
-  };
-  const waitForSideNav = async () => {
-    await screen.findByRole("link", { name: "Home" });
-    return document.querySelector(".astryx-side-nav") as HTMLElement;
-  };
+  /** The top bar (wordmark, New, Settings) and the bottom bar of places: what a phone shows. */
+  const top = () => within(document.querySelector("[data-shell-bar]") as HTMLElement);
+  const tabs = () => within(screen.getByRole("navigation", { name: "Main" }));
   const acct = { email: "a@b.co", name: "Anna Lee", signOut: async () => {} };
-  it("shows only the menu button and the wordmark until the menu is opened", () => {
+  it("has the wordmark, New and Settings along the top, with no menu to open first", () => {
     renderIn(<AppRail active="home" />);
-    expect(screen.getByRole("button", { name: "Open menu" }).getAttribute("aria-expanded")).toBe("false");
-    expect(screen.getByRole("link", { name: "Studiesphere home" }).getAttribute("href")).toBe("/app");
-    expect(screen.queryByRole("link", { name: "Timetable" })).toBeNull();
+    expect(top().getByRole("link", { name: "Studiesphere home" }).getAttribute("href")).toBe("/app");
+    expect(top().getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["New", "Settings"]);
+    expect(screen.queryByRole("button", { name: "Open menu" })).toBeNull();
   });
   it("lists Home, My Notes, Timetable, Flashcards and Quiz rooms, marking the active one", async () => {
     renderIn(<AppRail active="flashcards" />);
-    const w = await openMenu();
-    expect(w.getAllByRole("link").map((a) => a.textContent)).toEqual(expect.arrayContaining(["Home", "My notes", "Timetable", "Flashcards", "Quiz rooms"]));
+    const w = tabs();
+    expect(w.getAllByRole("link").map((a) => a.getAttribute("aria-label"))).toEqual(["Home", "My notes", "Timetable", "Flashcards", "Quiz rooms"]);
+    expect(w.getAllByRole("link").map((a) => a.textContent)).toEqual(["Home", "Notes", "Timetable", "Flashcards", "Quiz"]);
     expect(w.getByRole("link", { name: "My notes" }).getAttribute("href")).toBe("/app/notes");
     expect(w.getByRole("link", { name: "Timetable" }).getAttribute("href")).toBe("/app/timetable");
     const cards = w.getByRole("link", { name: "Flashcards" });
@@ -235,14 +229,17 @@ describe("AppRail", () => {
   });
   it("marks My Notes current in the notes section", async () => {
     renderIn(<AppRail active="notes" />);
-    const w = await openMenu();
+    const w = tabs();
     expect(w.getByRole("link", { name: "My notes" }).getAttribute("aria-current")).toBe("page");
   });
-  it("has a New menu in the sidebar: New canvas and Join shared page", async () => {
+  it("has a New menu with everything the app makes, and Join shared page", async () => {
     renderIn(<AppRail active="home" />);
-    const w = await openMenu();
+    const w = top();
     await userEvent.click(w.getByRole("button", { name: "New" }));
-    expect(await screen.findByRole("menuitem", { name: "New canvas" })).toBeTruthy();
+    expect(await screen.findByRole("menuitem", { name: "New page" })).toBeTruthy();
+    for (const [name, href] of [["Add class", "/app/timetable?add=1"], ["New flashcard deck", "/app/flashcards?new=1"], ["New quiz deck", "/app/quiz?new=1"]]) {
+      expect(screen.getByRole("menuitem", { name }).getAttribute("href")).toBe(href);
+    }
     await userEvent.click(screen.getByRole("menuitem", { name: "Join shared page" }));
     const dialog = await screen.findByRole("dialog", { name: "Join shared page" });
     await userEvent.type(within(dialog).getByRole("textbox", { name: "Invite link" }), "not a link");
@@ -251,13 +248,13 @@ describe("AppRail", () => {
   });
   it("shows Settings with the person's avatar (their initials) in place of a cog", async () => {
     renderIn(<AppRail active="home" account={acct} />);
-    const w = await openMenu();
+    const w = top();
     const settings = w.getByRole("button", { name: "Settings" });
     expect(settings.querySelector(".astryx-avatar")?.getAttribute("aria-label")).toBe("Anna Lee");
   });
   it("offers sign out when an account is given", async () => {
     renderIn(<AppRail active="home" account={acct} />);
-    const w = await openMenu();
+    const w = top();
     fireEvent.click(w.getByRole("button", { name: "Settings" }));
     expect((await screen.findAllByRole("button", { name: "Sign out", hidden: true }))[0]).toBeTruthy();
     expect(screen.getAllByText("a@b.co").length).toBeGreaterThan(0);
@@ -267,7 +264,7 @@ describe("AppRail", () => {
     localStorage.setItem("ss.tools.v1:u1", "{}");
     localStorage.setItem("ss.tools.v1", "{}");
     renderIn(<AppRail active="home" account={acct} />);
-    const w = await openMenu();
+    const w = top();
     fireEvent.click(w.getByRole("button", { name: "Settings" }));
     fireEvent.submit((await screen.findAllByRole("button", { name: "Sign out", hidden: true }))[0].closest("form")!);
     expect(localStorage.getItem("ss.clipboard.v1")).toBeNull();

@@ -224,7 +224,7 @@
 
 /* Again: outlined in margin red, so it is not mistaken for Hard beside it. */
 .again {
-  border-color: var(--color-text-error);
+  border: var(--border-width) solid var(--color-text-error);
   color: var(--color-text-error);
 }
 

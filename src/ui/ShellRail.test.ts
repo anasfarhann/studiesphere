@@ -38,52 +38,45 @@ function renderRail(path: string) {
   return render(createElement(ShellRail, { account: { email: "a@b.co", signOut: async () => {} } }), { wrapper: LightProviders });
 }
 
-async function openMenu() {
-  await userEvent.click(screen.getByRole("button", { name: "Open menu" }));
-  await screen.findByRole("link", { name: "Home" });
-  return within(document.querySelector(".astryx-side-nav") as HTMLElement);
-}
+const top = () => within(document.querySelector("header[data-shell-bar]") as HTMLElement);
+const tabs = () => within(screen.getByRole("navigation", { name: "Main" }));
 
 describe("ShellRail", () => {
-  it("is a top bar with the menu button and the logo as the home link", () => {
+  it("has a top bar with the logo as the home link, New and Settings", () => {
     const { container } = renderRail("/app");
     const bar = container.querySelector("header[data-shell-bar]") as HTMLElement;
     expect(bar).toBeTruthy();
     const w = within(bar);
-    expect(w.getByRole("button", { name: "Open menu" })).toBeTruthy();
+    expect(w.getByRole("button", { name: "New" })).toBeTruthy();
+    expect(w.getByRole("button", { name: "Settings" })).toBeTruthy();
     const logo = w.getByRole("link", { name: "Studiesphere home" });
     expect(logo.getAttribute("href")).toBe("/app");
     expect(logo.querySelector("svg")).toBeTruthy();
     expect(logo.textContent).toBe("studiesphere");
   });
 
-  it("opens the sidebar: an Astryx SideNav, a Main navigation landmark holding every destination", async () => {
+  it("has a Main navigation landmark holding every destination", async () => {
     renderRail("/app/timetable");
-    const w = await openMenu();
-    const side = document.querySelector(".astryx-side-nav") as HTMLElement;
-    const nav = side.closest("nav") ?? within(side).getByRole("navigation", { name: "Main" });
-    expect(nav.getAttribute("aria-label")).toBe("Main");
+    const w = tabs();
     expect(w.getByRole("link", { name: "Home" }).getAttribute("href")).toBe("/app");
     expect(w.getByRole("link", { name: "My notes" }).getAttribute("href")).toBe("/app/notes");
     expect(w.getByRole("link", { name: "Timetable" }).getAttribute("aria-current")).toBe("page");
     expect(w.getByRole("link", { name: "Flashcards" }).getAttribute("href")).toBe("/app/flashcards");
     expect(w.getByRole("link", { name: "Quiz rooms" }).getAttribute("href")).toBe("/app/quiz");
-    expect(w.getByRole("button", { name: "New" })).toBeTruthy();
-    expect(w.getByRole("button", { name: "Settings" })).toBeTruthy();
   });
 
   it("keeps My Notes current inside a folder", async () => {
     renderRail("/app/s/abc");
-    const w = await openMenu();
+    const w = tabs();
     expect(w.getByRole("link", { name: "My notes" }).getAttribute("aria-current")).toBe("page");
     expect(w.getByRole("link", { name: "Home" }).getAttribute("aria-current")).toBeNull();
   });
 
   it("on settings marks no destination current and offers Settings above Sign out in the account popover", async () => {
     renderRail("/app/settings");
-    const w = await openMenu();
+    const w = tabs();
     for (const name of ["Home", "My notes", "Timetable", "Flashcards", "Quiz rooms"]) expect(w.getByRole("link", { name }).getAttribute("aria-current")).toBeNull();
-    await userEvent.click(w.getByRole("button", { name: "Settings" }));
+    await userEvent.click(top().getByRole("button", { name: "Settings" }));
     const panel = (await screen.findByText("a@b.co")).parentElement as HTMLElement;
     const settings = within(panel).getByRole("link", { name: "Settings", hidden: true });
     expect(settings.getAttribute("href")).toBe("/app/settings");

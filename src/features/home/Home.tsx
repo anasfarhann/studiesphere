@@ -10,22 +10,23 @@ import { VStack } from "@astryxdesign/core/VStack";
 import { RecentCard, useLocalToday } from "@/features/dashboard/Dashboard";
 import type { FolderSummary, RecentPage } from "@/features/dashboard/queries";
 import type { DeckSummary } from "@/features/flashcards/types";
-import { NewPageForm } from "@/features/library/NewPageForm";
 import { quizCopy } from "@/features/quiz/copy";
 import type { QuizDeckSummary } from "@/features/quiz/deck-types";
 import type { HostedRoom } from "@/features/quiz/types";
 import { dateOf } from "@/features/timetable/layout";
 import type { TimetableEntry } from "@/features/timetable/types";
 import { useNow } from "@/features/timetable/useNow";
+import { formatDayLong } from "@/features/timetable/week";
 import { t } from "@/i18n/en";
 import { ButtonLink } from "@/ui/kit";
 import styles from "./home.module.css";
+import { DueCard, TodayCard } from "./Today";
 import { WeekPreview } from "./WeekPreview";
 
 const fill = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ""));
 
 /** One section of Home: a heading with a See all link, then its cards in one row that scrolls sideways. */
-function Shelf({ title, href, action, empty, children }: { title: string; href: string; action?: ReactNode; empty: string; children: ReactNode[] }) {
+function Shelf({ title, href, empty, children }: { title: string; href: string; empty: string; children: ReactNode[] }) {
   const id = useId();
   return (
     <VStack as="section" aria-labelledby={id} gap={3}>
@@ -33,12 +34,9 @@ function Shelf({ title, href, action, empty, children }: { title: string; href: 
         <Heading level={2} id={id}>
           {title}
         </Heading>
-        <HStack wrap="wrap" align="center" gap={2}>
-          {action}
-          <ButtonLink href={href} variant="ghost" aria-label={fill(t("homeSeeAllLabel"), { section: title })}>
-            {t("homeSeeAll")}
-          </ButtonLink>
-        </HStack>
+        <ButtonLink href={href} variant="ghost" aria-label={fill(t("homeSeeAllLabel"), { section: title })}>
+          {t("homeSeeAll")}
+        </ButtonLink>
       </HStack>
       {children.length > 0 ? (
         <Carousel aria-label={fill(t("homeShelfLabel"), { section: title })} gap={3} hasSnap className={styles.shelf}>
@@ -115,88 +113,62 @@ function QuizDeckCard({ d }: { d: QuizDeckSummary }) {
 }
 
 /**
- * What to do now: this week's timetable and the cards due today. The first thing on Home, so the week is in view and
- * studying is one tap from opening the app.
- */
-function UpNext({ classes, today, due }: { classes: TimetableEntry[]; today: string | null; due: number }) {
-  const id = useId();
-  return (
-    <VStack as="section" aria-labelledby={id} gap={3} className={styles.upNextSection}>
-      <Heading level={2} id={id}>
-        {t("homeUpNext")}
-      </Heading>
-      <div className={styles.upNext}>
-        <WeekPreview classes={classes} today={today} />
-        <VStack gap={3} padding={5} className={styles.dueCard}>
-          <VStack gap={1}>
-            <Text type="large" weight="semibold" hasTabularNumbers>
-              {due === 0 ? t("homeNoneDue") : due === 1 ? t("homeDueOne") : fill(t("homeDueMany"), { n: due })}
-            </Text>
-            {due === 0 && (
-              <Text type="supporting" color="secondary">
-                {t("homeNoneDueBody")}
-              </Text>
-            )}
-          </VStack>
-          {due > 0 && (
-            <ButtonLink href="/app/flashcards/study" size="lg" icon="arrowRight">
-              {t("homeStudyNow")}
-            </ButtonLink>
-          )}
-        </VStack>
-      </div>
-    </VStack>
-  );
-}
-
-/**
- * Home: Up next (this week's timetable, drawn as a small week grid, and the cards due), then My Notes, Flashcards and
- * Quiz room, each a row of cards that scrolls sideways with a See all link. The quiz row shows hosted rooms first, then
+ * Home: today's date, then what to do now: today's classes, the cards due and this week's timetable (a small week
+ * grid). Then pages to carry on with, Flashcards and Quiz rooms, each a row of cards that scrolls sideways with a See
+ * all link. On a phone the pages come before the week. The quiz row shows hosted rooms first, then
  * quiz decks. The week follows Kuala Lumpur time, read on the client.
  */
 export function Home({
-  name,
   recent,
   folders,
   classes,
   decks,
   rooms,
   quizDecks = [],
+  todayIso,
   today: todayOverride,
   now: nowOverride,
 }: {
-  name: string;
   recent: RecentPage[];
   folders: FolderSummary[];
   classes: TimetableEntry[];
   decks: DeckSummary[];
   rooms: HostedRoom[];
   quizDecks?: QuizDeckSummary[];
+  /** Today ("YYYY-MM-DD", Kuala Lumpur) from the server, so the heading is right before the client clock is read. */
+  todayIso?: string;
   /** Test/fixture overrides; normally read on the client. */
   today?: Date;
   now?: Date;
 }) {
   const today = useLocalToday(todayOverride);
   const now = useNow(nowOverride);
+  const date = now ? dateOf(now) : (todayIso ?? null);
 
   return (
-    <VStack as="main" gap={8} paddingInline={2} paddingBlock={3} className={styles.main}>
-      <VStack as="header" gap={2}>
-        <Heading level={1} type="display-3">
-          {t("homeTitle")}
-        </Heading>
-        <Text type="supporting">{fill(t("homeGreeting"), { name })}</Text>
-      </VStack>
+    <VStack as="main" gap={6} paddingInline={2} paddingBlock={3} className={styles.main}>
+      <Heading level={1} type="display-3">
+        {date ? formatDayLong(date) : t("homeTitle")}
+      </Heading>
 
-      <UpNext classes={classes} today={now ? dateOf(now) : null} due={decks.reduce((n, d) => n + d.due, 0)} />
-
-      <Shelf title={t("navNotes")} href="/app/notes" action={<NewPageForm variant="pill" />} empty={t("homeNotesEmpty")}>
-        {recent.map((p) => (
-          <div key={p.id} className={styles.pageSlide}>
-            <RecentCard page={p} today={today} folders={folders} />
-          </div>
-        ))}
-      </Shelf>
+      <div className={styles.top}>
+        <div className={styles.now}>
+          <TodayCard classes={classes} now={now} />
+          <DueCard decks={decks} />
+        </div>
+        <div className={styles.week}>
+          <WeekPreview classes={classes} today={now ? date : null} />
+        </div>
+        <div className={styles.carryOn}>
+          <Shelf title={t("homeCarryOn")} href="/app/notes" empty={t("homeNotesEmpty")}>
+            {recent.map((p) => (
+              <div key={p.id} className={styles.pageSlide}>
+                <RecentCard page={p} today={today} folders={folders} />
+              </div>
+            ))}
+          </Shelf>
+        </div>
+      </div>
 
       <Shelf title={t("homeFlashcards")} href="/app/flashcards" empty={t("homeFlashcardsEmpty")}>
         {decks.map((d) => (

@@ -6,15 +6,16 @@ import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
 import { VStack } from "@astryxdesign/core/VStack";
 import { t } from "@/i18n/en";
 import { PillButton } from "@/ui/Button";
+import { Icon } from "@/ui/icons";
 import { JoinDialog } from "@/features/collab/JoinDialog";
 import { createQuickPageAction } from "./actions";
 import type { FormState } from "./form-error";
 
 /**
- * The sidebar's "+ New": a menu with New canvas (a page in Quick notes, as the old New page button made) and
- * Join shared page (paste an invite link). `onNavigate` closes the sidebar when a choice leaves it.
+ * "+ New": a menu with everything the app makes. New page starts one in Quick notes; a class, a flashcard deck and a
+ * quiz deck open their own page with its dialog up; Join shared page takes an invite link.
  */
-export function NewMenu({ onNavigate }: { onNavigate?: () => void }) {
+export function NewMenu({ alignment = "start" }: { alignment?: "start" | "end" }) {
   const [state, action, pending] = useActionState(createQuickPageAction, null);
   const [dismissed, setDismissed] = useState<FormState>(null);
   const [open, setOpen] = useState(false);
@@ -23,13 +24,13 @@ export function NewMenu({ onNavigate }: { onNavigate?: () => void }) {
   const error = state && state !== dismissed ? t("quickPageError") : null;
   return (
     <VStack gap={2} hAlign="start">
-      {/* The hidden form carries the time zone; "New canvas" submits it. */}
+      {/* The hidden form carries the time zone; "New page" submits it. */}
       <form ref={form} action={action} hidden>
       </form>
       <DropdownMenu
         presentation="adaptive"
         placement="below"
-        alignment="start"
+        alignment={alignment}
         menuWidth="14rem"
         isMenuOpen={open}
         onOpenChange={(o) => {
@@ -42,8 +43,11 @@ export function NewMenu({ onNavigate }: { onNavigate?: () => void }) {
           </PillButton>
         )}
         items={[
-          { label: t("newCanvas"), onClick: () => form.current?.requestSubmit(), isDisabled: pending },
-          { label: t("joinTitle"), onClick: () => setJoining(true) },
+          { label: t("navNewPage"), icon: <Icon name="pen" size={18} />, onClick: () => form.current?.requestSubmit(), isDisabled: pending },
+          { label: t("homeAddClass"), icon: <Icon name="calendar" size={18} />, href: "/app/timetable?add=1" },
+          { label: t("newFlashcardDeck"), icon: <Icon name="cards" size={18} />, href: "/app/flashcards?new=1" },
+          { label: t("newQuizDeck"), icon: <Icon name="trophy" size={18} />, href: "/app/quiz?new=1" },
+          { label: t("joinTitle"), icon: <Icon name="users" size={18} />, onClick: () => setJoining(true) },
         ]}
       />
       {error ? <Banner status="error" title={error} role="alert" /> : null}
@@ -52,7 +56,6 @@ export function NewMenu({ onNavigate }: { onNavigate?: () => void }) {
           onClose={() => setJoining(false)}
           onJoin={(path) => {
             setJoining(false);
-            onNavigate?.();
             // The join route adds the person on the server and redirects to the page.
             window.location.assign(path);
           }}

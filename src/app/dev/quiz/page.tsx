@@ -111,14 +111,14 @@ export default async function DevQuizPage({ searchParams }: { searchParams: Prom
       break;
     case "host-question":
       content = (
-        <RoomShell title={TITLE} meta={hostMeta} onEnd={devEnd}>
+        <RoomShell title={TITLE} meta={hostMeta} onEnd={devEnd} stageCode={CODE}>
           <HostQuestion index={2} count={10} prompt={prompt} choices={choices} remaining={12} seconds={20} answered={3} total={5} />
         </RoomShell>
       );
       break;
     case "host-reveal":
       content = (
-        <RoomShell title={TITLE} meta={hostMeta} onEnd={devEnd}>
+        <RoomShell title={TITLE} meta={hostMeta} onEnd={devEnd} stageCode={CODE}>
           <HostReveal index={2} count={10} prompt={prompt} choices={choices} correct={1} counts={[1, 3, 1, 0]} board={leaderboard(players, deltas)} isLast={false} />
         </RoomShell>
       );
@@ -180,7 +180,6 @@ export default async function DevQuizPage({ searchParams }: { searchParams: Prom
           quizDecks={one(params.decks) === "none" ? [] : quizDecks}
           sharedQuizDecks={one(params.decks) === "none" ? [] : sharedQuizDecks}
           deckActions={devDeckActions}
-          newDeckOpen={one(params.new) === "1"}
         />
       );
   }

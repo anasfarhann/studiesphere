@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { quizCopy as c } from "./copy";
 import { HostPanel, JoinPanel } from "./QuizIndex";
 import type { DeckOption } from "./types";
-import { HostLobby, HostQuestion, HostReveal, Leaderboard, PlayerQuestion, PlayerReveal } from "./views";
+import { HostLobby, HostQuestion, HostReveal, Leaderboard, PlayerQuestion, PlayerReveal, RoomShell } from "./views";
 
 afterEach(cleanup);
 
@@ -181,5 +181,32 @@ describe("room views", () => {
     ];
     render(<Leaderboard rows={rows} meId="b" label="Board" />);
     expect(screen.getByText(`(${c.you})`)).toBeInTheDocument();
+  });
+});
+
+describe("the host's stage", () => {
+  const roomy = (matches: boolean) => vi.stubGlobal("matchMedia", (media: string) => ({ matches, media, addEventListener: () => {}, removeEventListener: () => {} }));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("shows a question over the whole window with the join code, and Exit full screen goes back to the page", () => {
+    roomy(true);
+    render(<RoomShell title="Cells" meta="K7QMXP · 5 players" onEnd={() => {}} stageCode="K7QMXP">question</RoomShell>);
+    expect(screen.getByRole("main").hasAttribute("data-stage")).toBe(true);
+    expect(screen.getByText("K7QMXP")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Exit full screen" }));
+    expect(screen.getByRole("main").hasAttribute("data-stage")).toBe(false);
+    expect(screen.getByText("K7QMXP · 5 players")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Full screen" }));
+    expect(screen.getByRole("main").hasAttribute("data-stage")).toBe(true);
+  });
+
+  it("stays an ordinary page on a phone, and for players", () => {
+    roomy(false);
+    const { rerender } = render(<RoomShell title="Cells" onEnd={() => {}} stageCode="K7QMXP">question</RoomShell>);
+    expect(screen.getByRole("main").hasAttribute("data-stage")).toBe(false);
+    expect(screen.queryByRole("button", { name: "Full screen" })).toBeNull();
+    roomy(true);
+    rerender(<RoomShell title="Cells">question</RoomShell>);
+    expect(screen.getByRole("main").hasAttribute("data-stage")).toBe(false);
   });
 });

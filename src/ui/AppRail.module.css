@@ -1,6 +1,6 @@
 /*
- * Navigation contract: one slim top bar on every screen size (the menu button and the wordmark), sticky at the top of
- * the page; the menu button opens the sidebar in a Drawer that overlays the page from the start edge.
+ * Navigation contract: under 64em, a slim top bar (wordmark, New, Settings) that sticks to the top of the page and a
+ * bar of the five places fixed to the bottom of the screen; from 64em, a docked sidebar in place of both.
  */
 .bar {
   position: sticky;
@@ -56,7 +56,47 @@
   min-block-size: var(--spacing-11);
 }
 
-/* The docked sidebar: hidden on phones and small tablets, where the drawer serves. */
+/* The bottom bar: five equal links, clear of the home indicator. ShellFrame leaves room for it under the page. */
+.tabs {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 8rem));
+  justify-content: center;
+  padding-block-end: env(safe-area-inset-bottom);
+  padding-inline: var(--spacing-1);
+  background: var(--color-background-card);
+  border-block-start: var(--border-width) solid var(--color-border);
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-0-5);
+  min-block-size: calc(var(--spacing-11) + var(--spacing-3));
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tab[aria-current] {
+  color: var(--color-text-accent);
+  font-weight: var(--font-weight-semibold);
+}
+
+.tab:focus-visible {
+  outline: var(--focus-outline-width) var(--focus-outline-style) var(--focus-outline-color);
+  outline-offset: calc(var(--spacing-1) * -1);
+  border-radius: var(--radius-element);
+}
+
+/* The docked sidebar: hidden on phones and upright tablets, where the two bars serve. */
 .dock {
   display: none;
 }
@@ -66,7 +106,8 @@
  * moving between Home, My notes and the rest is one tap with nothing to open first.
  */
 @media (min-width: 64em) {
-  .bar:has(~ [data-shell-dock]) {
+  .bar:has(~ [data-shell-dock]),
+  .tabs:has(~ [data-shell-dock]) {
     display: none;
   }
 

@@ -28,7 +28,6 @@ export default async function QuizPage({ searchParams }: { searchParams: Promise
       initialCode={one(params.code) ?? ""}
       initialName={name}
       initialDeck={one(params.deck)}
-      newDeckOpen={one(params.new) === "1"}
     />
   );
 }

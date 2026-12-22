@@ -13,6 +13,7 @@ import { todayInKL } from "@/features/account/age";
 import { Figure } from "@/ui/Figure";
 import { Icon } from "@/ui/icons";
 import { useWeekSlide } from "@/ui/motion";
+import { useOpenFromUrl } from "@/ui/useOpenFromUrl";
 import { Button, EmptyState, PageHeader } from "@/ui/kit";
 import { ClassDialog } from "./ClassDialog";
 import { DayList } from "./DayList";
@@ -200,7 +201,10 @@ export function Timetable({
   const thisWeek = thisWeekProp ?? mondayOf(todayOverride ? dateOf(todayOverride) : (todayIso ?? todayInKL()));
   const monday = weekStart ?? thisWeek;
   const entries = entriesForWeek(allEntries, monday);
-  const [dialog, setDialog] = useState<{ entry?: TimetableEntry; key: number } | null>(null);
+  const [editingClass, setEditingClass] = useState<{ entry: TimetableEntry; key: number } | null>(null);
+  // Add class opens from its button, or from a link here with ?add=1 (the New menu, Home).
+  const [adding, setAdding] = useOpenFromUrl("add");
+  const dialog = editingClass ?? (adding && !readOnly ? { entry: undefined, key: 0 } : null);
   const showToast = useToast();
   const [picked, setPicked] = useState<number | null>(null);
   // The day being viewed: the one picked on a phone, else today in this week, else the week's Monday.
@@ -219,8 +223,8 @@ export function Timetable({
       uniqueID: "timetable-saved",
     });
   };
-  const add = () => setDialog({ key: Date.now() });
-  const edit = (entry: TimetableEntry) => setDialog({ entry, key: Date.now() });
+  const add = () => setAdding(true);
+  const edit = (entry: TimetableEntry) => setEditingClass({ entry, key: Date.now() });
   const addButton = (
     <Button icon="plus" onClick={add}>
       {copy.addClass}
@@ -264,7 +268,10 @@ export function Timetable({
           defaultDate={viewedDate}
           actions={actions}
           onSaved={onSaved}
-          onClose={() => setDialog(null)}
+          onClose={() => {
+            setEditingClass(null);
+            setAdding(false);
+          }}
         />
       )}
     </VStack>

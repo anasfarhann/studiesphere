@@ -27,7 +27,6 @@ const classes: TimetableEntry[] = [
 ];
 
 const props = {
-  name: "Anas",
   recent: [{ id: "p1", title: "Cell walls", folderId: "s1", folderName: "Biology", tint: "#F6CFCF", editedAt: now.toISOString() }],
   folders: [{ id: "s1", name: "Biology", tint: "#F6CFCF", pages: 1 }],
   classes,
@@ -38,14 +37,16 @@ const props = {
 };
 
 const section = (name: string) => screen.getByRole("region", { name });
+/** The week card, which is not a region of its own: found by its title. */
+const weekCard = () => screen.getByText("This week").closest<HTMLElement>(".astryx-card")!;
 
 describe("Home", () => {
-  it("has Up next, then My notes, Flashcards and Quiz rooms sections in that order, each shelf with a See all link", () => {
+  it("is headed by the date, then Today, the cards due, pages to carry on with, Flashcards and Quiz rooms, each shelf with a See all link", () => {
     render(<Home {...props} />);
-    expect(screen.getByRole("heading", { level: 1, name: "Home" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Saturday 12 December" })).toBeTruthy();
     const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
-    expect(headings).toEqual(["Up next", "My notes", "Flashcards", "Quiz rooms"]);
-    for (const [name, href] of [["My notes", "/app/notes"], ["Flashcards", "/app/flashcards"], ["Quiz rooms", "/app/quiz"]]) {
+    expect(headings).toEqual(["Today", "3 cards due", "Carry on writing", "Flashcards", "Quiz rooms"]);
+    for (const [name, href] of [["Carry on writing", "/app/notes"], ["Flashcards", "/app/flashcards"], ["Quiz rooms", "/app/quiz"]]) {
       expect(screen.getByRole("link", { name: `See all ${name}` }).getAttribute("href")).toBe(href);
     }
     // The week preview replaces the old row of class cards.
@@ -57,12 +58,11 @@ describe("Home", () => {
     render(<Home {...props} />);
     expect(screen.queryByRole("grid")).toBeNull();
     expect(screen.queryByRole("complementary")).toBeNull();
-    expect(screen.queryByText("Today's classes")).toBeNull();
-  });
+      });
 
-  it("Up next shows this week as a small timetable: a dated heading per day, Monday to Sunday when the weekend has classes, today marked", () => {
+  it("shows this week as a small timetable: a dated heading per day, Monday to Sunday when the weekend has classes, today marked", () => {
     render(<Home {...props} />);
-    const week = within(section("Up next")).getByRole("list", { name: "This week" });
+    const week = within(weekCard()).getByRole("list", { name: "This week" });
     const days = [...week.querySelectorAll<HTMLElement>(":scope > li")];
     expect(days.map((d) => d.getAttribute("data-date"))).toEqual(["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13"]);
     expect(within(week).getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
@@ -79,8 +79,8 @@ describe("Home", () => {
     // Blocks are not links or buttons: the grid and Open timetable go to the timetable.
     expect(within(week).queryAllByRole("link")).toHaveLength(0);
     expect(within(week).queryAllByRole("button")).toHaveLength(0);
-    expect(within(section("Up next")).getByRole("link", { name: "Open timetable" }).getAttribute("href")).toBe("/app/timetable");
-    const grid = section("Up next").querySelector("[data-testid=week-grid-link]")!;
+    expect(within(weekCard()).getByRole("link", { name: "Open timetable" }).getAttribute("href")).toBe("/app/timetable");
+    const grid = weekCard().querySelector("[data-testid=week-grid-link]")!;
     expect(grid.getAttribute("href")).toBe("/app/timetable");
     expect(grid.getAttribute("aria-hidden")).toBe("true");
     expect(grid.getAttribute("tabindex")).toBe("-1");
@@ -88,7 +88,7 @@ describe("Home", () => {
 
   it("places blocks by time over the week's hours plus an hour either side", () => {
     render(<Home {...props} />);
-    const week = within(section("Up next")).getByRole("list", { name: "This week" });
+    const week = within(weekCard()).getByRole("list", { name: "This week" });
     // Classes run 08:00 to 16:00, so the axis is 07:00 to 17:00 (10 hours): 08:00 starts 10% down.
     const shape = week.parentElement!.style;
     expect(shape.getPropertyValue("--hours")).toBe("10");
@@ -105,24 +105,24 @@ describe("Home", () => {
       { ...classes[1], id: "o2", title: "Later exam", weekday: 4, onDate: "2026-12-17" },
     ];
     render(<Home {...props} classes={weekday} />);
-    const days = [...within(section("Up next")).getByRole("list", { name: "This week" }).querySelectorAll<HTMLElement>(":scope > li")];
+    const days = [...within(weekCard()).getByRole("list", { name: "This week" }).querySelectorAll<HTMLElement>(":scope > li")];
     expect(days).toHaveLength(5);
     expect(within(days[3]).getByText("Exam")).toBeTruthy();
-    expect(within(section("Up next")).queryByText("Later exam")).toBeNull();
+    expect(within(weekCard()).queryByText("Later exam")).toBeNull();
   });
 
   it("shows the week card even with an empty timetable, with an Add class link to the timetable", () => {
     render(<Home {...props} classes={[]} />);
-    const up = section("Up next");
+    const up = weekCard();
     expect(within(up).getByText("This week")).toBeTruthy();
     expect(within(up).getByText("No classes yet. Add your timetable to see your week here.")).toBeTruthy();
-    expect(within(up).getByRole("link", { name: "Add class" }).getAttribute("href")).toBe("/app/timetable");
+    expect(within(up).getByRole("link", { name: "Add class" }).getAttribute("href")).toBe("/app/timetable?add=1");
     expect(within(up).queryByRole("list", { name: "This week" })).toBeNull();
   });
 
   it("says when this week has no classes though the timetable has some", () => {
     render(<Home {...props} classes={[{ ...classes[0], onDate: "2026-12-30", weekday: 3 }]} />);
-    const up = section("Up next");
+    const up = weekCard();
     expect(within(up).getByText("No classes this week.")).toBeTruthy();
     expect(within(up).getByRole("link", { name: "Add class" })).toBeTruthy();
     expect(within(up).queryByRole("list", { name: "This week" })).toBeNull();
@@ -130,16 +130,38 @@ describe("Home", () => {
 
   it("keeps the cards due beside the week, with a way to study them", () => {
     render(<Home {...props} />);
-    const up = section("Up next");
-    expect(within(up).getByText("3 cards due")).toBeTruthy();
-    expect(within(up).getByRole("link", { name: "Study now" }).getAttribute("href")).toBe("/app/flashcards/study");
+    const up = section("3 cards due");
+    expect(within(up).getByText("French verbs")).toBeTruthy();
+    expect(within(up).getByRole("link", { name: "Study due cards" }).getAttribute("href")).toBe("/app/flashcards/study");
   });
 
   it("says when nothing is due, with no study button", () => {
     render(<Home {...props} decks={[{ ...props.decks[0], due: 0 }]} />);
-    const up = section("Up next");
+    const up = section("No cards due");
     expect(within(up).getByText("No cards due")).toBeTruthy();
-    expect(within(up).queryByRole("link", { name: "Study now" })).toBeNull();
+    expect(within(up).queryByRole("link", { name: "Study due cards" })).toBeNull();
+  });
+
+  it("Today lists the classes that haven't ended, marks the one on now and links to its notes", () => {
+    render(<Home {...props} now={new Date(2026, 11, 12, 15, 30)} classes={[...classes, { ...classes[0], id: "c4", title: "Physics", startsAt: "17:00", endsAt: "18:00", subjectId: "s9" }]} />);
+    const rows = within(section("Today")).getAllByRole("listitem");
+    expect(rows.map((r) => r.textContent)).toEqual(["15:0016:00MathsOn now, Room 12", "17:0018:00PhysicsRoom 12Open notes"]);
+    expect(within(rows[1]).getByRole("link", { name: "Open notes for Physics" }).getAttribute("href")).toBe("/app/s/s9");
+    expect(within(rows[0]).queryByRole("link")).toBeNull();
+  });
+
+  it("Today says when the day's classes are over, and when there are none", () => {
+    const { rerender } = render(<Home {...props} now={new Date(2026, 11, 12, 20, 0)} />);
+    expect(within(section("Today")).getByText("No more classes today.")).toBeTruthy();
+    rerender(<Home {...props} classes={[]} />);
+    expect(within(section("Today")).getByText("No classes today.")).toBeTruthy();
+  });
+
+  it("a long day shows the next four classes and counts the rest", () => {
+    const day = [13, 14, 15, 16, 17, 18].map((h) => ({ ...classes[0], id: `h${h}`, title: `Class ${h}`, startsAt: `${h}:00`, endsAt: `${h}:50` }));
+    render(<Home {...props} classes={day} />);
+    expect(within(section("Today")).getAllByRole("listitem")).toHaveLength(4);
+    expect(within(section("Today")).getByText("2 more later today")).toBeTruthy();
   });
 
   it("each section's cards sit in a carousel that scrolls sideways", () => {
@@ -147,11 +169,10 @@ describe("Home", () => {
     expect(container.querySelectorAll(".astryx-carousel")).toHaveLength(3);
   });
 
-  it("My Notes shows recent pages and a New page button", () => {
+  it("Carry on writing shows recent pages", () => {
     render(<Home {...props} />);
-    const notes = section("My notes");
+    const notes = section("Carry on writing");
     expect(within(notes).getByRole("link", { name: /Cell walls/ }).getAttribute("href")).toBe("/app/p/p1");
-    expect(within(notes).getByRole("button", { name: "New page" })).toBeTruthy();
   });
 
   it("Flashcards and Quiz room cards open the deck and the room", () => {

@@ -29,21 +29,37 @@
   min-inline-size: 0;
 }
 
-/* Home's Up next, as on the page (home.module.css): the week takes the larger share beside the cards due. */
-.upNextSection {
-  container-type: inline-size;
+/* Home's top, as on the page (home.module.css): the week takes the larger share beside today and the cards due. */
+.homeContainer {
+  container: home / inline-size;
 }
 
-.upNext {
+.homeTop {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-5) var(--spacing-4);
+}
+
+.homeNow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
   gap: var(--spacing-3);
 }
 
-@container (min-width: 44rem) {
-  .upNext {
-    grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
-    align-items: start;
+@container home (min-width: 56rem) {
+  .homeTop {
+    grid-template-columns: minmax(0, 5fr) minmax(18rem, 3fr);
+  }
+
+  .homeNow {
+    grid-template-columns: minmax(0, 1fr);
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .homeWeek {
+    grid-column: 1;
+    grid-row: 1;
   }
 }
 

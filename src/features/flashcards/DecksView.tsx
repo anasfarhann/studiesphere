@@ -14,6 +14,7 @@ import { Dialog } from "@/ui/Dialog";
 import { Button, ButtonLink, EmptyState, Meta, PageHeader, SectionHeading } from "@/ui/kit";
 import { Icon } from "@/ui/icons";
 import { useRise } from "@/ui/motion";
+import { useOpenFromUrl } from "@/ui/useOpenFromUrl";
 import { spineColor } from "./bits";
 import { serverActions, type FlashcardActions } from "./client-actions";
 import { copy } from "./copy";
@@ -42,7 +43,7 @@ export function DecksView({
   shared?: SharedDeck[];
   actions?: FlashcardActions;
 }) {
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useOpenFromUrl("new");
   const headingId = useId();
   const sharedId = useId();
   const rise = useRise();

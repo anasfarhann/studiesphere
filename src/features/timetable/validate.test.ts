@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { copy } from "./copy";
-import { firstError, friendlyDbError, validateClass } from "./validate";
+import { firstError, friendlyDbError, validateClass, weekdaysOf } from "./validate";
 
 const ok = { title: " Maths ", weekday: "3", startsAt: "09:00", endsAt: "10:30", location: "  ", color: "#DCD6FA", subjectId: "" };
 
@@ -96,5 +96,19 @@ describe("friendlyDbError", () => {
     expect(friendlyDbError({ code: "23503", message: "fk" })).toBe(copy.errors.folderMissing);
     expect(friendlyDbError({ code: "42501", message: "rls" })).toBe(copy.errors.generic);
     expect(friendlyDbError(null)).toBe(copy.errors.generic);
+  });
+});
+
+describe("weekdaysOf", () => {
+  const form = (...days: string[]) => {
+    const f = new FormData();
+    days.forEach((d) => f.append("weekday", d));
+    return f;
+  };
+  it("gives each picked day once, in week order", () => {
+    expect(weekdaysOf(form("5", "1", "5", "3"))).toEqual([1, 3, 5]);
+  });
+  it("drops anything that isn't a weekday", () => {
+    expect(weekdaysOf(form("0", "8", "2.5", "x", "2"))).toEqual([2]);
   });
 });

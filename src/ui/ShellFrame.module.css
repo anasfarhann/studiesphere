@@ -14,6 +14,13 @@
   padding-block-end: max(var(--spacing-5), env(safe-area-inset-bottom));
 }
 
+/* Room for the bottom bar, so the page's last row scrolls clear of it. */
+@media (max-width: 63.99em) {
+  .frame {
+    padding-block-end: calc(var(--spacing-12) + var(--spacing-12) + env(safe-area-inset-bottom));
+  }
+}
+
 .content {
   display: flex;
   flex: 1;
