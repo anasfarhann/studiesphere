@@ -93,7 +93,7 @@ function ChapterDemo({ id }: { id: string }) {
   return <QuizLobby />;
 }
 
-export function LandingPage() {
+export function LandingPage({ proOnSale = false }: { /** Pro can be bought now (checkout is set up). */ proOnSale?: boolean }) {
   return (
     <VStack className={styles.page}>
       <span className={styles.progress} aria-hidden="true" />
@@ -295,7 +295,7 @@ export function LandingPage() {
           </div>
         </Panel>
 
-        {/* 8. Pricing: Free with its real limits; Pro marked Coming soon, with no price. */}
+        {/* 8. Pricing: Free with its real limits; Pro with its launch price, and a line saying so while it can't be bought yet. */}
         <NightPanel id="pricing" aria-labelledby="pricing-heading" className={`${styles.centred} ${styles.anchor}`}>
           <Head id="pricing-heading" eyebrow={copy.pricing.eyebrow} title={copy.pricing.title} />
           <div className={styles.plans}>
@@ -313,12 +313,27 @@ export function LandingPage() {
               <VStack gap={6} hAlign="start">
                 <Heading level={3}>{copy.pricing.pro.name}</Heading>
                 <VStack gap={1}>
-                  <span className={styles.soon}>{copy.pricing.pro.price}</span>
+                  <HStack gap={2} vAlign="end" wrap="wrap">
+                    <span className={styles.price}>{copy.pricing.pro.price}</span>
+                    <s className={styles.wasPrice}>
+                      <VisuallyHidden>{copy.pricing.pro.regularLabel} </VisuallyHidden>
+                      {copy.pricing.pro.regular}
+                    </s>
+                  </HStack>
                   <Text type="supporting" color="secondary">
                     {copy.pricing.pro.note}
                   </Text>
                 </VStack>
                 <Ticks items={copy.pricing.pro.items} />
+                {proOnSale ? (
+                  <ButtonLink href="/signup" variant="secondary" size="lg" className={styles.pill}>
+                    {copy.hero.primary}
+                  </ButtonLink>
+                ) : (
+                  <Text type="supporting" color="secondary">
+                    {copy.pricing.pro.soon}
+                  </Text>
+                )}
               </VStack>
             </Card>
           </div>

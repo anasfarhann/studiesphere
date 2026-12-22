@@ -32,7 +32,7 @@ describe("LandingPage", () => {
     render(<LandingPage />, { wrapper: Wrapper });
     const pricing = screen.getByRole("region", { name: landingCopy.pricing.title });
     expect(within(pricing).getByText(`${free.quizDecks} quiz decks, ${free.questionsPerQuizDeck} questions each`)).toBeInTheDocument();
-    expect(within(pricing).getByText("Coming soon")).toBeInTheDocument();
+    expect(within(pricing).getByText("RM19.90")).toBeInTheDocument();
   });
 
   it("opens the free question first and groups the questions so one opens at a time", () => {

@@ -126,7 +126,7 @@ function PlanCard({
             </li>
           ))}
         </ul>
-        <p className={styles.status}>{status}</p>
+        <div className={styles.status}>{status}</div>
       </article>
     </li>
   );

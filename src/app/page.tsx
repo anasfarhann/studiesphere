@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { accountCopy } from "@/features/account/copy";
 import { LandingPage } from "@/features/landing/LandingPage";
+import { checkoutReady } from "@/features/plans/checkout";
 import { t } from "@/i18n/en";
 import { FlashNotice } from "@/ui/FlashNotice";
 
@@ -16,7 +17,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   return (
     <>
       {notice === "account-deleted" && <FlashNotice message={accountCopy.accountDeleted} />}
-      <LandingPage />
+      <LandingPage proOnSale={checkoutReady()} />
     </>
   );
 }

@@ -11,3 +11,8 @@
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
+
+/* The label holds the whole email address: break it anywhere so a long one stays inside the dialog. */
+.confirmEmail label {
+  overflow-wrap: anywhere;
+}

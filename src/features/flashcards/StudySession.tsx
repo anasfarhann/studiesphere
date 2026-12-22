@@ -8,6 +8,8 @@ import { Divider } from "@astryxdesign/core/Divider";
 import { Grid } from "@astryxdesign/core/Grid";
 import { Heading } from "@astryxdesign/core/Heading";
 import { HStack } from "@astryxdesign/core/HStack";
+import { Button as AstryxButton } from "@astryxdesign/core/Button";
+import { Icon } from "@/ui/icons";
 import { Kbd } from "@astryxdesign/core/Kbd";
 import { ProgressBar } from "@astryxdesign/core/ProgressBar";
 import { StackItem } from "@astryxdesign/core/Stack";
@@ -190,12 +192,21 @@ export function StudySession({
 
   return page(
     <>
-      <StudyTop title={title} backHref={backHref} backLabel={backLabel}>
-        <Text type="supporting" hasTabularNumbers aria-live="polite">
-          {copy.cardOf(index + 1, cards.length)}
-        </Text>
-      </StudyTop>
-      <ProgressBar label={copy.progress} isLabelHidden value={index} max={cards.length} />
+      <VStack gap={2}>
+        {/* One slim row (leave, progress, count), so the card gets the screen. */}
+        <HStack vAlign="center" gap={3}>
+          <AstryxButton isIconOnly variant="ghost" size="lg" href={backHref} label={backLabel} tooltip={backLabel} icon={<Icon name="close" size={20} />} className={styles.leave} />
+          <StackItem size="fill">
+            <ProgressBar label={copy.progress} isLabelHidden value={index} max={cards.length} />
+          </StackItem>
+          <Text type="label" hasTabularNumbers aria-live="polite">
+            {copy.cardOf(index + 1, cards.length)}
+          </Text>
+        </HStack>
+        <Heading level={1} type="display-3" className={styles.studyTitle}>
+          {title}
+        </Heading>
+      </VStack>
 
       <VStack align="center">
         <VStack gap={5} width="100%" maxWidth={680}>
@@ -211,22 +222,22 @@ export function StudySession({
                   variant={g === 3 ? "primary" : "secondary"}
                   size="lg"
                   width="100%"
-                  className={g === 1 ? styles.again : undefined}
+                  className={g === 1 ? `${styles.grade} ${styles.again}` : styles.grade}
                   aria-label={copy.gradeLabel(copy.grades[g], labels[g], g)}
                   onClick={() => rate(g)}
                 >
-                  <HStack gap={2} vAlign="center" hAlign="center" wrap="wrap">
-                    <Text weight="medium" color="inherit">
+                  <span className={styles.gradeText}>
+                    <Text weight="semibold" color="inherit">
                       {copy.grades[g]}
                     </Text>
                     <Text type="supporting" color="inherit" hasTabularNumbers>
                       {labels[g]}
                     </Text>
                     {/* The key is already in the button's name; hide it from screen readers. */}
-                    <span aria-hidden="true">
+                    <span aria-hidden="true" className={styles.keyHint}>
                       <Kbd keys={String(g)} />
                     </span>
-                  </HStack>
+                  </span>
                 </Button>
               ))}
             </Grid>
@@ -239,7 +250,13 @@ export function StudySession({
           ) : (
             <HStack gap={1.5} hAlign="center" vAlign="center" wrap="wrap">
               <Text type="supporting">{copy.flipHintTap}</Text>
-              <Kbd keys="Space" />
+              {/* A keyboard hint only where there is likely to be one. */}
+              <span className={styles.keyHint}>
+                <HStack gap={1.5} vAlign="center">
+                  <Text type="supporting">{copy.flipHintKey}</Text>
+                  <Kbd keys="Space" />
+                </HStack>
+              </span>
             </HStack>
           )}
           <SaveError show={saveError} />

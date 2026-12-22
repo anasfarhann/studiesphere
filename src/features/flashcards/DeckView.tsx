@@ -163,12 +163,12 @@ function RenameDeckForm({ deck, action, onDone }: { deck: DeckDetail; action: Fl
           description={copy.deckTitleHint}
           status={error(state?.error)}
         />
-        <HStack wrap="wrap" gap={2}>
-          <Button type="submit" size="lg" disabled={pending}>
-            {copy.save}
-          </Button>
+        <HStack wrap="wrap" justify="end" gap={2}>
           <Button variant="ghost" size="lg" onClick={onDone}>
             {copy.cancel}
+          </Button>
+          <Button type="submit" size="lg" disabled={pending}>
+            {copy.save}
           </Button>
         </HStack>
       </VStack>
@@ -184,7 +184,10 @@ function ConfirmDelete({ message, confirmLabel, run, onDone }: { message: string
     <VStack gap={4}>
       <Text as="p">{message}</Text>
       {failure && <Banner status="error" title={failure} role="alert" />}
-      <HStack wrap="wrap" gap={2}>
+      <HStack wrap="wrap" justify="end" gap={2}>
+        <Button variant="ghost" size="lg" onClick={onDone}>
+          {copy.cancel}
+        </Button>
         <Button
           variant="danger"
           size="lg"
@@ -199,9 +202,6 @@ function ConfirmDelete({ message, confirmLabel, run, onDone }: { message: string
           }
         >
           {confirmLabel}
-        </Button>
-        <Button variant="ghost" size="lg" onClick={onDone}>
-          {copy.cancel}
         </Button>
       </HStack>
     </VStack>
@@ -403,12 +403,12 @@ function EditCardForm({ card, action, onDone }: { card: CardT; action: Flashcard
       <VStack gap={4}>
         <CardFields stacked front={front} back={back} setFront={setFront} setBack={setBack} onSubmitShortcut={() => formRef.current?.requestSubmit()} />
         {state?.error && <Banner status="error" title={state.error} role="alert" />}
-        <HStack wrap="wrap" gap={2}>
-          <Button type="submit" size="lg" disabled={pending}>
-            {copy.save}
-          </Button>
+        <HStack wrap="wrap" justify="end" gap={2}>
           <Button variant="ghost" size="lg" onClick={onDone}>
             {copy.cancel}
+          </Button>
+          <Button type="submit" size="lg" disabled={pending}>
+            {copy.save}
           </Button>
         </HStack>
       </VStack>

@@ -175,10 +175,64 @@
   background-repeat: no-repeat, repeat;
 }
 
+/* The writing starts clear of the margin line, as on a real index card. */
+.ruled.ruled {
+  padding-inline-start: calc(var(--spacing-5) + var(--spacing-4));
+}
+
+/* The deck's name over the card: quiet, since the card is what matters. */
+.studyTitle.studyTitle {
+  font-size: var(--text-body-size);
+  color: var(--color-text-secondary);
+}
+
+.leave {
+  min-inline-size: var(--spacing-11);
+  min-block-size: var(--spacing-11);
+  margin-inline-start: calc(var(--spacing-3) * -1);
+}
+
+/* A rating: its word over when the card comes back, tall enough to hold both lines at every width. */
+.grade.grade {
+  block-size: auto;
+  min-block-size: calc(var(--spacing-11) + var(--spacing-5));
+  padding: var(--spacing-2) var(--spacing-1);
+}
+
+.gradeText {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-0-5);
+}
+
+/* Key hints are for a keyboard: hidden on phones and tablets, which have the swipe instead. */
+.keyHint {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .keyHint {
+    display: inline-flex;
+  }
+
+  .gradeText {
+    flex-direction: row;
+    gap: var(--spacing-2);
+  }
+}
+
 /* Again: outlined in margin red, so it is not mistaken for Hard beside it. */
 .again {
   border-color: var(--color-text-error);
   color: var(--color-text-error);
+}
+
+/* On a phone the card takes the height the ratings leave, so an answer is easy to read. */
+@media (max-width: 39.99rem) {
+  .faceBody {
+    min-block-size: max(calc(var(--spacing-12) * 5), calc(100dvh - var(--spacing-12) * 10));
+  }
 }
 
 @media (min-width: 40rem) {

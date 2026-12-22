@@ -721,16 +721,17 @@
   }
 }
 
-.price,
-.soon {
+.price {
   font-size: var(--text-display-2-size);
   font-weight: var(--font-weight-bold);
   line-height: 1;
 }
 
-.soon {
-  font-size: var(--text-display-3-size);
+/* The usual price, struck through beside the launch price. */
+.wasPrice {
+  font-size: var(--text-large-size);
   color: var(--color-text-secondary);
+  text-decoration-color: var(--color-text-error);
 }
 
 /* Questions: native details, grouped by name so one is open at a time. */

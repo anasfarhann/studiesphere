@@ -1,4 +1,4 @@
-import { PLAN_LIMITS } from "@/features/plans/limits";
+import { PLAN_LIMITS, PRO_PRICE } from "@/features/plans/limits";
 
 /**
  * Landing page copy (the public home at /). Plain, specific, sentence case; no hype, no invented numbers.
@@ -128,8 +128,11 @@ export const landingCopy = {
     },
     pro: {
       name: "Pro",
-      price: "Coming soon",
-      note: "Its price comes when Pro can be bought.",
+      price: PRO_PRICE.launch,
+      regular: PRO_PRICE.regular,
+      regularLabel: "Usual price",
+      note: "Launch price, one-off payment",
+      soon: "Buying Pro opens soon. Promo codes work now.",
       items: ["Unlimited pages and decks", `${pro.questionsPerQuizDeck} questions per quiz deck`, "Sharing and more storage"],
     },
   },

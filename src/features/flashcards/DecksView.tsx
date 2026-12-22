@@ -204,12 +204,12 @@ export function NewDeckForm({ folders, action, onDone }: { folders: Folder[]; ac
           status={state?.error ? { type: "error", message: state.error } : undefined}
         />
         {folders.length > 0 && <Selector label={copy.folder} htmlName="folderId" options={options} value={folderId} onChange={(v) => setFolderId(v ?? "")} size="lg" />}
-        <HStack wrap="wrap" gap={2}>
-          <Button type="submit" size="lg" disabled={pending}>
-            {copy.createDeck}
-          </Button>
+        <HStack wrap="wrap" justify="end" gap={2}>
           <Button variant="ghost" size="lg" onClick={onDone}>
             {copy.cancel}
+          </Button>
+          <Button type="submit" size="lg" disabled={pending}>
+            {copy.createDeck}
           </Button>
         </HStack>
       </VStack>

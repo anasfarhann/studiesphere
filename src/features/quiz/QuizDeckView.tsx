@@ -271,12 +271,12 @@ function EditQuestion({ deckId, question, action, onDone }: { deckId: string; qu
       <VStack gap={4}>
         <QuestionFields {...s} errors={state} />
         {state && !state.field && <Banner status="error" title={state.error} role="alert" />}
-        <HStack wrap="wrap" gap={2}>
-          <Button type="submit" size="lg" disabled={pending}>
-            {c.save}
-          </Button>
+        <HStack wrap="wrap" justify="end" gap={2}>
           <Button variant="ghost" size="lg" onClick={onDone}>
             {c.cancel}
+          </Button>
+          <Button type="submit" size="lg" disabled={pending}>
+            {c.save}
           </Button>
         </HStack>
       </VStack>
@@ -362,12 +362,12 @@ function RenameForm({ deck, action, onDone }: { deck: QuizDeckDetail; action: Qu
     <form action={submit} noValidate>
       <VStack gap={4}>
         <TextInput label={c.deckTitle} htmlName="title" value={title} onChange={setTitle} {...nativeTitle} autoComplete="off" size="lg" description={c.deckTitleHint} status={status(state?.error)} />
-        <HStack wrap="wrap" gap={2}>
-          <Button type="submit" size="lg" disabled={pending}>
-            {c.save}
-          </Button>
+        <HStack wrap="wrap" justify="end" gap={2}>
           <Button variant="ghost" size="lg" onClick={onDone}>
             {c.cancel}
+          </Button>
+          <Button type="submit" size="lg" disabled={pending}>
+            {c.save}
           </Button>
         </HStack>
       </VStack>
@@ -387,12 +387,12 @@ export function NewQuizDeckForm({ action, onDone }: { action: QuizDeckActions["c
     <form action={submit} noValidate>
       <VStack gap={4}>
         <TextInput label={c.deckTitle} htmlName="title" value={title} onChange={setTitle} {...nativeTitle} autoComplete="off" size="lg" description={c.deckTitleHint} status={status(state?.error)} />
-        <HStack wrap="wrap" gap={2}>
-          <Button type="submit" size="lg" disabled={pending}>
-            {c.createDeck}
-          </Button>
+        <HStack wrap="wrap" justify="end" gap={2}>
           <Button variant="ghost" size="lg" onClick={onDone}>
             {c.cancel}
+          </Button>
+          <Button type="submit" size="lg" disabled={pending}>
+            {c.createDeck}
           </Button>
         </HStack>
       </VStack>
@@ -407,7 +407,10 @@ function ConfirmDelete({ message, confirmLabel, run, onDone }: { message: string
     <VStack gap={4}>
       <Text as="p">{message}</Text>
       {failure && <Banner status="error" title={failure} role="alert" />}
-      <HStack wrap="wrap" gap={2}>
+      <HStack wrap="wrap" justify="end" gap={2}>
+        <Button variant="ghost" size="lg" onClick={onDone}>
+          {c.cancel}
+        </Button>
         <Button
           variant="danger"
           size="lg"
@@ -422,9 +425,6 @@ function ConfirmDelete({ message, confirmLabel, run, onDone }: { message: string
           }
         >
           {confirmLabel}
-        </Button>
-        <Button variant="ghost" size="lg" onClick={onDone}>
-          {c.cancel}
         </Button>
       </HStack>
     </VStack>

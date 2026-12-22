@@ -33,8 +33,8 @@ export function FolderView({
   return (
     <VStack as="main" gap={6} padding={3} paddingBlockStart={2} minHeight={0}>
       <HStack>
-        <ButtonLink href="/app" variant="secondary" icon="chevronLeft">
-          {t("backHome")}
+        <ButtonLink href="/app/notes" variant="secondary" icon="chevronLeft">
+          {t("navNotes")}
         </ButtonLink>
       </HStack>
 

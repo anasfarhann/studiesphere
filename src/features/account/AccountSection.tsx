@@ -279,6 +279,7 @@ function DeleteDialog({ email, hostedRooms, action, onClose }: { email: string; 
             {...nativeInputProps({ required: true })}
             autoComplete="off"
             size="lg"
+            containerClassName={styles.confirmEmail}
           />
           <PasswordField id={`${id}-current`} name="current_password" label={copy.currentPassword} autoComplete="current-password" placeholder={copy.currentPasswordPlaceholder} />
           {error && <Banner status="error" title={error} role="alert" />}

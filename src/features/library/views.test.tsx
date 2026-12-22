@@ -52,7 +52,7 @@ const folderMenuItem = (name: string) => {
 describe("FolderView", () => {
   it("links home, names the folder, counts and lists every page in order", () => {
     render(<FolderView folder={folder} pages={pages} audioPageIds={new Set()} folders={folders} />);
-    expect(screen.getByRole("link", { name: "Home" }).getAttribute("href")).toBe("/app");
+    expect(screen.getByRole("link", { name: "My notes" }).getAttribute("href")).toBe("/app/notes");
     expect(screen.getByRole("heading", { level: 1, name: "Biology" })).toBeTruthy();
     expect(screen.getByText("3 pages")).toBeTruthy();
     const tiles = screen.getAllByRole("link").filter((a) => a.getAttribute("href")?.startsWith("/app/p/"));
